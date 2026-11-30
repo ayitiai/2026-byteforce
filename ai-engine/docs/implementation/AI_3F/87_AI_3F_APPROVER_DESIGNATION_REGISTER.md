@@ -172,12 +172,12 @@ Signature : \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
 
 | Rôle   | Décisions              | Nom                | Désignation |
 | ------ | ---------------------- | ------------------ | ----------- |
-| R-TECH | D-01, D-02, D-03, D-07 | Gassendy John Rene | Désigné — acceptation individuelle traçable à confirmer |
-| R-JUR  | D-04, D-05, D-08       | Cavana Antoine     | Désigné — acceptation individuelle traçable et preuve de qualification à confirmer |
-| R-SEC  | D-03, D-05, D-06       | Meus Ralphe        | Désigné — acceptation individuelle traçable et vérification de compétence sécurité à confirmer |
+| R-TECH | D-01, D-02, D-03, D-07 | Gassendy John Rene | Désigné — acceptation confirmée par attestation du responsable du projet (§5.1) |
+| R-JUR  | D-04, D-05, D-08       | Cavana Antoine     | Désigné — acceptation et qualification d'avocat confirmées par attestation du responsable du projet (§5.1) |
+| R-SEC  | D-03, D-05, D-06       | Meus Ralphe        | Désigné — acceptation et compétence sécurité confirmées par attestation du responsable du projet (§5.1) |
 | R-IA   | D-08                   | Jhonsley Desulma   | Désigné (auto-désignation; conflits déclarés) |
-| R-OPS  | D-10                   | Vacant             | En attente  |
-| A-IMPL | D-09                   | Vacant             | En attente  |
+| R-OPS  | D-10                   | Vacant             | En attente — fiche de désignation : `88_AI_3F_R_OPS_AND_A_IMPL_DESIGNATION_FORMS.md` |
+| A-IMPL | D-09                   | Vacant             | En attente — fiche de désignation : `88_AI_3F_R_OPS_AND_A_IMPL_DESIGNATION_FORMS.md` |
 
 ### 4. Règles de gouvernance
 
@@ -202,6 +202,19 @@ Date : \_\_\_\_\_\_\_\_\_\_le 30\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
 
 Signature : \_\_\_\_\_\_\_\_desulma\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
 
+### 5.1 Attestation du responsable du projet (30 novembre 2026)
+
+Le responsable du projet, Jhonsley Desulma, atteste et déclare définitifs les points suivants :
+
+1. Gassendy John Rene (R-TECH), Cavana Antoine (R-JUR) et Meus Ralphe (R-SEC) ont accepté leur mission.
+2. La qualification d'avocat de Cavana Antoine est confirmée.
+3. La compétence en sécurité de Meus Ralphe est confirmée.
+4. Les dates de désignation inscrites au §2 sont maintenues.
+
+Ces confirmations reposent sur l'attestation du responsable du projet. Aucune pièce individuelle (signature propre, numéro d'inscription au barreau, justificatif de compétence) n'est jointe au dépôt à cette date.
+
+L'attestation porte sur les **désignations**. Elle ne remplace pas les fiches de décision D-01 à D-10, que chaque approbateur doit remplir et valider lui-même (registre 85, §4).
+
 ### 6. État des approbations
 
 La désignation des approbateurs et l'approbation des décisions sont deux étapes distinctes.
@@ -218,5 +231,6 @@ Aucune autorisation d'implémentation locale ne découle automatiquement de ce r
 |---|---|---|
 | 30 novembre 2026 | Version initiale fournie par le responsable du projet. | Jhonsley Desulma |
 | 30 novembre 2026 | Trois corrections : §3 aligné sur les désignations du §2; nom du responsable unifié en « Jhonsley Desulma » (fiche R-IA); fiche R-IA complétée avec une date de désignation et la déclaration des conflits d'intérêts. Aucune désignation ni aucune acceptation n'a été ajoutée ou modifiée. | Jhonsley Desulma (modification rédigée par un agent IA sur instruction) |
+| 30 novembre 2026 | Ajout du §5.1 : attestation du responsable du projet confirmant les acceptations, la qualification de R-JUR et la compétence de R-SEC. §3 mis à jour en conséquence. Renvoi vers les fiches de désignation R-OPS et A-IMPL (88). | Jhonsley Desulma (rédigé par un agent IA sur instruction) |
 
 **Fin du document.**

@@ -241,7 +241,7 @@ Chaque approbateur doit examiner les sources, remplir sa propre fiche, déclarer
 
 ### 5. Décision du responsable du projet
 
-Nom : \_\_\_\_\_\_Desulma Jhonsley\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+Nom : \_\_\_\_\_\_Jhonsley Desulma\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
 
 Fonction : Responsable du projet JuriPredict AI
 
@@ -252,3 +252,7 @@ Date : \_\_\_\_\_\_\_\_\_\_\_\_\_Le 30 novembre 2026\_\_\_\_\_\_\_\_\_\_\_\_\_
 Signature ou validation traçable : \_\_\_\_\_\_\_Desulma \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
 
 **Statut de phase maintenu : `AI_3F_BLOCKED_APPROVAL`.**
+
+---
+
+*Révision du 30 novembre 2026 : nom du signataire écrit dans l'ordre « Jhonsley Desulma », orthographe officielle confirmée par le responsable du projet. Aucun autre changement.*
