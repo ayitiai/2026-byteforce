@@ -1,0 +1,222 @@
+# JURIPREDICT AI
+
+## REGISTRE OFFICIEL DE DÉSIGNATION DES APPROBATEURS
+
+### Gouvernance de la phase AI.3F
+
+**Référence :** JP-AI3F-GOV-004
+**Document associé :** JP-AI3F-GOV-002
+**Dossier de référence :** 81 v1.2
+**Commit :** 134bfd5
+**Responsable du projet :** Jhonsley Desulma
+**Statut de phase :** AI_3F_BLOCKED_APPROVAL
+
+---
+
+### 1. Objet
+
+Le présent registre permet au responsable du projet de désigner formellement les personnes habilitées à examiner et approuver les décisions D-01 à D-10 de la phase AI.3F.
+
+La désignation d'une personne ne constitue pas automatiquement son approbation des décisions qui lui sont attribuées.
+
+Chaque personne doit examiner individuellement les éléments relevant de sa compétence et produire une validation traçable.
+
+### 2. Registre des nominations
+
+#### R-TECH — Responsable technique
+
+**Décisions :** D-01, D-02, D-03, D-07.
+
+Compétences exigées :
+
+- NestJS et TypeORM.
+- PostgreSQL et migrations.
+- Architecture logicielle.
+- Intégration des services et gestion des versions.
+
+Nom complet : \_\_\_\_\_\_\_\_\_Gassendy John Rene\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Fonction / organisation : \_\_\_\_\_\_\_\_\_dev backend\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Expérience pertinente : \_\_\_\_\_\_\_4 ans\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Date de désignation : \_\_\_\_\_le 01 octobre 2026\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Acceptation de la mission : \_\_\_\_\_\_\_oui\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Signature : \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_rene\_\_\_\_\_\_\_\_\_\_
+
+#### R-JUR — Responsable juridique
+
+**Décisions :** D-04, D-05, D-08.
+
+Compétences exigées :
+
+- Qualification juridique reconnue.
+- Maîtrise du droit haïtien.
+- Capacité d'analyse de la provenance des textes.
+- Évaluation de l'applicabilité, des amendements et des relations entre textes juridiques.
+
+Nom complet : \_\_\_\_\_\_\_\_\_\_Cavana Antoine\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Qualification juridique : \_\_\_\_\_\_\_\_\_\_\_\_Avocat\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Institution / organisation : \_\_\_\_barreau de tabarre\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Expérience pertinente : \_\_\_\_\_\_8\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Date de désignation : \_\_\_\_\_\_\_le 01 nov 2026\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Acceptation de la mission : \_\_\_\_\_\_\_\_oui\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Signature : \_\_\_\_\_\_\_\_\_antoine\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+#### R-SEC — Responsable sécurité et données
+
+**Décisions :** D-03, D-05, D-06.
+
+Compétences exigées :
+
+- Sécurité applicative.
+- Sécurité PostgreSQL.
+- Row Level Security.
+- Gestion des rôles et privilèges.
+- Protection des données et audit.
+
+Nom complet : \_\_\_\_\_\_\_\_\_Meus Ralphe\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Fonction / organisation : \_\_\_\_\_\_AI engineer\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Expérience pertinente : \_\_\_\_\_\_\_\_\_\_4____ans\_\_\_\_\_\_\_\_\_\_\_\_
+
+Date de désignation : \_\_\_\_\_\_\_\_\_le 01 otobre 2026\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Acceptation de la mission : \_\_\_\_\_\_\_oui\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Signature : \_\_\_\_\_\_\_\_\_\_\_\_\_\_meus\_\_\_\_\_\_\_\_\_\_\_\_
+
+#### R-IA — Responsable IA et recherche
+
+**Décision :** D-08.
+
+Compétences exigées :
+
+- Systèmes RAG.
+- Embeddings et modèles E5.
+- Recherche hybride.
+- Gestion de la fraîcheur des données.
+- Évaluation de la pertinence des résultats.
+
+Nom complet : \_\_\_\_\_\_\_\_Jhonsley Desulma\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Fonction / organisation : \_\_\_\_\_\_Chef leads (fondateur) \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Expérience pertinente : \_\_\_\_\_\_\_3 ans\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Date de désignation : \_\_\_\_\_\_\_\_30 novembre 2026 (auto-désignation par le présent registre, date de validation du §5)\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Conflits d'intérêts déclarés : responsable du projet; auto-désignation; auteur de la note de recommandations JP-AI3F-GOV-003 (`86_AI_3F_PROJECT_OWNER_RECOMMENDATIONS.md`), y compris l'orientation sur D-08. Ce cumul devra être repris dans la fiche D-08.
+
+Acceptation de la mission : \_\_\_\_\_oui\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Signature : \_\_\_\_\_\_\_\_\_\_desulma\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+#### R-OPS — Responsable opérationnel
+
+**Décision :** D-10.
+
+Compétences exigées :
+
+- PostgreSQL et Supabase.
+- Sauvegarde et restauration.
+- Gestion des dépendances et secrets.
+- Continuité opérationnelle.
+- Définition et validation des objectifs RPO/RTO.
+
+Nom complet : \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Fonction / organisation : \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Expérience pertinente : \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Date de désignation : \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Acceptation de la mission : \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Signature : \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+#### A-IMPL — Autorité d'implémentation
+
+**Décision :** D-09.
+
+Responsabilité :
+Autoriser ou refuser explicitement l'implémentation locale isolée, après satisfaction des prérequis D-01 à D-08.
+
+Nom complet : \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Fonction / organisation : \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Périmètre d'autorité : \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Cumul éventuel avec R-TECH : \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Date de désignation : \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Acceptation de la mission : \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Signature : \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+---
+
+### 3. Tableau de synthèse des désignations
+
+| Rôle   | Décisions              | Nom                | Désignation |
+| ------ | ---------------------- | ------------------ | ----------- |
+| R-TECH | D-01, D-02, D-03, D-07 | Gassendy John Rene | Désigné — acceptation individuelle traçable à confirmer |
+| R-JUR  | D-04, D-05, D-08       | Cavana Antoine     | Désigné — acceptation individuelle traçable et preuve de qualification à confirmer |
+| R-SEC  | D-03, D-05, D-06       | Meus Ralphe        | Désigné — acceptation individuelle traçable et vérification de compétence sécurité à confirmer |
+| R-IA   | D-08                   | Jhonsley Desulma   | Désigné (auto-désignation; conflits déclarés) |
+| R-OPS  | D-10                   | Vacant             | En attente  |
+| A-IMPL | D-09                   | Vacant             | En attente  |
+
+### 4. Règles de gouvernance
+
+1. Chaque approbateur doit être une personne physique identifiable.
+2. La compétence requise doit être vérifiée avant la désignation.
+3. Les conflits d'intérêts doivent être déclarés.
+4. Les décisions à double responsabilité exigent deux validations indépendantes.
+5. Une personne désignée ne peut pas approuver à la place d'un autre responsable.
+6. Les agents IA ne peuvent pas être désignés comme approbateurs.
+7. Les désignations doivent être archivées avec leur date et leur preuve.
+8. Toute modification du dossier 81 après la version de référence impose une réévaluation de l'applicabilité des validations.
+
+### 5. Validation du responsable du projet
+
+Je soussigné, responsable du projet JuriPredict AI, confirme que les personnes inscrites dans le présent registre ont été sélectionnées pour leurs compétences et responsabilités respectives, sous réserve de leur acceptation et de la vérification de leurs qualifications.
+
+Nom : Jhonsley Desulma
+
+Fonction : Responsable du projet JuriPredict AI
+
+Date : \_\_\_\_\_\_\_\_\_\_le 30\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Signature : \_\_\_\_\_\_\_\_desulma\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+### 6. État des approbations
+
+La désignation des approbateurs et l'approbation des décisions sont deux étapes distinctes.
+
+Le statut de la phase reste :
+
+**`AI_3F_BLOCKED_APPROVAL`**
+
+Aucune autorisation d'implémentation locale ne découle automatiquement de ce registre.
+
+### 7. Historique des révisions
+
+| Date | Modification | Demandée par |
+|---|---|---|
+| 30 novembre 2026 | Version initiale fournie par le responsable du projet. | Jhonsley Desulma |
+| 30 novembre 2026 | Trois corrections : §3 aligné sur les désignations du §2; nom du responsable unifié en « Jhonsley Desulma » (fiche R-IA); fiche R-IA complétée avec une date de désignation et la déclaration des conflits d'intérêts. Aucune désignation ni aucune acceptation n'a été ajoutée ou modifiée. | Jhonsley Desulma (modification rédigée par un agent IA sur instruction) |
+
+**Fin du document.**
