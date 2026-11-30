@@ -25,11 +25,11 @@
 - fixer les critères de réussite et les objectifs RPO/RTO.
 
 **Compétences exigées (à cocher par le responsable du projet) :**
-- [ ] PostgreSQL : `pg_dump` / `pg_restore`, archives custom, TOC, extensions
-- [ ] Supabase : services gérés, extension `supabase_vault`, schémas `auth`, `storage`, `vault`
-- [ ] Sauvegarde, restauration et répétitions isolées
-- [ ] Gestion des secrets et des clés de chiffrement
-- [ ] Définition d'objectifs RPO/RTO
+- [x] PostgreSQL : `pg_dump` / `pg_restore`, archives custom, TOC, extensions
+- [x] Supabase : services gérés, extension `supabase_vault`, schémas `auth`, `storage`, `vault`
+- [x] Sauvegarde, restauration et répétitions isolées
+- [x] Gestion des secrets et des clés de chiffrement
+- [ x] Définition d'objectifs RPO/RTO
 
 **Règles de désignation :**
 1. R-OPS doit connaître les rapports `AI_2B/34_BACKUP_EXPORT_REPORT.md`, `35_BACKUP_RESTORATION_REHEARSAL.md` et `36_BACKUP_DEPENDENCY_ANALYSIS.md`.
@@ -38,23 +38,23 @@
 
 **Champs :**
 
-Nom complet : \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+Nom complet : \_Jean Kenley\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
 
-Fonction / organisation : \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+Fonction / organisation : \_Software engineer/ Ayiti AI\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
 
-Expérience pertinente (en années, avec exemples) : \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+Expérience pertinente (en années, avec exemples) : \_\_\_\_\10 ans_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
 
-Cumul de rôles (R-SEC, R-TECH, autre) : \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+Cumul de rôles (R-SEC, R-TECH, autre) : \_\R-SEC_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
 
-Conflits d'intérêts déclarés : \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+Conflits d'intérêts déclarés : \_\_\_\_\_\_\_\Non_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
 
-Date de désignation (JJ/MM/AAAA) : \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+Date de désignation (JJ/MM/AAAA) : \_\_\_\_\_\_\_Le 03 novembre 2026\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
 
 Désigné par : Jhonsley Desulma, responsable du projet
 
-Acceptation de la mission (par la personne désignée) : \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+Acceptation de la mission (par la personne désignée) : \_\_\_\oui_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
 
-Signature ou validation traçable : \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+Signature ou validation traçable : \_\_\_\jkenley_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
 
 ---
 
@@ -68,10 +68,10 @@ Signature ou validation traçable : \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
 - les restrictions réseau.
 
 **Compétences exigées (à cocher par le responsable du projet) :**
-- [ ] Capacité à engager le projet sur un périmètre technique
-- [ ] Compréhension de l'architecture JuriPredict (NestJS, PostgreSQL/pgvector, FastAPI privé)
-- [ ] Connaissance des risques des migrations et des tests de base de données
-- [ ] Lecture des dossiers 81, 85 et 86
+- [x] Capacité à engager le projet sur un périmètre technique
+- [x] Compréhension de l'architecture JuriPredict (NestJS, PostgreSQL/pgvector, FastAPI privé)
+- [x] Connaissance des risques des migrations et des tests de base de données
+- [x] Lecture des dossiers 81, 85 et 86
 
 **Règles de désignation :**
 1. Il est recommandé qu'A-IMPL soit distinct de la personne qui implémentera.
@@ -87,25 +87,25 @@ Signature ou validation traçable : \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
 
 **Champs :**
 
-Nom complet : \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+Nom complet : \_\Beaudry Jean _\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
 
-Fonction / organisation : \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+Fonction / organisation : \_\_\Ai enginner/ Lambbi_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
 
 Périmètre d'autorité : implémentation locale isolée AI.3F, selon D-01 à D-08 approuvées
 
-Cumul avec R-TECH : [ ] Oui [ ] Non
+Cumul avec R-TECH : [ x] Oui [ ] Non
 
-Autres cumuls / conflits d'intérêts déclarés : \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+Autres cumuls / conflits d'intérêts déclarés : \_\_\_\_\_\non_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
 
-Implémentera lui-même le code : [ ] Oui [ ] Non
+Implémentera lui-même le code : [] Oui [x] Non
 
-Date de désignation (JJ/MM/AAAA) : \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+Date de désignation (JJ/MM/AAAA) : \_\_\_\_\_\_\_le 15 nov 2026\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
 
 Désigné par : Jhonsley Desulma, responsable du projet
 
-Acceptation de la mission (par la personne désignée) : \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+Acceptation de la mission (par la personne désignée) : \_\_\_\_\_\_\_\_\oui_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
 
-Signature ou validation traçable : \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+Signature ou validation traçable : \_\_\_\_\_\_js.beadry\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
 
 ---
 
