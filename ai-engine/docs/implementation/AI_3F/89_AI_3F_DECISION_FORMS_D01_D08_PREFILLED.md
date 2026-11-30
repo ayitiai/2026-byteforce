@@ -11,7 +11,7 @@
 **Version examinée :** dossier 81 **v1.2**, commit `134bfd5`, SHA-256 `70733730721fd06bb03ad3f2dce5faf540a6104a18b0df4b4cb7726e82d9b0c4`
 **Statut de phase :** `AI_3F_BLOCKED_APPROVAL`
 
-> **Mode d'emploi.** Le texte marqué « → Orientation note 86 » reprend la recommandation du responsable du projet. Ce n'est pas une décision : aucune case n'est cochée. L'approbateur coche lui-même l'option qu'il retient, qu'elle suive ou non l'orientation, puis remplit les champs Décision, Réserves, Date et Validation traçable (registre 85, §4). Une fiche sans ces champs remplis par l'approbateur n'a aucune valeur.
+> **Mode d'emploi.** Le texte marqué « → Orientation note 86 » reprend la recommandation du responsable du projet. Ce n'est pas une décision : aucune case n'est cochée. L'approbateur coche lui-même l'option qu'il retient, qu'elle suive ou non l'orientation, puis remplit les champs Décision, Réserves, Justification (obligatoire, dossier 81 §4.2), Preuves examinées, Date et Validation traçable (registre 85, §4). Une fiche sans ces champs remplis par l'approbateur n'a aucune valeur.
 
 **Valeurs de décision :** `APPROVED` · `APPROVED_WITH_RESERVATIONS` · `NEEDS_REVISION` · `REJECTED`
 
@@ -44,6 +44,7 @@
 - Cumul / conflits d'intérêts : ____
 - Décision : ____
 - Réserves retenues : ____
+- Justification : ____
 - Preuves examinées : ____
 - Date : ____ — Validation traçable : ____
 
@@ -75,6 +76,7 @@
 - Cumul / conflits d'intérêts : ____
 - Décision : ____
 - Réserves retenues : ____
+- Justification : ____
 - Preuves examinées : ____
 - Date : ____ — Validation traçable : ____
 
@@ -99,8 +101,22 @@
 5. Référence durable à l'identité du principal authentifié, sans tokens.
    - [ ] Approuvé — **→ Orientation note 86**
 
-**Validation R-TECH** — Cumul / conflits : ____ · Décision : ____ · Réserves : ____ · Date : ____ · Validation traçable : ____
-**Validation R-SEC** — Cumul / conflits : ____ · Décision : ____ · Réserves : ____ · Date : ____ · Validation traçable : ____
+**Validation R-TECH**
+- Nom du signataire (Gassendy John Rene ou Beaudry Jean) : ____
+- Cumul / conflits d'intérêts : ____
+- Décision : ____
+- Réserves retenues : ____
+- Justification : ____
+- Preuves examinées : ____
+- Date : ____ — Validation traçable : ____
+**Validation R-SEC**
+- Nom du signataire (Meus Ralphe ou Jean Kenley) : ____
+- Cumul / conflits d'intérêts : ____
+- Décision : ____
+- Réserves retenues : ____
+- Justification : ____
+- Preuves examinées : ____
+- Date : ____ — Validation traçable : ____
 
 ---
 
@@ -138,6 +154,7 @@
 - Cumul / conflits d'intérêts : ____
 - Décision : ____
 - Réserves retenues : ____
+- Justification : ____
 - Preuves examinées : ____
 - Date : ____ — Validation traçable : ____
 
@@ -164,8 +181,22 @@
 
 **Réserve proposée (note 86) :** R-JUR établit les critères de qualification; R-SEC valide leur application technique.
 
-**Validation R-JUR** — Cumul / conflits : ____ · Décision : ____ · Réserves : ____ · Date : ____ · Validation traçable : ____
-**Validation R-SEC** — Cumul / conflits : ____ · Décision : ____ · Réserves : ____ · Date : ____ · Validation traçable : ____
+**Validation R-JUR**
+- Nom du signataire : Cavana Antoine
+- Cumul / conflits d'intérêts : ____
+- Décision : ____
+- Réserves retenues : ____
+- Justification : ____
+- Preuves examinées : ____
+- Date : ____ — Validation traçable : ____
+**Validation R-SEC**
+- Nom du signataire (Meus Ralphe ou Jean Kenley) : ____
+- Cumul / conflits d'intérêts : ____
+- Décision : ____
+- Réserves retenues : ____
+- Justification : ____
+- Preuves examinées : ____
+- Date : ____ — Validation traçable : ____
 
 ---
 
@@ -191,6 +222,7 @@
 - Cumul / conflits d'intérêts : ____
 - Décision : ____
 - Réserves retenues : ____
+- Justification : ____
 - Preuves examinées : ____
 - Date : ____ — Validation traçable : ____
 
@@ -218,6 +250,7 @@
 - Cumul / conflits d'intérêts : ____
 - Décision : ____
 - Réserves retenues : ____
+- Justification : ____
 - Preuves examinées : ____
 - Date : ____ — Validation traçable : ____
 
@@ -246,8 +279,22 @@
 
 **Réserve majeure proposée (note 86) :** validation obligatoire par un juriste qualifié et par le responsable IA.
 
-**Validation R-JUR** — Cumul / conflits : ____ · Décision : ____ · Réserves : ____ · Date : ____ · Validation traçable : ____
-**Validation R-IA** — Conflits déclarés (registre 87) : responsable du projet; auto-désignation; auteur de la note 86, y compris l'orientation sur D-08 · Décision : ____ · Réserves : ____ · Date : ____ · Validation traçable : ____
+**Validation R-JUR**
+- Nom du signataire : Cavana Antoine
+- Cumul / conflits d'intérêts : ____
+- Décision : ____
+- Réserves retenues : ____
+- Justification : ____
+- Preuves examinées : ____
+- Date : ____ — Validation traçable : ____
+**Validation R-IA**
+- Nom du signataire : Jhonsley Desulma
+- Conflits déclarés (registre 87) : responsable du projet; auto-désignation; auteur de la note 86, y compris l'orientation sur D-08
+- Décision : ____
+- Réserves retenues : ____
+- Justification : ____
+- Preuves examinées : ____
+- Date : ____ — Validation traçable : ____
 
 ---
 
@@ -265,5 +312,12 @@
 | D-08 | Cavana Antoine + Jhonsley Desulma | En attente | | |
 
 D-09 (A-IMPL : Beaudry Jean) et D-10 (R-OPS : Jean Kenley) ne sont pas couvertes par ce document. D-09 suppose que D-01 à D-08 soient enregistrées. Pour les co-titulaires, voir les règles du registre 87 §3 : signataire indiqué sur chaque fiche, et deux personnes différentes pour une décision double.
+
+## Historique des révisions
+
+| Date | Modification |
+|---|---|
+| 30 novembre 2026 | Version initiale : orientations de la note 86, approbateurs du registre 87. |
+| 30 novembre 2026 | Corrections A-06 et A-07 du rapport 90 : ajout d'un champ « Justification » à chaque fiche et à chaque validation; nom du signataire, preuves examinées et réserves ajoutés à chaque validation des fiches doubles (D-03, D-05, D-08). Aucune orientation, aucune case et aucune décision modifiées. |
 
 **Fin du document.**
