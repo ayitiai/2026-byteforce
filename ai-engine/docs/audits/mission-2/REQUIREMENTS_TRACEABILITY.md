@@ -1,5 +1,7 @@
 # Matrice de traçabilité des exigences
 
+> **Document dépassé le 30 novembre 2026.** Conservé comme historique ; ne décrit plus l'état actuel. Audit Mission 2 du 26 novembre 2026, remplacé par le diagnostic technique du 30 novembre 2026. Référence à jour : [RAG_TECHNICAL_DIAGNOSTIC_REPORT.md](../../audit/RAG_TECHNICAL_DIAGNOSTIC_REPORT.md).
+
 État « observé » = code/document lu, non test d’acceptation exécuté.
 
 | Exigence | Source | Observé | Manque / dépendance | Priorité / lot |

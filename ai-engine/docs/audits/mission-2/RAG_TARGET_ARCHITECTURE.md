@@ -1,5 +1,7 @@
 # Architecture RAG cible
 
+> **Document dépassé le 30 novembre 2026.** Conservé comme historique ; ne décrit plus l'état actuel. Audit Mission 2 du 26 novembre 2026, remplacé par le diagnostic technique du 30 novembre 2026. Référence à jour : [RAG_TECHNICAL_DIAGNOSTIC_REPORT.md](../../audit/RAG_TECHNICAL_DIAGNOSTIC_REPORT.md).
+
 ## Pipeline proposé
 
 **Offline :** registre → publication originale et droits → provenance/hash/version → contrôle fichier → extraction/OCR revue → structure issue/acte/livre/titre/chapitre/section/article/alinéa → métadonnées temporelles et relations → chunks parents/enfants → représentations de recherche étiquetées → embedding identifié/versionné → indexation explicite → snapshot approuvé. Le corpus actuel reste bloqué sur ses gates légaux et gold; ne pas convertir des artefacts en sources courantes automatiquement.

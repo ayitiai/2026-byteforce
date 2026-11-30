@@ -1,5 +1,7 @@
 # Intégration NestJS ↔ FastAPI
 
+> **Document dépassé le 30 novembre 2026.** Conservé comme historique ; ne décrit plus l'état actuel. Audit Mission 2 du 26 novembre 2026, remplacé par le diagnostic technique du 30 novembre 2026. Référence à jour : [RAG_TECHNICAL_DIAGNOSTIC_REPORT.md](../../audit/RAG_TECHNICAL_DIAGNOSTIC_REPORT.md).
+
 ## Contrat actuel constaté
 
 NestJS expose les routes publiques `/api/v1/answers`, `/analyze`, `/search`, `/articles/:id`, `/explain`, `/corpora`. Les trois routes d’IA sont authentifiées par `AuthGuard`; recherche et passages concernent le corpus public. Le `AIEngineClient` possède trois opérations, appelle les chemins internes identiques, transmet Bearer + `X-Request-Id`, délais 15 s answers/30 s analyze-explain, pas de retry et redirections manuelles. FastAPI vérifie le token et renvoie 503 tant que pipeline absent.

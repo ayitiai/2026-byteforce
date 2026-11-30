@@ -160,3 +160,5 @@ La voix, les fichiers utilisateurs, l’administration d’ingestion et l’hist
 - `backend/src/modules/public-api/ai-engine/ai-answer.contract.ts`, `http-ai-engine.client.ts`, `ai-engine-client.factory.ts`
 - `backend/src/modules/public-api/public-api.service.ts`
 - `backend/src/modules/legal-source/repository/legal-source-chunk.repository.ts` et migrations FTS/vérification de sources
+
+> **Document dépassé le 30 novembre 2026.** Conservé comme historique ; ne décrit plus l'état actuel. Audit du 29 novembre 2026, remplacé par le diagnostic technique du 30 novembre 2026. Référence à jour : [RAG_TECHNICAL_DIAGNOSTIC_REPORT.md](audit/RAG_TECHNICAL_DIAGNOSTIC_REPORT.md).

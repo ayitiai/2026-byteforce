@@ -1,5 +1,7 @@
 # Comparaison LLM et position d’architecture
 
+> **Document dépassé le 30 novembre 2026.** Conservé comme historique ; ne décrit plus l'état actuel. Audit Mission 2 du 26 novembre 2026, remplacé par le diagnostic technique du 30 novembre 2026. Référence à jour : [RAG_TECHNICAL_DIAGNOSTIC_REPORT.md](../../audit/RAG_TECHNICAL_DIAGNOSTIC_REPORT.md).
+
 **Décision :** aucune sélection finale n’est justifiée avant benchmark FR/HT, profil matériel, confidentialité et coût. Le prompt V3 nomme Qwen3-8B Instruct comme candidat local initial; c’est un candidat, pas une validation d’audit. Créer un port `LLMProvider`; n’adapter qu’un runtime pour le premier lot.
 
 | Option | Avantages potentiels | Coûts/risques à mesurer | Rôle possible |
