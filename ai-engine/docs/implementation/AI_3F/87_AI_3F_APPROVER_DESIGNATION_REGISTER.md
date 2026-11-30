@@ -185,11 +185,22 @@ Signature : \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
 | R-OPS  | D-10                   | Jean Kenley        | Désigné le 03/11/2026 — acceptation : oui; validation : « jkenley » (fiche 88 §1) |
 | A-IMPL | D-09                   | Beaudry Jean       | Désigné le 15/11/2026 — acceptation : oui; validation : « js.beadry »; n'implémentera pas le code (fiche 88 §2) |
 
-**Règles applicables aux co-titulaires :**
-1. Chaque fiche de décision indique lequel des co-titulaires la signe.
-2. Les deux validations d'une décision double (D-03 : R-TECH + R-SEC; D-05 : R-JUR + R-SEC) doivent venir de deux personnes différentes.
-3. Si Beaudry Jean signe des décisions R-TECH (D-01, D-02, D-03, D-07), il autorisera ensuite, comme A-IMPL, l'implémentation de ses propres approbations. Ce cumul doit être rappelé dans la fiche D-09.
-4. Si Jean Kenley signe pour R-SEC la partie Vault et clés de D-10, il co-valide sa propre décision R-OPS. Une validation R-SEC par Meus Ralphe est alors recommandée pour cette partie.
+**Règles applicables aux co-titulaires (décision A-03, option B, 30 novembre 2026) :**
+
+| Rôle | Titulaire principal (signe) | Suppléant |
+|---|---|---|
+| R-TECH | Gassendy John Rene | Beaudry Jean |
+| R-SEC | Meus Ralphe | Jean Kenley |
+
+1. Le titulaire principal signe les décisions de son rôle.
+2. Le suppléant ne signe qu'en cas d'indisponibilité du principal, déclarée par écrit et motivée. Cette déclaration est jointe à la fiche signée.
+3. Si l'autre co-titulaire exprime par écrit un avis contraire, la décision passe en `NEEDS_REVISION` jusqu'à une résolution écrite.
+4. Les deux validations d'une décision double (D-03 : R-TECH + R-SEC; D-05 : R-JUR + R-SEC) viennent de deux personnes différentes.
+5. **Conséquence sur les cumuls (anomalies A-04 et A-05 du rapport 90, résolues) :**
+   - en temps normal, Beaudry Jean ne signe pas pour R-TECH et n'autorise donc pas, comme A-IMPL, la mise en œuvre de ses propres approbations ;
+   - Jean Kenley ne signe pas pour R-SEC, donc pas non plus la partie Vault et clés de sa propre décision D-10.
+
+   Si un suppléant signe quand même (règle 2), ce cumul doit être déclaré dans la fiche concernée et dans la fiche D-09 ou D-10.
 
 ### 4. Règles de gouvernance
 
@@ -222,6 +233,9 @@ Le responsable du projet, Jhonsley Desulma, atteste et déclare définitifs les 
 2. La qualification d'avocat de Cavana Antoine est confirmée.
 3. La compétence en sécurité de Meus Ralphe est confirmée.
 4. Les dates de désignation inscrites au §2 sont maintenues.
+5. Jean Kenley (R-OPS, co-titulaire R-SEC) et Beaudry Jean (A-IMPL, co-titulaire R-TECH) ont accepté leur mission (ajout du 30 novembre 2026, décision A-02, option C).
+
+**Confirmation individuelle (décision A-02, option C).** Le premier document signé de **chacun** des six approbateurs (`approvals/`) contient la clause d'acceptation prévue dans `approvals/README.md`. Cette clause confirme la mission, les déclarations de compétence et les conflits d'intérêts. Elle rend chaque acceptation vérifiable individuellement. Aucune décision d'un approbateur ne compte avant ce premier document signé.
 
 Ces confirmations reposent sur l'attestation du responsable du projet. Aucune pièce individuelle (signature propre, numéro d'inscription au barreau, justificatif de compétence) n'est jointe au dépôt à cette date.
 
@@ -245,5 +259,6 @@ Aucune autorisation d'implémentation locale ne découle automatiquement de ce r
 | 30 novembre 2026 | Trois corrections : §3 aligné sur les désignations du §2; nom du responsable unifié en « Jhonsley Desulma » (fiche R-IA); fiche R-IA complétée avec une date de désignation et la déclaration des conflits d'intérêts. Aucune désignation ni aucune acceptation n'a été ajoutée ou modifiée. | Jhonsley Desulma (modification rédigée par un agent IA sur instruction) |
 | 30 novembre 2026 | Ajout du §5.1 : attestation du responsable du projet confirmant les acceptations, la qualification de R-JUR et la compétence de R-SEC. §3 mis à jour en conséquence. Renvoi vers les fiches de désignation R-OPS et A-IMPL (88). | Jhonsley Desulma (rédigé par un agent IA sur instruction) |
 | 30 novembre 2026 | R-OPS (Jean Kenley) et A-IMPL (Beaudry Jean) reportés depuis la fiche 88. Cumuls confirmés par le responsable du projet : Jean Kenley co-titulaire R-SEC, Beaudry Jean co-titulaire R-TECH. Règles applicables aux co-titulaires ajoutées au §3. | Jhonsley Desulma (rédigé par un agent IA sur instruction) |
+| 30 novembre 2026 | Application des décisions du document 92 : A-02 option C (attestation étendue à R-OPS et A-IMPL; clause d'acceptation dans le premier document signé de chacun, §5.1); A-03 option B (titulaires principaux et suppléants, §3; A-04 et A-05 résolues). | Jhonsley Desulma (rédigé par un agent IA sur instruction) |
 
 **Fin du document.**

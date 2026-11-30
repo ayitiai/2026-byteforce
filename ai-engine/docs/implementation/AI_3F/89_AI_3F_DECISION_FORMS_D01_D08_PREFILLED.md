@@ -12,6 +12,8 @@
 **Statut de phase :** `AI_3F_BLOCKED_APPROVAL`
 
 > **Mode d'emploi.** Le texte marqué « → Orientation note 86 » reprend la recommandation du responsable du projet. Ce n'est pas une décision : aucune case n'est cochée. L'approbateur coche lui-même l'option qu'il retient, qu'elle suive ou non l'orientation, puis remplit les champs Décision, Réserves, Justification (obligatoire, dossier 81 §4.2), Preuves examinées, Date et Validation traçable (registre 85, §4). Une fiche sans ces champs remplis par l'approbateur n'a aucune valeur.
+>
+> **Validation (décision A-01).** Chaque fiche remplie est validée par un PDF signé électroniquement par l'approbateur, déposé dans `approvals/`, avec son SHA-256 reporté dans le champ « Validation traçable ». Le premier PDF signé de chaque approbateur contient la clause d'acceptation (décision A-02). La procédure est décrite dans `approvals/README.md`.
 
 **Valeurs de décision :** `APPROVED` · `APPROVED_WITH_RESERVATIONS` · `NEEDS_REVISION` · `REJECTED`
 
@@ -19,7 +21,7 @@
 
 ## D-01 — Modèle de versions documentaires
 
-**Approbateur :** R-TECH — Gassendy John Rene ou Beaudry Jean (co-titulaire; signataire : ____)
+**Approbateur :** R-TECH — Gassendy John Rene (principal; suppléant Beaudry Jean seulement sur indisponibilité écrite, registre 87 §3)
 **Sections examinées :** 81 §3.1, §3.2
 **Orientation générale (note 86) :** favorable sous réserves.
 
@@ -46,13 +48,13 @@
 - Réserves retenues : ____
 - Justification : ____
 - Preuves examinées : ____
-- Date : ____ — Validation traçable : ____
+- Date : ____ — Validation traçable : PDF signé `approvals/____` — SHA-256 : ____
 
 ---
 
 ## D-02 — Entités et relations TypeORM
 
-**Approbateur :** R-TECH — Gassendy John Rene ou Beaudry Jean (co-titulaire; signataire : ____)
+**Approbateur :** R-TECH — Gassendy John Rene (principal; suppléant Beaudry Jean seulement sur indisponibilité écrite, registre 87 §3)
 **Sections examinées :** 81 §3.2, §3.3
 **Orientation générale (note 86) :** favorable sous réserves.
 
@@ -78,13 +80,13 @@
 - Réserves retenues : ____
 - Justification : ____
 - Preuves examinées : ____
-- Date : ____ — Validation traçable : ____
+- Date : ____ — Validation traçable : PDF signé `approvals/____` — SHA-256 : ____
 
 ---
 
 ## D-03 — Modèle append-only des décisions et preuves
 
-**Approbateurs (deux validations requises) :** R-TECH — Gassendy John Rene ou Beaudry Jean (co-titulaire; signataire : ____) **et** R-SEC — Meus Ralphe ou Jean Kenley (co-titulaire; signataire : ____)
+**Approbateurs (deux validations requises) :** R-TECH — Gassendy John Rene (principal; suppléant Beaudry Jean seulement sur indisponibilité écrite, registre 87 §3) **et** R-SEC — Meus Ralphe (principal; suppléant Jean Kenley seulement sur indisponibilité écrite, registre 87 §3)
 **Sections examinées :** 81 §4.1, §4.2, §7.2
 **Orientation générale (note 86) :** favorable sous réserves.
 
@@ -102,21 +104,21 @@
    - [ ] Approuvé — **→ Orientation note 86**
 
 **Validation R-TECH**
-- Nom du signataire (Gassendy John Rene ou Beaudry Jean) : ____
+- Nom du signataire : Gassendy John Rene (si suppléant Beaudry Jean : motif d'indisponibilité du principal ____)
 - Cumul / conflits d'intérêts : ____
 - Décision : ____
 - Réserves retenues : ____
 - Justification : ____
 - Preuves examinées : ____
-- Date : ____ — Validation traçable : ____
+- Date : ____ — Validation traçable : PDF signé `approvals/____` — SHA-256 : ____
 **Validation R-SEC**
-- Nom du signataire (Meus Ralphe ou Jean Kenley) : ____
+- Nom du signataire : Meus Ralphe (si suppléant Jean Kenley : motif d'indisponibilité du principal ____)
 - Cumul / conflits d'intérêts : ____
 - Décision : ____
 - Réserves retenues : ____
 - Justification : ____
 - Preuves examinées : ____
-- Date : ____ — Validation traçable : ____
+- Date : ____ — Validation traçable : PDF signé `approvals/____` — SHA-256 : ____
 
 ---
 
@@ -156,13 +158,13 @@
 - Réserves retenues : ____
 - Justification : ____
 - Preuves examinées : ____
-- Date : ____ — Validation traçable : ____
+- Date : ____ — Validation traçable : PDF signé `approvals/____` — SHA-256 : ____
 
 ---
 
 ## D-05 — Autorité des réviseurs
 
-**Approbateurs (deux validations requises) :** R-JUR — Cavana Antoine **et** R-SEC — Meus Ralphe ou Jean Kenley (co-titulaire; signataire : ____)
+**Approbateurs (deux validations requises) :** R-JUR — Cavana Antoine **et** R-SEC — Meus Ralphe (principal; suppléant Jean Kenley seulement sur indisponibilité écrite, registre 87 §3)
 **Sections examinées :** 81 §4.4, §7.1
 **Orientation générale (note 86) :** favorable sous réserves.
 
@@ -188,21 +190,21 @@
 - Réserves retenues : ____
 - Justification : ____
 - Preuves examinées : ____
-- Date : ____ — Validation traçable : ____
+- Date : ____ — Validation traçable : PDF signé `approvals/____` — SHA-256 : ____
 **Validation R-SEC**
-- Nom du signataire (Meus Ralphe ou Jean Kenley) : ____
+- Nom du signataire : Meus Ralphe (si suppléant Jean Kenley : motif d'indisponibilité du principal ____)
 - Cumul / conflits d'intérêts : ____
 - Décision : ____
 - Réserves retenues : ____
 - Justification : ____
 - Preuves examinées : ____
-- Date : ____ — Validation traçable : ____
+- Date : ____ — Validation traçable : PDF signé `approvals/____` — SHA-256 : ____
 
 ---
 
 ## D-06 — Rôles de base de données, RLS et permissions
 
-**Approbateur :** R-SEC — Meus Ralphe ou Jean Kenley (co-titulaire; signataire : ____)
+**Approbateur :** R-SEC — Meus Ralphe (principal; suppléant Jean Kenley seulement sur indisponibilité écrite, registre 87 §3)
 **Sections examinées :** 81 §7.1, §7.2, §7.3
 **Orientation générale (note 86) :** favorable sous réserves.
 
@@ -224,13 +226,13 @@
 - Réserves retenues : ____
 - Justification : ____
 - Preuves examinées : ____
-- Date : ____ — Validation traçable : ____
+- Date : ____ — Validation traçable : PDF signé `approvals/____` — SHA-256 : ____
 
 ---
 
 ## D-07 — Adaptateur de métadonnées
 
-**Approbateur :** R-TECH — Gassendy John Rene ou Beaudry Jean (co-titulaire; signataire : ____)
+**Approbateur :** R-TECH — Gassendy John Rene (principal; suppléant Beaudry Jean seulement sur indisponibilité écrite, registre 87 §3)
 **Sections examinées :** 81 §5.2.1, §6
 **Orientation générale (note 86) :** favorable sous réserves.
 
@@ -252,7 +254,7 @@
 - Réserves retenues : ____
 - Justification : ____
 - Preuves examinées : ____
-- Date : ____ — Validation traçable : ____
+- Date : ____ — Validation traçable : PDF signé `approvals/____` — SHA-256 : ____
 
 ---
 
@@ -286,7 +288,7 @@
 - Réserves retenues : ____
 - Justification : ____
 - Preuves examinées : ____
-- Date : ____ — Validation traçable : ____
+- Date : ____ — Validation traçable : PDF signé `approvals/____` — SHA-256 : ____
 **Validation R-IA**
 - Nom du signataire : Jhonsley Desulma
 - Conflits déclarés (registre 87) : responsable du projet; auto-désignation; auteur de la note 86, y compris l'orientation sur D-08
@@ -294,7 +296,7 @@
 - Réserves retenues : ____
 - Justification : ____
 - Preuves examinées : ____
-- Date : ____ — Validation traçable : ____
+- Date : ____ — Validation traçable : PDF signé `approvals/____` — SHA-256 : ____
 
 ---
 
@@ -302,16 +304,16 @@
 
 | ID | Approbateur(s) | Décision | Date | Preuve |
 |---|---|---|---|---|
-| D-01 | R-TECH (Gassendy John Rene ou Beaudry Jean) | En attente | | |
-| D-02 | R-TECH (Gassendy John Rene ou Beaudry Jean) | En attente | | |
-| D-03 | R-TECH + R-SEC (deux personnes différentes) | En attente | | |
-| D-04 | Cavana Antoine | En attente | | |
-| D-05 | Cavana Antoine + R-SEC (Meus Ralphe ou Jean Kenley) | En attente | | |
-| D-06 | R-SEC (Meus Ralphe ou Jean Kenley) | En attente | | |
-| D-07 | R-TECH (Gassendy John Rene ou Beaudry Jean) | En attente | | |
-| D-08 | Cavana Antoine + Jhonsley Desulma | En attente | | |
+| D-01 | Gassendy John Rene (R-TECH) | En attente | | |
+| D-02 | Gassendy John Rene (R-TECH) | En attente | | |
+| D-03 | Gassendy John Rene (R-TECH) + Meus Ralphe (R-SEC) | En attente | | |
+| D-04 | Cavana Antoine (R-JUR) | En attente | | |
+| D-05 | Cavana Antoine (R-JUR) + Meus Ralphe (R-SEC) | En attente | | |
+| D-06 | Meus Ralphe (R-SEC) | En attente | | |
+| D-07 | Gassendy John Rene (R-TECH) | En attente | | |
+| D-08 | Cavana Antoine (R-JUR) + Jhonsley Desulma (R-IA) | En attente | | |
 
-D-09 (A-IMPL : Beaudry Jean) et D-10 (R-OPS : Jean Kenley) ne sont pas couvertes par ce document. D-09 suppose que D-01 à D-08 soient enregistrées. Pour les co-titulaires, voir les règles du registre 87 §3 : signataire indiqué sur chaque fiche, et deux personnes différentes pour une décision double.
+D-09 (A-IMPL : Beaudry Jean) et D-10 (R-OPS : Jean Kenley) ne sont pas couvertes par ce document. D-09 suppose que D-01 à D-08 soient enregistrées. Les noms ci-dessus sont les titulaires principaux (registre 87 §3, décision A-03). Un suppléant ne signe que sur indisponibilité écrite et motivée du principal.
 
 ## Historique des révisions
 
@@ -319,5 +321,6 @@ D-09 (A-IMPL : Beaudry Jean) et D-10 (R-OPS : Jean Kenley) ne sont pas couvertes
 |---|---|
 | 30 novembre 2026 | Version initiale : orientations de la note 86, approbateurs du registre 87. |
 | 30 novembre 2026 | Corrections A-06 et A-07 du rapport 90 : ajout d'un champ « Justification » à chaque fiche et à chaque validation; nom du signataire, preuves examinées et réserves ajoutés à chaque validation des fiches doubles (D-03, D-05, D-08). Aucune orientation, aucune case et aucune décision modifiées. |
+| 30 novembre 2026 | Application des décisions du document 92. A-01 B : champ « Validation traçable » orienté vers un PDF signé dans `approvals/` avec son SHA-256. A-03 B : titulaire principal prérempli pour R-TECH et R-SEC, suppléant seulement sur indisponibilité écrite. Aucune orientation, aucune case et aucune décision modifiées. |
 
 **Fin du document.**

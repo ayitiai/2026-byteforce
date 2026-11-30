@@ -327,9 +327,12 @@ Les cases « Option retenue » sont à cocher par l'approbateur. Une case non co
 # 4. Enregistrement des décisions
 
 1. L'approbateur remplit sa fiche lui-même. Personne d'autre ne la remplit à sa place, et un agent IA ne la remplit jamais.
-2. La validation traçable prend l'une des formes suivantes :
-   - un commit Git fait par l'approbateur, avec son identité, modifiant cette fiche ;
-   - un document signé (PDF signé ou courriel archivé) dont l'empreinte SHA-256 est reportée dans la fiche.
+2. **Forme retenue (décision A-01, option B, 30 novembre 2026) : un PDF signé électroniquement par l'approbateur.**
+   - La signature doit produire un certificat ou une piste d'audit vérifiable. Un nom tapé, une image de signature ou un scan ne suffisent pas.
+   - Le PDF est déposé dans `ai-engine/docs/implementation/AI_3F/approvals/`, selon la procédure de `approvals/README.md`.
+   - Son empreinte SHA-256 est reportée dans la fiche.
+   - Le commit qui dépose le PDF atteste seulement son dépôt ; c'est la signature du PDF qui atteste la décision.
+   - L'outil de signature reste à fixer par le responsable du projet.
 3. Chaque fiche cite la version exacte du dossier (v1.2, commit, SHA-256). Si le dossier change, les fiches déjà remplies ne s'appliquent pas automatiquement à la nouvelle version.
 4. Le tableau de 81 §10 n'est mis à jour qu'après enregistrement de la preuve correspondante.
 5. Le statut ne passe à `AI_3F_APPROVED_FOR_LOCAL_IMPLEMENTATION` que lorsque toutes les conditions de 81 §12 sont remplies.
@@ -348,3 +351,12 @@ Les cases « Option retenue » sont à cocher par l'approbateur. Une case non co
 | D-08 | R-JUR + R-IA | Non | En attente | | |
 | D-09 | A-IMPL | Non | En attente | | |
 | D-10 | R-OPS (+ R-SEC) | Non | En attente | | |
+
+*La colonne « Rôle(s) désigné(s) ? » reflète l'état initial. Les désignations à jour sont dans le registre 87, et le suivi des décisions dans les fiches 89.*
+
+# 6. Historique des révisions
+
+| Date | Modification |
+|---|---|
+| 30 novembre 2026 | Version initiale (formulaire vierge). |
+| 30 novembre 2026 | §4.2 : forme de validation fixée par la décision A-01, option B (PDF signé électroniquement, déposé dans `approvals/`, SHA-256 reporté). Document d'options : `92_AI_3F_A01_A03_DECISION_OPTIONS.md`. |
