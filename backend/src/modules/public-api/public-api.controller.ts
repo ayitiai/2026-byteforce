@@ -14,7 +14,7 @@ export class PublicApiController {
   constructor(private readonly publicApi: PublicApiService) {}
 
   @Get('corpora')
-  @ApiOperation({ summary: 'Discover verified, currently searchable legal corpora' })
+  @ApiOperation({ summary: 'Discover currently searchable legal corpora (not legally verified)' })
   corpora() {
     return this.publicApi.listCorpora();
   }
@@ -29,13 +29,13 @@ export class PublicApiController {
 
   @Post('search')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Search verified, currently effective legal passages' })
+  @ApiOperation({ summary: 'Search currently effective legal passages (not legally verified)' })
   search(@Body() request: SearchRequestDto) {
     return this.publicApi.search(request.query, request);
   }
 
   @Get('articles/:id')
-  @ApiOperation({ summary: 'Retrieve one verified legal passage by UUID' })
+  @ApiOperation({ summary: 'Retrieve one searchable legal passage by UUID (not legally verified)' })
   getArticle(@Param('id', ParseUUIDPipe) id: string) {
     return this.publicApi.getArticle(id);
   }

@@ -11,6 +11,17 @@ import { AnalyzeRequestDto } from './dto/analyze-request.dto';
 import { ExplainRequestDto } from './dto/explain-request.dto';
 import { AnswerRequestDto } from './dto/answer-request.dto';
 
+/**
+ * Public verification claim (D-03, RAG diagnostic report).
+ *
+ * The legacy `legal_source.verificationStatus = 'validated'` flag is a mutable
+ * field, not a traceable legal review decision (dossier AI.3F 81 §5.3). No v1
+ * review decision is persisted yet, so public responses must never present a
+ * source or passage as verified. The legacy flag still narrows which rows are
+ * searchable; it is no longer reported as verification.
+ */
+export const PUBLIC_VERIFICATION = { verified: false, verification_status: 'unverified' } as const;
+
 export interface PublicArticle {
   id: string;
   document_title: string;
@@ -113,8 +124,7 @@ export class PublicApiService {
       version: passage.source.version,
       publication_date: passage.source.publishedAt ?? null,
       effective_date: passage.source.effectiveFrom ?? null,
-      verification_status: 'validated',
-      verified: true,
+      ...PUBLIC_VERIFICATION,
       article_number: passage.reference,
       title: passage.reference,
       chapter: null,
@@ -135,7 +145,7 @@ export class PublicApiService {
       .andWhere('(source.repealedAt IS NULL OR source.repealedAt > CURRENT_DATE)')
       .getOne();
 
-    if (!chunk) throw new NotFoundException('Article not found in the verified corpus');
+    if (!chunk) throw new NotFoundException('Article not found in the searchable corpus');
 
     const article: PublicArticle = {
       id: chunk.id,
@@ -146,8 +156,7 @@ export class PublicApiService {
       version: chunk.source.version,
       publication_date: chunk.source.publishedAt,
       effective_date: chunk.source.effectiveFrom,
-      verification_status: chunk.source.verificationStatus,
-      verified: chunk.source.verificationStatus === 'validated',
+      ...PUBLIC_VERIFICATION,
       article_number: chunk.reference,
       title: chunk.reference,
       chapter: null,
@@ -232,8 +241,9 @@ export class PublicApiService {
         source_url: safeUrl,
         excerpt: chunk.content,
         quote_type: 'direct',
-        verified: true,
-        verification_status: 'verified',
+        // Existence and legacy eligibility are checked above; that is not a
+        // legal verification, and claim support is not checked yet (D-12).
+        ...PUBLIC_VERIFICATION,
         relevance_score: Number.isFinite(citation.relevance_score) ? citation.relevance_score : undefined,
       };
     });
