@@ -10,7 +10,7 @@
 **Responsable du projet :** Jhonsley Desulma
 **Statut de phase :** `AI_3F_BLOCKED_APPROVAL`
 
-> **Fiches vierges.** Elles sont à remplir par le responsable du projet, puis à accepter par la personne désignée. Elles ne contiennent aucune désignation. Désigner une personne ne vaut ni approbation de D-09 ou de D-10, ni autorisation d'implémentation.
+> **Fiches remplies par le responsable du projet le 30 novembre 2026.** R-OPS : Jean Kenley (cumul R-SEC). A-IMPL : Beaudry Jean (cumul R-TECH). Ces désignations et cumuls sont reportés dans le registre 87 §3. Désigner une personne ne vaut ni approbation de D-09 ou de D-10, ni autorisation d'implémentation.
 
 ---
 
