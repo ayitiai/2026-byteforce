@@ -62,7 +62,7 @@ describe('PublicApiService', () => {
     });
   });
 
-  it('maps verified search passages to the frontend article shape', async () => {
+  it('maps search passages to the frontend article shape without claiming verification', async () => {
     search.searchPassages.mockResolvedValue([passage]);
     await expect(service.search('question')).resolves.toEqual([{
       id: passage.chunkId,
@@ -73,8 +73,8 @@ describe('PublicApiService', () => {
       version: '1',
       publication_date: null,
       effective_date: null,
-      verification_status: 'validated',
-      verified: true,
+      verification_status: 'unverified',
+      verified: false,
       article_number: 'article 12',
       title: 'article 12',
       chapter: null,
@@ -98,6 +98,7 @@ describe('PublicApiService', () => {
     });
     await expect(service.getArticle(passage.chunkId)).resolves.toMatchObject({
       id: passage.chunkId, document_title: 'Verified code', content: 'Corpus text',
+      verified: false, verification_status: 'unverified',
     });
     expect(queryBuilder.andWhere).toHaveBeenCalledWith('source.inForce = true');
     expect(queryBuilder.andWhere).toHaveBeenCalledWith('source.verificationStatus = :status', { status: 'validated' });
@@ -117,7 +118,7 @@ describe('PublicApiService', () => {
     await expect(service.answer({ question: 'question', jurisdictions: ['HT'], language: 'fr' })).rejects.toBeInstanceOf(ServiceUnavailableException);
   });
 
-  it('replaces AI citation metadata with the verified source passage', async () => {
+  it('replaces AI citation metadata with the stored source passage', async () => {
     const aiEngine = {
       answer: jest.fn().mockResolvedValue({
         status: 'success', answer: 'Réponse', jurisdictions: ['HT'], limitations: [],
@@ -138,10 +139,51 @@ describe('PublicApiService', () => {
     const response = await connectedService.answer({ question: 'question', jurisdictions: ['HT'], language: 'fr' });
     expect(response.citations[0]).toMatchObject({
       document: 'Verified code', article: passage.reference, source_id: passage.chunkId,
-      excerpt: passage.content, verified: true, verification_status: 'verified',
+      excerpt: passage.content, verified: false, verification_status: 'unverified',
     });
     expect(queryBuilder.andWhere).toHaveBeenCalledWith('source.verificationStatus = :status', { status: 'validated' });
     expect(queryBuilder.andWhere).toHaveBeenCalledWith('(source.repealedAt IS NULL OR source.repealedAt > CURRENT_DATE)');
+  });
+
+  describe('D-03: no public verification claim without a traceable review decision', () => {
+    // The frontend treats a citation as verified when `verified === true` OR
+    // `verification_status === 'verified'` (frontend/src/lib/citations.js).
+    const claimsVerification = (value: { verified?: unknown; verification_status?: unknown }) =>
+      value.verified === true || value.verification_status === 'verified' || value.verification_status === 'validated';
+
+    it('never claims verification in search results, even for legacy "validated" sources', async () => {
+      search.searchPassages.mockResolvedValue([passage, { ...passage, chunkId: 'a1b2c3d4-0000-4000-8000-000000000001' }]);
+      const results = await service.search('question');
+      expect(results).toHaveLength(2);
+      expect(results.some(claimsVerification)).toBe(false);
+    });
+
+    it('never claims verification for a single article, whatever the legacy flag says', async () => {
+      queryBuilder.getOne.mockResolvedValue({
+        id: passage.chunkId, reference: passage.reference, content: passage.content,
+        source: { title: 'Verified code', officialUrl: null, verificationStatus: 'validated' },
+      });
+      const article = await service.getArticle(passage.chunkId);
+      expect(claimsVerification(article)).toBe(false);
+    });
+
+    it('overrides a verification claim supplied by the AI engine in a citation', async () => {
+      const aiEngine = {
+        answer: jest.fn().mockResolvedValue({
+          status: 'success', answer: 'Réponse', jurisdictions: ['HT'], limitations: [],
+          citations: [{ source_id: passage.chunkId, verified: true, verification_status: 'verified' }],
+        }),
+        analyze: jest.fn(), explain: jest.fn(),
+      };
+      queryBuilder.getMany.mockResolvedValue([{
+        id: passage.chunkId, sourceId: passage.sourceId, reference: passage.reference, content: passage.content,
+        createdAt: new Date('2026-02-01T00:00:00Z'),
+        source: { title: 'Verified code', sourceType: 'code', jurisdiction: 'HT', version: '1', officialUrl: null, verificationStatus: 'validated', publishedAt: null, effectiveFrom: null },
+      }]);
+      const connectedService = new PublicApiService(search as never, chunks as never, sources as never, aiEngine as never);
+      const response = await connectedService.answer({ question: 'question', jurisdictions: ['HT'], language: 'fr' });
+      expect(response.citations.some(claimsVerification)).toBe(false);
+    });
   });
 
   it('rejects AI legal answers with ungrounded or unknown citation ids', async () => {
