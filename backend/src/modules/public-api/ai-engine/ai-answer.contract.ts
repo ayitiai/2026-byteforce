@@ -1,0 +1,86 @@
+/** Shared base request documented by frontend/README-INTEGRATION.md §4.1.
+ * Optional extensions are intentionally open until the backend/AI team agrees
+ * which extensions this service will implement. */
+export interface AIAnswerRequest {
+  question: string;
+  jurisdictions: string[];
+  language: 'fr' | 'ht';
+  conversation_id?: string;
+  engine?: 'rag' | 'pretrained';
+  search_mode?: 'global' | 'targeted';
+  corpora?: string[];
+  filters?: {
+    document_type?: string[];
+    legal_status?: string[];
+    date_range?: { from?: string; to?: string } | null;
+  };
+  ephemeral?: boolean;
+  preferences?: {
+    response_language: string;
+    style: string;
+    audience: string;
+  };
+}
+
+export interface AIAnswerCitation {
+  document: string;
+  article?: string;
+  source_id?: string;
+  jurisdiction?: string;
+  version?: string;
+  date?: string;
+  source_url?: string;
+  excerpt?: string;
+  verified?: boolean;
+  verification_status?: string;
+  document_id?: string;
+  corpus_id?: string;
+  document_type?: string;
+  chapter?: string;
+  section?: string;
+  page?: number | string;
+  publication_date?: string;
+  effective_date?: string;
+  amendment_date?: string;
+  indexed_at?: string;
+  legal_status?: string;
+  source_reference?: string;
+  quote_type?: 'direct' | 'paraphrase';
+  relevance_score?: number;
+}
+
+export interface AIAnswerResponse {
+  status: 'success' | 'partial' | 'error';
+  answer: string;
+  jurisdictions: string[];
+  citations: AIAnswerCitation[];
+  sources?: AIAnswerCitation[];
+  limitations: string[];
+  warnings?: Array<string | { type: string; message: string }>;
+  request_id?: string;
+  engine?: 'rag' | 'pretrained';
+  language?: 'fr' | 'ht';
+  code?: string;
+  corpora_used?: string[];
+  search_mode?: 'global' | 'targeted';
+  processing?: { retrieval_mode?: string; retrieved_documents?: number };
+}
+
+export interface AIAnalysisRequest { query: string }
+export interface AIAnalysisResponse {
+  case_summary: string;
+  possible_qualifications: unknown[];
+  scenarios: unknown[];
+  limitations: string[];
+  clarification_questions: string[];
+}
+export interface AIExplainRequest { text: string }
+export interface AIExplainResponse { explanation: string }
+
+export interface AIEngineClient {
+  answer(request: AIAnswerRequest, signal?: AbortSignal): Promise<AIAnswerResponse>;
+  analyze(request: AIAnalysisRequest, signal?: AbortSignal): Promise<AIAnalysisResponse>;
+  explain(request: AIExplainRequest, signal?: AbortSignal): Promise<AIExplainResponse>;
+}
+
+export const AI_ENGINE_CLIENT = Symbol('AI_ENGINE_CLIENT');

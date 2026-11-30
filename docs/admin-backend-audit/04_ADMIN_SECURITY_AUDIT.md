@@ -1,0 +1,7 @@
+# Sécurité administrative
+
+Frontend `AdminGuard` vérifie session/rôle via metadata user, ajoute un challenge TOTP Supabase selon config; `Can` masque des actions selon permissions locales. Le code documente que l'API doit refaire les contrôles. `ADMIN_REQUIRE_MFA` vaut true par défaut sauf override explicite; ce garde navigateur n'est pas à lui seul une preuve MFA.
+
+Backend `AuthGuard` appelle `AuthService.validateToken`: Supabase `getUser` et `getClaims`, compare `sub` à id et extrait `aal`, roles/permissions de `app_metadata`. `RolesGuard` et `PermissionsGuard` rejettent défauts quand décorateurs configurés. `MfaGuard` exige `aal2`. Users controller est globalement protégé AuthGuard/RolesGuard; `/users` GET, `/:id` GET, DELETE exigent role admin + MFA + permission (`users:list/read/delete`). `me` ne demande que auth.
+
+Points positifs : token vérifié par client Supabase, contrôles serveur, MFA AAL2 dans code, messages ne divulguent pas les secrets. Limites : aucune route `/api/v1/admin`, aucun E2E admin; les seules routes users admin ne sont pas appelées par chemin frontend. `Roles`/`Permissions` frontend sont constantes, tandis que serveur fait confiance aux claims protégés app_metadata; tables `roles`/`user-role` ne sont pas consultées par guards, donc double source de rôles possible. Les opérations mutation rôle/permission ne sont pas exposées. Sessions et audit UI n'ont pas d'API backend dédiée observée. Aucune attaque ou validation de fournisseur réel exécutée.

@@ -1,0 +1,29 @@
+﻿resource,frontend_page,frontend_expected_api,implemented_nest_routes,integration_status,evidence_or_blocker,frontend_runtime_validation
+users,Administration / Utilisateurs,GET /api/v1/admin/users; GET /api/v1/admin/users/:id,GET users; GET users/:id,CONNECTED,"api-pages.test.jsx: collection, status/search/page, detail",No live browser-to-Supabase-to-Nest validation in this phase
+subscriptions,Administration / Abonnements,GET /api/v1/admin/subscriptions,none,BLOCKED,No backend route,No live browser-to-Supabase-to-Nest validation in this phase
+metrics,"Dashboard / Vue d?ensemble, Analytique",GET /api/v1/admin/metrics/overview; GET /api/v1/admin/metrics/analytics,GET metrics/overview; GET metrics/analytics,CONNECTED,api-pages.test.jsx: overview and analytics,No live browser-to-Supabase-to-Nest validation in this phase
+activity,Dashboard / Activit?,GET /api/v1/admin/activity,GET activity,CONNECTED,api-pages.test.jsx: request path,No live browser-to-Supabase-to-Nest validation in this phase
+models,IA / Mod?les,GET/POST /api/v1/admin/models; GET /:id,none,BLOCKED,No registry or controller route,No live browser-to-Supabase-to-Nest validation in this phase
+model-versions,IA / Versions,GET /api/v1/admin/model-versions,none,BLOCKED,No registry or controller route,No live browser-to-Supabase-to-Nest validation in this phase
+training-jobs,IA / Entra?nements,GET/POST /api/v1/admin/training-jobs; POST /:id/cancel,none,BLOCKED,No worker API,No live browser-to-Supabase-to-Nest validation in this phase
+experiments,IA / Exp?riences,GET /api/v1/admin/experiments,none,BLOCKED,No persistence or controller route,No live browser-to-Supabase-to-Nest validation in this phase
+deployments,IA / D?ploiements,GET/POST /api/v1/admin/deployments; POST /:id/rollback,none,BLOCKED,No deployment provider,No live browser-to-Supabase-to-Nest validation in this phase
+evaluations,IA / ?valuations,GET/POST /api/v1/admin/evaluations,none,BLOCKED,No evaluation pipeline,No live browser-to-Supabase-to-Nest validation in this phase
+corpora,Connaissances / Corpus,GET /api/v1/admin/corpora,GET corpora,CONNECTED,api-pages.test.jsx: collection,No live browser-to-Supabase-to-Nest validation in this phase
+datasets,Connaissances / Jeux de donn?es,GET/POST /api/v1/admin/datasets; GET /:id,none,BLOCKED,Corpus summary is not dataset CRUD,No live browser-to-Supabase-to-Nest validation in this phase
+documents,Connaissances / Documents,GET/POST multipart /api/v1/admin/documents,none,BLOCKED,No secure document lifecycle,No live browser-to-Supabase-to-Nest validation in this phase
+rag-runs,Connaissances / Ex?cutions RAG,GET/POST /api/v1/admin/rag-runs,none,BLOCKED,No durable worker API,No live browser-to-Supabase-to-Nest validation in this phase
+retrieval,Connaissances / Test de recherche,POST /api/v1/admin/retrieval/test,none,BLOCKED,Public search does not satisfy admin contract,No live browser-to-Supabase-to-Nest validation in this phase
+vector-indexes,Connaissances / Index vectoriels,GET/POST /api/v1/admin/vector-indexes,none,BLOCKED,No vectors or index registry,No live browser-to-Supabase-to-Nest validation in this phase
+legal-sources,Connaissances / Sources juridiques,GET /api/v1/admin/legal-sources,GET legal-sources,CONNECTED,api-pages.test.jsx: collection,No live browser-to-Supabase-to-Nest validation in this phase
+legal-reviews,Connaissances / Validations juridiques,GET/POST /api/v1/admin/legal-reviews,none,BLOCKED,No review workflow model,No live browser-to-Supabase-to-Nest validation in this phase
+conversations,Monitoring / Conversations,GET /api/v1/admin/conversations,none,BLOCKED,No persisted conversation aggregate,No live browser-to-Supabase-to-Nest validation in this phase
+feedback,Monitoring / Retours,GET /api/v1/admin/feedback,none,BLOCKED,No feedback store,No live browser-to-Supabase-to-Nest validation in this phase
+services,Monitoring / Services,GET /api/v1/admin/services,none,BLOCKED,No approved health adapter,No live browser-to-Supabase-to-Nest validation in this phase
+api-endpoints,Monitoring / Endpoints API,GET /api/v1/admin/api-endpoints,none,BLOCKED,No telemetry adapter,No live browser-to-Supabase-to-Nest validation in this phase
+security-events,S?curit? / ?v?nements,GET /api/v1/admin/security-events,none,BLOCKED,Audit logs are not security events,No live browser-to-Supabase-to-Nest validation in this phase
+sessions,S?curit? / Sessions,GET /api/v1/admin/sessions,Supabase Auth session management is separate,EXTERNAL,No Nest admin route; external auth capability,No live browser-to-Supabase-to-Nest validation in this phase
+audit-logs,S?curit? / Journaux d?audit,GET /api/v1/admin/audit-logs,GET audit-logs,CONNECTED,api-pages.test.jsx: request path; backend PostgreSQL E2E separately,No live browser-to-Supabase-to-Nest validation in this phase
+access-policies,S?curit? / Contr?le d?acc?s,GET /api/v1/admin/access-policies,none,BLOCKED,No route; RLS policy documentation is not a read API,No live browser-to-Supabase-to-Nest validation in this phase
+settings,Configuration / Param?tres,GET/PATCH /api/v1/admin/settings/:section,none,BLOCKED,No settings model; no secret reads,No live browser-to-Supabase-to-Nest validation in this phase
+integrations,Configuration / Int?grations,GET /api/v1/admin/integrations,none,BLOCKED,No provider health contract; no API keys needed for this UI integration,No live browser-to-Supabase-to-Nest validation in this phase

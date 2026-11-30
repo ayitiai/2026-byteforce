@@ -1,0 +1,26 @@
+{
+  "manifest_version": "juripredict-document-manifest/v1",
+  "generated_at": "2026-11-25T08:32:28.357322+00:00",
+  "source_id": "haiti-penal-code-2020-06-24",
+  "document_version": "Code pénal, Décret du 11 mars 2020 publié au Moniteur spécial no 10 du 24 juin 2020",
+  "source_pdf_name": "haiti-penal-code-supplied-copy.pdf",
+  "source_pdf_path": "frontend/public/resources/legal/haiti-penal-code-supplied-copy.pdf",
+  "source_bytes": 42780820,
+  "source_sha256": "0a29240986269f0a370585b416755d613811b3e90e6386ad4e89a6c562c893fe",
+  "attestation_path": "ai-engine/data/review-attestations/penal-code-2020.json",
+  "attestation_record_id": "review-attestation-penal-code-2020-2026-11-25",
+  "attestation_sha256": "17314e6c3cc734750f05b81f26c65958be76b9a76d67d7b3b1bf30008255d515",
+  "source_reference_url": "https://www.haitilibre.com/docs/code-penal-haiti-2022.pdf",
+  "source_host_classification": "miroir documentaire non institutionnel",
+  "reviewer": "Desulma Jhonsley",
+  "reviewer_claims": {
+    "authenticity": "pending",
+    "claimed_legal_status": "in_force",
+    "ocr": "conform",
+    "structure": "conform"
+  },
+  "page_count": 214,
+  "authenticity": "pending",
+  "legal_status": "pending_legal_review",
+  "rag_eligible": false
+}

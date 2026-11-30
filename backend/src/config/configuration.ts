@@ -1,0 +1,45 @@
+import { registerAs } from '@nestjs/config';
+
+const getEnv = (key: string, defaultValue?: string) => {
+  const value = process.env[key];
+  return value !== undefined ? value : defaultValue;
+};
+
+export default registerAs('configuration', () => {
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const anonKey = process.env.SUPABASE_ANON_KEY;
+
+  if (!supabaseUrl) {
+    throw new Error('SUPABASE_URL is not defined');
+  }
+
+  if (!anonKey) {
+    throw new Error('SUPABASE_ANON_KEY is not defined');
+  }
+
+
+  return {
+    supabase: {
+      url: supabaseUrl,
+      anonKey,
+    },
+
+    ai: {
+      provider: getEnv('AI_PROVIDER', 'unavailable'),
+      apiKey: process.env.API_KEY || getEnv('AI_API_KEY'),
+      endpoint: process.env.API_ENDPOINT || getEnv('AI_ENDPOINT'),
+      model: getEnv('AI_MODEL', 'gpt-4o-mini'),
+      timeoutMs: Number(getEnv('AI_TIMEOUT_MS', '30000')),
+      maxRetries: Number(getEnv('AI_MAX_RETRIES', '3')),
+    },
+    aiEngine: {
+      baseUrl: getEnv('AI_ENGINE_BASE_URL'),
+      allowedHosts: getEnv('AI_ENGINE_ALLOWED_HOSTS', ''),
+      allowedPorts: getEnv('AI_ENGINE_ALLOWED_PORTS', process.env.NODE_ENV === 'production' ? '443' : '443,8443,3000,8000'),
+      allowLocalhost: getEnv('AI_ENGINE_ALLOW_LOCALHOST', 'false') === 'true',
+      serviceToken: getEnv('AI_ENGINE_SERVICE_TOKEN'),
+      answerTimeoutMs: Number(getEnv('AI_ENGINE_ANSWER_TIMEOUT_MS', '15000')),
+      analysisTimeoutMs: Number(getEnv('AI_ENGINE_ANALYSIS_TIMEOUT_MS', '30000')),
+    },
+  };
+});

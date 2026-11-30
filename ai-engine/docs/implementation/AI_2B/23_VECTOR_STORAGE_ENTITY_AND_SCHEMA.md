@@ -1,0 +1,9 @@
+# AI.2B.4 — Vector storage entity and schema
+
+The implementation adds `LegalChunkEmbedding` mapped to `public.legal_chunk_embeddings` and a Nest repository at `backend/src/modules/legal-source/repository/legal-chunk-embedding.repository.ts`. It stores a 384-dimensional vector, source chunk UUID, model identifier and immutable revision, dimension, L2 normalization marker, preprocessing/chunker versions, SHA-256 chunk checksum, and timestamps. It stores no duplicate legal text. A composite uniqueness constraint separates model revisions and processing configurations. The FK points to the verified local mapping `public.legal_source_chunk(id uuid)` and uses `RESTRICT` to avoid cascading vector deletion.
+
+Repository operations provide idempotent insertion, lookup by chunk/model/revision/configuration, and exact cosine-distance search. Inputs are parameterized and checked for 384 finite values. The database dimension, checksum, normalization, unique, and FK constraints provide additional enforcement. There is no HNSW or IVFFlat index.
+
+TypeORM 1.1.2 in the installed lockfile declares PostgreSQL `vector` support and accepts a length; entity metadata uses `@Column('vector', { length: 384 })`. The migration schema-qualifies the physical type as `extensions.vector(384)`. Build succeeds, but metadata round-trip against the installed pgvector extension has not been exercised. A database integration test is still required before accepting this mapping.
+
+No table was created on a database during the AI.2B.4 implementation checkpoint. AI.2B.5 later applied and verified the migration only on an isolated local test database; see report 29. RLS is deny-by-default for non-bypass roles; the previously documented remote `postgres` connection has `BYPASSRLS`, and no least-privilege runtime identity/policy was introduced.

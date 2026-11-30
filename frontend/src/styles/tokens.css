@@ -1,0 +1,172 @@
+/*
+ * JuriPredict design tokens.
+ * Raw values live in [data-theme] scopes; Tailwind utilities (bg-surface,
+ * text-fg-muted, border-line…) read them through @theme inline in index.css.
+ * The application shell sets data-theme on its root, so marketing pages keep
+ * their own light styling.
+ */
+
+[data-theme='light'] {
+  color-scheme: light;
+  --jp-canvas: #F4F7FB;
+  --jp-sidebar: #f4f7fb;
+  --jp-surface: #ffffff;
+  --jp-surface-2: #eef3fb;
+  --jp-hover: #e6edf8;
+  --jp-line: rgba(11, 25, 48, 0.10);
+  --jp-line-strong: rgba(11, 25, 48, 0.18);
+  --jp-fg: #0B1930;
+  --jp-fg-muted: #4f6078;
+  --jp-fg-subtle: #7b8da6;
+  --jp-primary: #2457E6;
+  --jp-primary-hover: #1d49c6;
+  --jp-primary-soft: #e8efff;
+  --jp-on-primary: #ffffff;
+  --jp-secondary: #122541;
+  --jp-success: #15803d;
+  --jp-success-soft: #e8f6ed;
+  --jp-warning: #a15c07;
+  --jp-warning-soft: #fdf3e2;
+  --jp-danger: #b91c1c;
+  --jp-danger-soft: #fdecec;
+  --jp-focus: #12C7B0;
+  --jp-backdrop: rgb(11 25 48 / 0.55);
+  --jp-shadow-pop: 0 16px 40px -12px rgb(11 25 48 / 0.28), 0 2px 8px rgb(11 25 48 / 0.08);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --jp-canvas: #0B1930;
+  --jp-sidebar: #081226;
+  --jp-surface: #122541;
+  --jp-surface-2: #162A46;
+  --jp-hover: #1b3354;
+  --jp-line: rgba(255, 255, 255, 0.10);
+  --jp-line-strong: rgba(255, 255, 255, 0.18);
+  --jp-fg: #ffffff;
+  --jp-fg-muted: #B8C5D8;
+  --jp-fg-subtle: #8ea2bf;
+  --jp-primary: #2457E6;
+  --jp-primary-hover: #3b6cf0;
+  --jp-primary-soft: rgba(36, 87, 230, 0.18);
+  --jp-on-primary: #ffffff;
+  --jp-secondary: #12C7B0;
+  --jp-success: #4ade80;
+  --jp-success-soft: #12301f;
+  --jp-warning: #fbbf24;
+  --jp-warning-soft: #33270c;
+  --jp-danger: #f87171;
+  --jp-danger-soft: #3a1717;
+  --jp-focus: #12C7B0;
+  --jp-backdrop: rgb(3 8 18 / 0.7);
+  --jp-shadow-pop: 0 16px 40px -12px rgb(0 0 0 / 0.6), 0 2px 8px rgb(0 0 0 / 0.35);
+}
+
+/* Control Center (src/admin): its own dark identity, same token names. */
+[data-theme='admin'] {
+  color-scheme: dark;
+  --jp-canvas: #0a0f1e;
+  --jp-sidebar: #0d1426;
+  --jp-surface: #111827;
+  --jp-surface-2: #1a2333;
+  --jp-hover: #222d40;
+  --jp-line: #1f2a3d;
+  --jp-line-strong: #31405a;
+  --jp-fg: #e6edf7;
+  --jp-fg-muted: #9aa8bd;
+  --jp-fg-subtle: #7f8ea6;
+  --jp-primary: #00d4ff;
+  --jp-primary-hover: #5ce3ff;
+  --jp-primary-soft: #06303f;
+  --jp-on-primary: #04121c;
+  --jp-secondary: #c9d6ea;
+  --jp-success: #22c55e;
+  --jp-success-soft: #0f2e1c;
+  --jp-warning: #f59e0b;
+  --jp-warning-soft: #33260a;
+  --jp-danger: #ef4444;
+  --jp-danger-soft: #3a1518;
+  --jp-focus: #00d4ff;
+  --jp-backdrop: rgb(4 8 18 / 0.7);
+  --jp-shadow-pop: 0 12px 32px -8px rgb(0 0 0 / 0.65), 0 2px 6px rgb(0 0 0 / 0.35);
+  /* Chart series: validated for colorblind separation on --jp-surface. */
+  --jp-chart-1: #00a3c7;
+  --jp-chart-2: #8b5cf6;
+}
+
+[data-theme='admin-light'] {
+  color-scheme: light;
+  --jp-canvas: #f4f7fb;
+  --jp-sidebar: #eaf0f9;
+  --jp-surface: #ffffff;
+  --jp-surface-2: #eef3fb;
+  --jp-hover: #e3ebf7;
+  --jp-line: rgba(11, 25, 48, 0.10);
+  --jp-line-strong: rgba(11, 25, 48, 0.18);
+  --jp-fg: #0b1930;
+  --jp-fg-muted: #4f6078;
+  --jp-fg-subtle: #71829a;
+  --jp-primary: #2457e6;
+  --jp-primary-hover: #1d49c6;
+  --jp-primary-soft: #e8efff;
+  --jp-on-primary: #ffffff;
+  --jp-secondary: #122541;
+  --jp-success: #15803d;
+  --jp-success-soft: #e8f6ed;
+  --jp-warning: #a15c07;
+  --jp-warning-soft: #fdf3e2;
+  --jp-danger: #b91c1c;
+  --jp-danger-soft: #fdecec;
+  --jp-focus: #2457e6;
+  --jp-backdrop: rgb(11 25 48 / 0.45);
+  --jp-shadow-pop: 0 12px 32px -8px rgb(11 25 48 / 0.22), 0 2px 6px rgb(11 25 48 / 0.08);
+  --jp-chart-1: #087e99;
+  --jp-chart-2: #7044c4;
+}
+
+[data-theme] {
+  --jp-sidebar-width: 17.5rem;
+  --jp-rail-width: 4rem;
+  --jp-content-width: 48rem;
+  --jp-duration-fast: 120ms;
+  --jp-duration: 200ms;
+  --jp-ease: cubic-bezier(0.2, 0, 0, 1);
+  --jp-z-sidebar: 30;
+  --jp-z-overlay: 40;
+  --jp-z-dialog: 50;
+  --jp-z-popover: 60;
+  --jp-z-toast: 70;
+}
+
+@layer base {
+  [data-theme] :focus-visible {
+    outline: 2px solid var(--jp-focus);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes jp-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes jp-pop-in {
+  from { opacity: 0; transform: translateY(4px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes jp-rise-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-theme] *,
+  [data-theme] *::before,
+  [data-theme] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

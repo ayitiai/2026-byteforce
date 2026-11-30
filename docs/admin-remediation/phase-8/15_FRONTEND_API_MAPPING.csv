@@ -1,0 +1,29 @@
+Resource,Frontend route(s),Frontend page(s),HTTP method(s),Backend endpoint(s),Integration status,Blocker or notes
+metrics,/admin; /admin/analytics,Overview; Analytics,GET,/api/v1/admin/metrics/overview; /api/v1/admin/metrics/analytics,BLOCKED,No metrics endpoints in backend inventory; overview shows only independently loaded live corpus data
+activity,/admin/activity,Activity,GET,/api/v1/admin/activity,BLOCKED,No activity endpoint
+users,/admin/users; /admin/users/:id,Users; UserDetails,GET,/api/v1/admin/users; /api/v1/admin/users/:id,INTEGRATED_READ_ONLY,Search role filter and pagination; detail uses UUID; create update delete and invitation endpoints absent; status filter omitted because inventory reports 501
+subscriptions,/admin/subscriptions,Subscriptions,GET,/api/v1/admin/subscriptions,BLOCKED,No endpoint
+models,/admin/ai/models; /admin/ai/models/:id,Models; ModelDetails,GET POST,/api/v1/admin/models; /api/v1/admin/models/:id,BLOCKED,No endpoint
+model-versions,/admin/ai/versions; model detail,ModelVersions,GET,/api/v1/admin/model-versions,BLOCKED,No endpoint
+training-jobs,/admin/ai/training,Training,GET POST,/api/v1/admin/training-jobs; /api/v1/admin/training-jobs/:id/cancel,BLOCKED,No endpoint
+experiments,/admin/ai/experiments,Experiments,GET,/api/v1/admin/experiments,BLOCKED,No endpoint
+deployments,/admin/ai/deployment,Deployment,GET POST,/api/v1/admin/deployments; /api/v1/admin/deployments/:id/rollback,BLOCKED,No endpoint
+evaluations,/admin/ai/evaluation,Evaluation,GET POST,/api/v1/admin/evaluations,BLOCKED,No endpoint
+corpora,/admin/knowledge/corpora; /admin overview,Corpora; CorpusStatus,GET,/api/v1/admin/corpora,INTEGRATED_READ_ONLY,Server search status filter pagination and response page shape; no mutation endpoints
+datasets,/admin/knowledge/datasets; /admin/knowledge/datasets/:id,Datasets; DatasetDetails,GET POST,/api/v1/admin/datasets; /api/v1/admin/datasets/:id,BLOCKED,No endpoint
+documents,/admin/knowledge/documents; dataset detail,Documents,GET POST multipart,/api/v1/admin/documents; /api/v1/admin/documents/:id,BLOCKED,No endpoint
+rag-runs,/admin/knowledge/rag,RagPipeline,GET POST,/api/v1/admin/rag-runs; /api/v1/admin/rag-runs/:id,BLOCKED,No endpoint
+retrieval,/admin/knowledge/rag,RagPipeline retrieval test,POST,/api/v1/admin/retrieval/test,BLOCKED,No endpoint; public search route is not an administrative substitute
+vector-indexes,/admin/knowledge/indexes,VectorIndexes,GET POST,/api/v1/admin/vector-indexes; /api/v1/admin/vector-indexes/:id/reindex,BLOCKED,No endpoint
+legal-sources,/admin/knowledge/sources,LegalSources,GET,/api/v1/admin/legal-sources,INTEGRATED_READ_ONLY,Server search type and verification filters pagination; source mutation endpoints absent
+legal-reviews,/admin/knowledge/validation,LegalValidation,GET POST,/api/v1/admin/legal-reviews; /api/v1/admin/legal-reviews/:id/decision,BLOCKED,No endpoint
+conversations,/admin/monitoring/conversations,Conversations,GET,/api/v1/admin/conversations,BLOCKED,No endpoint
+feedback,/admin/monitoring/feedback,Feedback,GET,/api/v1/admin/feedback,BLOCKED,No endpoint
+services,/admin/monitoring/health,SystemHealth,GET,/api/v1/admin/services,BLOCKED,No administrative health endpoint
+api-endpoints,/admin/monitoring/api,ApiMonitoring,GET,/api/v1/admin/api-endpoints,BLOCKED,No telemetry endpoint
+security-events,/admin/security,SecurityCenter,GET,/api/v1/admin/security-events,BLOCKED,No endpoint
+sessions,/admin/security/sessions,Sessions,GET POST,/api/v1/admin/sessions; /api/v1/admin/sessions/:id/revoke,BLOCKED,Supabase owns sessions; no administrative session endpoint
+audit-logs,/admin/security/audit,AuditLogs,GET,/api/v1/admin/audit-logs,BLOCKED,No endpoint
+access-policies,/admin/security/access,AccessControl,GET,/api/v1/admin/access-policies,BLOCKED,No endpoint
+settings,/admin/settings and subsections,GeneralSettings; AiConfiguration; Notifications; Privacy; DataRetention,GET PATCH,/api/v1/admin/settings/:section,BLOCKED,No endpoint
+integrations,/admin/settings/integrations,ApiIntegrations,GET,/api/v1/admin/integrations,BLOCKED,No endpoint

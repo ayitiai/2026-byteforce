@@ -1,0 +1,352 @@
+import { AlertTriangle, AudioLines, Bookmark, BrainCircuit, Check, Copy, FileQuestion, FileText, FlaskConical, Library, Pencil, SplitSquareVertical, RefreshCw, Share2, ThumbsDown, ThumbsUp, Volume2, VolumeX } from 'lucide-react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { regenerate, sendMessage } from '../../hooks/useChat.js'
+import { corpusLabel } from '../../lib/corpora.js'
+import { cx } from '../../lib/cx.js'
+import { formatMessageTime } from '../../lib/dates.js'
+import { useT } from '../../lib/i18n.js'
+import { toggleReadAloud } from '../../lib/speech.js'
+import { useConversations } from '../../stores/conversations.store.js'
+import { useCorpora } from '../../stores/corpora.store.js'
+import { answerItem, useLibrary } from '../../stores/library.store.js'
+import { toast } from '../../stores/toast.store.js'
+import { useUi } from '../../stores/ui.store.js'
+import LogoMark from '../layout/LogoMark.jsx'
+import Badge from '../ui/Badge.jsx'
+import Button from '../ui/Button.jsx'
+import IconButton from '../ui/IconButton.jsx'
+import { formatFileSize } from './attachments.js'
+import LegalSources from './LegalSources.jsx'
+import Markdown from './Markdown.jsx'
+
+async function copyToClipboard(text, t) {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch (error) {
+    console.error('Impossible de copier le texte.', error)
+    toast({ tone: 'warning', title: t('Copie indisponible'), description: t('Ce navigateur n’autorise pas la copie automatique.') })
+    return false
+  }
+}
+
+function CopyButton({ text }) {
+  const [copied, setCopied] = useState(false)
+  const t = useT()
+  return (
+    <IconButton
+      label={t(copied ? 'Copié' : 'Copier')}
+      size="sm"
+      onClick={async () => {
+        if (await copyToClipboard(text, t)) {
+          setCopied(true)
+          setTimeout(() => setCopied(false), 1600)
+        }
+      }}
+    >
+      {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+    </IconButton>
+  )
+}
+
+function VoiceBadge({ message }) {
+  const t = useT()
+  if (message.channel !== 'voice') return null
+  return (
+    <span className="inline-flex items-center gap-1 px-1 text-xs text-fg-subtle">
+      <AudioLines size={12} aria-hidden="true" /> {t('Vocal')}
+    </span>
+  )
+}
+
+function DemoBadge({ message }) {
+  const t = useT()
+  if (!message.demo) return null
+  return (
+    <div className="mb-1.5">
+      <Badge tone="warning" className="uppercase">
+        <FlaskConical size={11} aria-hidden="true" /> {t('Réponse de démonstration')}
+      </Badge>
+    </div>
+  )
+}
+
+/** Pre-trained answers are not grounded in retrieved documents: say so explicitly. */
+function PretrainedNotice({ message }) {
+  const t = useT()
+  if (message.engine !== 'pretrained') return null
+  return (
+    <p className="mt-3 flex gap-2 rounded-2xl border border-warning/30 bg-warning-soft px-3.5 py-2.5 text-sm leading-relaxed text-fg">
+      <BrainCircuit size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-warning" />
+      <span>
+        {t('Réponse Standard, rédigée sans recherche dans les textes : aucune source ne l’appuie. Vérifiez-la dans la Constitution ou les codes concernés, ou reposez la question avec Pro.')}
+      </span>
+    </p>
+  )
+}
+
+function Limitations({ items }) {
+  const t = useT()
+  if (!items?.length) return null
+  return (
+    <aside aria-label={t('Limites de la réponse')} className="mt-3 rounded-2xl border border-warning/30 bg-warning-soft px-3.5 py-2.5 text-sm">
+      <p className="flex items-center gap-1.5 font-medium text-warning">
+        <AlertTriangle size={14} aria-hidden="true" /> {t('Limites de cette réponse')}
+      </p>
+      <ul className="mt-1 list-disc space-y-0.5 pl-5 leading-relaxed text-fg">
+        {items.map((item) => <li key={item}>{item}</li>)}
+      </ul>
+    </aside>
+  )
+}
+
+/** Retrieval answers without any source: say so instead of leaving it implicit. */
+function NoSourcesNotice({ message }) {
+  const t = useT()
+  if (message.engine !== 'rag' || message.citations?.length) return null
+  return (
+    <p className="mt-3 flex gap-2 rounded-2xl border border-warning/30 bg-warning-soft px-3.5 py-2.5 text-sm leading-relaxed text-fg">
+      <FileQuestion size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-warning" />
+      <span>{t('Aucune source n’a été retrouvée dans les textes consultés : cette réponse n’est appuyée par aucun document. Vérifiez-la dans les textes officiels.')}</span>
+    </p>
+  )
+}
+
+function PartialNotice({ message }) {
+  const t = useT()
+  if (!message.partial) return null
+  return (
+    <p role="note" className="mb-2 flex gap-2 rounded-2xl border border-warning/30 bg-warning-soft px-3.5 py-2.5 text-sm leading-relaxed text-fg">
+      <AlertTriangle size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-warning" />
+      <span>{t('Réponse partielle : le service n’a transmis qu’une partie des informations. Seules les données reçues sont affichées.')}</span>
+    </p>
+  )
+}
+
+/** Corpora the backend reports having searched (labels only, never technical ids). */
+function CorporaUsed({ ids }) {
+  const t = useT()
+  const corpora = useCorpora((state) => state.corpora)
+  if (!ids?.length) return null
+  return (
+    <p className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-fg-muted">
+      <Library size={13} aria-hidden="true" />
+      <span>{t('Textes consultés')} :</span>
+      {ids.map((id) => (
+        <span key={id} className="rounded-full bg-surface-2 px-2 py-0.5 font-medium text-fg">{t(corpusLabel(id, corpora))}</span>
+      ))}
+    </p>
+  )
+}
+
+const WARNING_TITLES = {
+  contradiction: 'Contradiction possible entre les sources',
+  outdated: 'Texte peut-être modifié ou abrogé',
+}
+
+function Warnings({ items }) {
+  const t = useT()
+  if (!items?.length) return null
+  return (
+    <aside aria-label={t('Avertissements')} className="mt-3 rounded-2xl border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm">
+      <p className="flex items-center gap-1.5 font-medium text-danger">
+        <SplitSquareVertical size={14} aria-hidden="true" /> {t('Avertissements')}
+      </p>
+      <ul className="mt-1 list-disc space-y-0.5 pl-5 leading-relaxed text-fg">
+        {items.map(({ type, message }) => (
+          <li key={`${type}-${message}`}>
+            {WARNING_TITLES[type] && <strong className="font-medium">{t(WARNING_TITLES[type])} : </strong>}
+            {message}
+          </li>
+        ))}
+      </ul>
+    </aside>
+  )
+}
+
+function Attachments({ attachments, align }) {
+  const t = useT()
+  if (!attachments?.length) return null
+  return (
+    <ul className={cx('mb-2 flex flex-wrap gap-2', align === 'end' && 'justify-end')} aria-label={t('Pièces jointes')}>
+      {attachments.map((file) => (
+        <li
+          key={file.id}
+          title={t('Le contenu du fichier n’est pas conservé dans l’historique local.')}
+          className="flex max-w-60 items-center gap-2 rounded-2xl border border-line bg-surface px-3 py-2 text-sm"
+        >
+          <FileText size={16} aria-hidden="true" className="shrink-0 text-primary" />
+          <span className="min-w-0">
+            <span className="block truncate font-medium text-fg">{file.name}</span>
+            <span className="block text-xs text-fg-muted">{formatFileSize(file.size)}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function UserMessage({ conversationId, message, pending }) {
+  const t = useT()
+  const [editing, setEditing] = useState(false)
+  const [value, setValue] = useState(message.content)
+  const textareaRef = useRef(null)
+
+  useLayoutEffect(() => {
+    const textarea = textareaRef.current
+    if (!editing || !textarea) return
+    textarea.style.height = 'auto'
+    textarea.style.height = `${textarea.scrollHeight}px`
+  }, [editing, value])
+
+  function submitEdit() {
+    if (!value.trim() || pending) return
+    setEditing(false)
+    sendMessage({ conversationId, content: value, editMessageId: message.id })
+  }
+
+  if (editing) {
+    return (
+      <div className="ml-auto w-full max-w-[85%] rounded-3xl bg-surface-2 p-3">
+        <label htmlFor={`edit-${message.id}`} className="sr-only">{t('Modifier le message')}</label>
+        <textarea
+          id={`edit-${message.id}`}
+          ref={textareaRef}
+          autoFocus
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') setEditing(false)
+            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+              event.preventDefault()
+              submitEdit()
+            }
+          }}
+          className="block max-h-[50dvh] w-full resize-none bg-transparent px-1 text-base leading-7 text-fg outline-none focus-visible:outline-none"
+        />
+        {message.attachments?.length > 0 && (
+          <p className="px-1 pt-1 text-xs text-fg-muted">{t('Les pièces jointes ne seront pas renvoyées.')}</p>
+        )}
+        <div className="mt-2 flex justify-end gap-2">
+          <Button size="sm" onClick={() => { setEditing(false); setValue(message.content) }}>{t('Annuler')}</Button>
+          <Button size="sm" variant="primary" disabled={!value.trim() || pending} onClick={submitEdit}>{t('Envoyer')}</Button>
+        </div>
+        <p className="px-1 pt-2 text-xs text-fg-subtle">{t('Les réponses qui suivent ce message seront remplacées.')}</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="group/message flex flex-col items-end">
+      <Attachments attachments={message.attachments} align="end" />
+      {message.content && (
+        <div className="max-w-[85%] whitespace-pre-wrap break-words rounded-3xl bg-surface-2 px-4 py-2.5 text-base leading-7 text-fg">
+          {message.content}
+        </div>
+      )}
+      <div className="mt-1 flex items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover/message:opacity-100 [@media(hover:none)]:opacity-100">
+        <VoiceBadge message={message} />
+        <time dateTime={message.createdAt} className="px-1 text-xs text-fg-subtle">{formatMessageTime(message.createdAt)}</time>
+        {message.content && <CopyButton text={message.content} />}
+        <IconButton label={t('Modifier')} size="sm" disabled={pending} onClick={() => setEditing(true)}>
+          <Pencil size={15} aria-hidden="true" />
+        </IconButton>
+      </div>
+    </div>
+  )
+}
+
+function AssistantMessage({ conversationId, message, isLast, pending }) {
+  const t = useT()
+  const updateMessage = useConversations((state) => state.updateMessage)
+  const conversation = useConversations((state) => state.getConversation(conversationId))
+  const speaking = useUi((state) => state.speakingMessageId === message.id)
+  const saved = useLibrary((state) => state.items.some(({ key }) => key === `answer:${message.id}`))
+  const toggleItem = useLibrary((state) => state.toggleItem)
+
+  function setFeedback(value) {
+    updateMessage(conversationId, message.id, { feedback: message.feedback === value ? null : value })
+  }
+
+  async function share() {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: t('Réponse JuriPredict'), text: message.content })
+      } catch (error) {
+        if (error.name !== 'AbortError') toast({ tone: 'warning', title: t('Le partage a échoué.') })
+      }
+      return
+    }
+    if (await copyToClipboard(message.content, t)) {
+      toast({ tone: 'success', title: t('Réponse copiée'), description: t('Le partage natif n’est pas disponible ; le texte a été copié.') })
+    }
+  }
+
+  return (
+    <div className="group/message flex gap-3 sm:gap-4">
+      <LogoMark className="mt-0.5 size-8 shrink-0" />
+      <div className="min-w-0 flex-1">
+        <DemoBadge message={message} />
+        <PartialNotice message={message} />
+        {message.content && <Markdown content={message.content} className="space-y-2 break-words text-base leading-7 text-fg" />}
+        <PretrainedNotice message={message} />
+        <NoSourcesNotice message={message} />
+        <Warnings items={message.warnings} />
+        <Limitations items={message.limitations} />
+        <CorporaUsed ids={message.corporaUsed} />
+        <LegalSources sources={message.citations} saveConversationId={conversation?.ephemeral ? null : conversationId} />
+        <div
+          className={cx(
+            'mt-2 flex flex-wrap items-center gap-0.5 transition-opacity print:hidden',
+            isLast ? 'opacity-100' : 'opacity-0 focus-within:opacity-100 group-hover/message:opacity-100 [@media(hover:none)]:opacity-100',
+          )}
+        >
+          {message.content && <CopyButton text={message.content} />}
+          <IconButton label={t('Réponse utile')} size="sm" active={message.feedback === 'up'} aria-pressed={message.feedback === 'up'} onClick={() => setFeedback('up')}>
+            <ThumbsUp size={15} aria-hidden="true" />
+          </IconButton>
+          <IconButton label={t('Réponse à améliorer')} size="sm" active={message.feedback === 'down'} aria-pressed={message.feedback === 'down'} onClick={() => setFeedback('down')}>
+            <ThumbsDown size={15} aria-hidden="true" />
+          </IconButton>
+          <IconButton label={t(speaking ? 'Arrêter la lecture' : 'Lire à voix haute')} size="sm" active={speaking} onClick={() => toggleReadAloud(message)}>
+            {speaking ? <VolumeX size={15} aria-hidden="true" /> : <Volume2 size={15} aria-hidden="true" />}
+          </IconButton>
+          <IconButton label={t('Partager la réponse')} size="sm" onClick={share}>
+            <Share2 size={15} aria-hidden="true" />
+          </IconButton>
+          {!conversation?.ephemeral && (
+            <IconButton
+              label={t(saved ? 'Retirer de la bibliothèque' : 'Enregistrer dans la bibliothèque')}
+              size="sm"
+              active={saved}
+              aria-pressed={saved}
+              onClick={() => toggleItem(answerItem({ conversationId, conversationTitle: conversation?.title ?? '', message }))}
+            >
+              <Bookmark size={15} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
+            </IconButton>
+          )}
+          {isLast && (
+            <IconButton label={t('Régénérer la réponse')} size="sm" disabled={pending} onClick={() => regenerate(conversationId)}>
+              <RefreshCw size={15} aria-hidden="true" />
+            </IconButton>
+          )}
+          <VoiceBadge message={message} />
+          <time dateTime={message.createdAt} className="px-1 text-xs text-fg-subtle">{formatMessageTime(message.createdAt)}</time>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default function Message({ conversationId, message, isLast, pending }) {
+  const t = useT()
+  return (
+    <article aria-label={t(message.role === 'user' ? 'Votre message' : 'Réponse de JuriPredict')} className="animate-rise-in">
+      {message.role === 'user' ? (
+        <UserMessage conversationId={conversationId} message={message} pending={pending} />
+      ) : (
+        <AssistantMessage conversationId={conversationId} message={message} isLast={isLast} pending={pending} />
+      )}
+    </article>
+  )
+}

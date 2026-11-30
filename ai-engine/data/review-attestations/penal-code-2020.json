@@ -1,0 +1,32 @@
+{
+  "record_id": "review-attestation-penal-code-2020-2026-11-25",
+  "received_date": "2026-11-25",
+  "document": {
+    "source_id": "haiti-penal-code-2020-06-24",
+    "title": "Code pénal, Décret du 11 mars 2020 publié au Moniteur spécial no 10 du 24 juin 2020",
+    "local_file": "frontend/public/resources/legal/haiti-penal-code-supplied-copy.pdf",
+    "sha256": "0a29240986269f0a370585b416755d613811b3e90e6386ad4e89a6c562c893fe",
+    "source_url": "https://www.haitilibre.com/docs/code-penal-haiti-2022.pdf",
+    "source_match_status": "URL supplied by reviewer; byte-for-byte comparison with local PDF not performed",
+    "source_host_classification": "miroir documentaire non institutionnel"
+  },
+  "reviewer_attestation": {
+    "reviewer": "Desulma Jhonsley",
+    "authenticity": "pending",
+    "claimed_legal_status": "in_force",
+    "ocr": "conform",
+    "structure": "conform",
+    "observations": "https://www.haitilibre.com/docs/code-penal-haiti-2022.pdf"
+  },
+  "system_reconciliation": {
+    "authenticity_status": "pending",
+    "legal_status": "pending_legal_review",
+    "review_claim_conflict": "The reviewer attests in_force; the 2026 PNUD/MJSP implementation notice says new codes will replace the texts then in application since 1835. An official act establishing the 2020 decree's entry into force was not verified in this task.",
+    "ocr_status": "pending_human_review",
+    "ocr_reason": "The local PDF has no native text on all 214 pages. No OCR transcript or page-level review artifact accompanied the attestation.",
+    "structure_status": "pending_artifact",
+    "structure_reason": "The reviewer attests conformity, but no reviewed act/page segmentation manifest accompanied the attestation.",
+    "ingestion_status": "needs_review",
+    "retrieval_eligible": false
+  }
+}

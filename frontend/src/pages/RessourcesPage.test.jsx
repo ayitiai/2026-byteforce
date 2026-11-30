@@ -1,0 +1,79 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { describe, expect, it } from 'vitest'
+import App from '../App.jsx'
+import RessourcesPage from './RessourcesPage.jsx'
+
+function LocationProbe() {
+  const location = useLocation()
+  return <output data-testid="location">{location.pathname + location.search}</output>
+}
+
+function renderAt(path) {
+  const user = userEvent.setup()
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/ressources" element={<RessourcesPage />} />
+      </Routes>
+      <LocationProbe />
+    </MemoryRouter>,
+  )
+  return user
+}
+
+describe('RessourcesPage', () => {
+  it('guides a resident through country, province and domain', async () => {
+    const user = renderAt('/ressources')
+    await user.click(screen.getByRole('radio', { name: /Canada/ }))
+    expect(screen.getByText(/concernent le droit applicable en/)).toHaveTextContent('Canada')
+    await user.click(screen.getByRole('radio', { name: 'Québec' }))
+    await user.selectOptions(screen.getByLabelText('Domaine juridique'), 'labor-abroad')
+
+    expect(screen.getByTestId('location')).toHaveTextContent('/ressources?pays=CA&region=QC&domaine=labor-abroad')
+    const cards = within(screen.getByRole('region', { name: 'Résultats' })).getAllByRole('article')
+    expect(cards.length).toBeGreaterThan(0)
+    cards.forEach((card) => expect(card).toHaveTextContent('Canada'))
+    expect(screen.getByRole('heading', { name: /CNESST/ })).toBeInTheDocument()
+  })
+
+  it('shows an actionable empty state and resets the filters', async () => {
+    const user = renderAt('/ressources?pays=US&domaine=privacy')
+    expect(screen.getByText('Aucune ressource ne correspond')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Toutes les ressources : États-Unis' }))
+    expect(screen.getByTestId('location')).toHaveTextContent('/ressources?pays=US')
+    expect(within(screen.getByRole('region', { name: 'Résultats' })).getAllByRole('article')).toHaveLength(12)
+
+    await user.click(screen.getByRole('button', { name: 'Tout effacer' }))
+    expect(screen.getByTestId('location').textContent).toBe('/ressources')
+  })
+
+  it('labels the verification status of each resource', () => {
+    renderAt('/ressources?pays=CA&region=QC')
+    const cnesst = screen.getByRole('heading', { name: /CNESST/ }).closest('article')
+    expect(within(cnesst).getByText('Lien non vérifié')).toBeInTheDocument()
+    const educaloi = screen.getByRole('heading', { name: 'Éducaloi' }).closest('article')
+    expect(within(educaloi).getByText(/Lien vérifié le 1 novembre 2026/)).toBeInTheDocument()
+    expect(within(educaloi).getByRole('link', { name: /Consulter la ressource/ })).toHaveAttribute('href', 'https://educaloi.qc.ca/')
+  })
+})
+
+describe('site footer', () => {
+  it('only links to routes that exist', () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={['/a-propos']}>
+        <App />
+      </MemoryRouter>,
+    )
+    const known = ['/', '/assistant', '/ressources', '/base-juridique', '/a-propos', '/avertissement-juridique']
+    const links = within(container.querySelector('footer')).getAllByRole('link')
+    expect(links.length).toBeGreaterThan(15)
+    links.forEach((link) => {
+      const { pathname } = new URL(link.getAttribute('href'), 'http://localhost')
+      expect(known, link.getAttribute('href')).toContain(pathname)
+    })
+    expect(within(container.querySelector('footer')).getByText('Politique de confidentialité').closest('a')).toBeNull()
+  })
+})

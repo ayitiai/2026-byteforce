@@ -1,0 +1,23 @@
+# Local-only Supabase project for real browser Auth tests.
+# Do not link this stack to a hosted project or expose its ports publicly.
+project_id = "juripredict-e2e-local"
+
+[api]
+enabled = true
+port = 54321
+
+[db]
+port = 54322
+
+[studio]
+enabled = true
+port = 54323
+
+[auth]
+enabled = true
+site_url = "http://localhost:5180"
+additional_redirect_urls = ["http://127.0.0.1:5180"]
+
+[auth.email]
+enable_signup = false
+enable_confirmations = false

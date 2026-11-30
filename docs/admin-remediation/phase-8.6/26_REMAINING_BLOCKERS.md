@@ -1,0 +1,27 @@
+# Phase 8.6.7 - Remaining blockers and next actions
+
+## Before claiming the admin panel is operational
+
+1. **Real Auth browser test:** make Docker Engine and local Supabase CLI available; configure a disposable local Auth project and test identities outside chat. Run password login, claims verification, token delivery, AAL1/AAL2, refresh and logout through the actual browser/Nest path. Do not use demo role state as authentication evidence.
+2. **Admin mutation resources:** contracts and backend persistence/provider workflows are absent for invitation, user lifecycle actions, model registry, training, experiments, deployments, evaluations, dataset CRUD, safe document storage/scanning, ingestion runs, retrieval contract, vector indexes, legal-review decisions, settings, and monitoring resources. Implement narrowly scoped APIs and tests before exposing controls as functional.
+3. **Database role validation:** use a dedicated non-superuser runtime DB role with the minimum required privileges. Verify RLS/grants using that role in isolated staging and inspect deployed migration records. The current RLS test runs as `postgres` superuser and proves only client-role denial in local PostgreSQL.
+4. **External provider contracts:** define the Supabase Auth admin API for sessions and safe provider health checks for integration settings; never surface credentials in the browser.
+5. **Status contract:** user status is persisted in the backend and accepts only `active`, `invited`, or `suspended`. The old phase 8 inventory's `501`/unknown status and missing-filter descriptions are stale. `approved` is deliberately invalid. Add lifecycle endpoints and corresponding audit/security tests before offering suspend/restore controls.
+
+## Quality issues
+
+- Frontend unit suite has one real failure: Haitian Creole (`ht`) translation coverage reports missing French strings.
+- Frontend Playwright has 8 admin failures (four desktop/mobile pairs), 51 passes and 5 skips. Admin calls without a Supabase session fail in the browser before reaching Nest. Training/deployment endpoints remain absent.
+- Frontend and backend lint commands exit successfully but emit warnings. Review existing warnings before enforcing zero-warning quality gates.
+- Phase 8 resource inventory has a denominator inconsistency: its narrative references 47 API shapes in one place and explicitly calculates 49 in `03_ADMIN_RESOURCE_INVENTORY.md`. This audit uses the documented 49-shape calculation.
+
+## Deployment readiness
+
+- No migration state has been verified for staging or production; do not infer remote state from the temporary local PostgreSQL run.
+- No Supabase real Auth project or API credentials were supplied. The operator should retrieve credentials from the chosen provider's project dashboard/managed secret store, store server-only secrets in the deployment platform's secret manager, and expose only public client configuration to the frontend. Do not paste secrets into reports or commit them.
+- Hosting design: serve the frontend as static assets on a managed web host/CDN; deploy the Nest backend as a separate managed container/service with TLS, health checks, restricted ingress, and managed secrets; keep PostgreSQL/Supabase private to the backend. Deploy the RAG/LLM worker separately with bounded queues, timeouts, redaction/retention rules, and provider-specific secrets. No host or LLM credentials are currently configured, so these deployments are recommendations, not verified deployments.
+- Example setup path (provider accounts and billing choices are the operator's decision): create a **separate test Supabase project** and copy its project URL plus publishable key from the Supabase Dashboard's Connect dialog / Settings > API Keys. Create a project-scoped OpenAI API key in the OpenAI API Platform for the backend/RAG service, set a usage limit, and store it only in server-side environment secrets. Supabase marks publishable keys as browser-safe but says secret/service-role keys bypass RLS and must never be exposed in frontend code. Official setup references: [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys), [Supabase data security](https://supabase.com/docs/guides/database/secure-data), [OpenAI API projects and keys](https://help.openai.com/en/articles/9186755-managing-projects-in-the-api-platform).
+- One reproducible hosting layout is a static Vite deploy on Vercel (frontend build command `npm run build`, output `dist`), a private or ingress-restricted Render web service for NestJS, and a separate private Render service/container for the RAG/FastAPI worker; Supabase hosts the managed Auth/Postgres service. Configure frontend `VITE_API_BASE_URL` to the public HTTPS Nest origin; configure Nest and RAG with private database/provider keys via the host's secret settings. Keep the LLM call server-side. Provider references: [Vercel Vite](https://vercel.com/docs/frameworks/frontend/vite), [Render web services](https://render.com/docs/web-services). Confirm account eligibility, data region, terms, security settings, and current pricing before selecting a provider. This is a suggested architecture only; it was not deployed or tested.
+- Before release, review migration backup/restore and forward-fix strategy, run staged migration and role tests, verify CORS/rate limits/log redaction, and execute real identity-based browser checks.
+
+No credentials, production data, migrations, commit, or push were changed during this audit.

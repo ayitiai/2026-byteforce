@@ -1,0 +1,241 @@
+import { Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { LegalSourceChunk } from '../legal-source/entities/legal-source-chunk.entity';
+import { LegalSourceChunkRepository } from '../legal-source/repository/legal-source-chunk.repository';
+import { LegalSource } from '../legal-source/entities/legal-source.entity';
+import { LegalJurisdiction } from '../legal-case/enums/legal-jurisdiction.enum';
+import { SearchRequestDto } from './dto/search-request.dto';
+import { AI_ENGINE_CLIENT, type AIAnalysisResponse, type AIAnswerCitation, type AIAnswerRequest, type AIAnswerResponse, type AIEngineClient, type AIExplainResponse } from './ai-engine/ai-answer.contract';
+import { AnalyzeRequestDto } from './dto/analyze-request.dto';
+import { ExplainRequestDto } from './dto/explain-request.dto';
+import { AnswerRequestDto } from './dto/answer-request.dto';
+
+export interface PublicArticle {
+  id: string;
+  document_title: string;
+  document: string;
+  document_type: string;
+  jurisdiction: string;
+  version: string | null;
+  publication_date: string | null;
+  effective_date: string | null;
+  verification_status: string;
+  verified: boolean;
+  article_number: string;
+  title: string;
+  chapter: null;
+  content: string;
+  file_url: string | null;
+}
+
+@Injectable()
+export class PublicApiService {
+  constructor(
+    private readonly chunkSearch: LegalSourceChunkRepository,
+    @InjectRepository(LegalSourceChunk)
+    private readonly chunks: Repository<LegalSourceChunk>,
+    @InjectRepository(LegalSource)
+    private readonly sources: Repository<LegalSource>,
+    @Inject(AI_ENGINE_CLIENT)
+    private readonly aiEngine: AIEngineClient,
+  ) {}
+
+  /** Return corpus availability from sources that are actually searchable. */
+  async listCorpora() {
+    const rows = await this.sources.createQueryBuilder('source')
+      .leftJoin('source.chunks', 'chunk')
+      .select('source.sourceType', 'source_type')
+      .addSelect('source.domain', 'domain')
+      .addSelect('COUNT(DISTINCT CASE WHEN chunk.id IS NOT NULL THEN source.id END)', 'source_count')
+      .addSelect('COUNT(chunk.id)', 'indexed_chunk_count')
+      .addSelect('MAX(source.updateAt)', 'last_synced_at')
+      .where('source.inForce = true')
+      .andWhere('source.verificationStatus = :status', { status: 'validated' })
+      .andWhere('source.jurisdiction = :jurisdiction', { jurisdiction: LegalJurisdiction.HAITI })
+      .andWhere('(source.publishedAt IS NULL OR source.publishedAt <= CURRENT_DATE)')
+      .andWhere('(source.effectiveFrom IS NULL OR source.effectiveFrom <= CURRENT_DATE)')
+      .andWhere('(source.repealedAt IS NULL OR source.repealedAt > CURRENT_DATE)')
+      .groupBy('source.sourceType')
+      .addGroupBy('source.domain')
+      .getRawMany<{ source_type: string; domain: string; source_count: string; indexed_chunk_count: string; last_synced_at: Date | null }>();
+
+    const constitutional = rows.filter((row) => row.source_type === 'constitution');
+    const penal = rows.filter((row) => row.source_type === 'code' && row.domain === 'criminal_law');
+    const all = rows.filter((row) => Number(row.indexed_chunk_count) > 0);
+    const descriptor = (id: string, label: string, description: string, documentType: string, data: typeof rows) => ({
+      id,
+      label,
+      description,
+      jurisdiction: 'HT',
+      document_type: documentType,
+      status: data.some((row) => Number(row.indexed_chunk_count) > 0) ? 'available' as const : 'empty' as const,
+      source_count: data.reduce((sum, row) => sum + Number(row.source_count), 0),
+      document_count: data.reduce((sum, row) => sum + Number(row.source_count), 0),
+      indexed_chunk_count: data.reduce((sum, row) => sum + Number(row.indexed_chunk_count), 0),
+      last_synced_at: data.reduce<Date | null>((latest, row) =>
+        row.last_synced_at && (!latest || row.last_synced_at > latest) ? row.last_synced_at : latest, null),
+    });
+
+    return {
+      globalAvailable: all.length > 0,
+      corpora: [
+        descriptor('CONSTITUTIONAL_RAG', 'Constitution', 'Constitution haïtienne', 'constitution', constitutional),
+        descriptor('PENAL_RAG', 'Code pénal', 'Code pénal haïtien', 'code', penal),
+        {
+          id: 'GLOBAL_MULTI_CORPUS_RAG',
+          label: 'Tous les textes',
+          description: 'Recherche dans tous les corpus haïtiens disponibles',
+          jurisdiction: 'HT',
+          status: all.length > 0 ? 'available' as const : 'empty' as const,
+          source_count: all.reduce((sum, row) => sum + Number(row.source_count), 0),
+          document_count: all.reduce((sum, row) => sum + Number(row.source_count), 0),
+          indexed_chunk_count: all.reduce((sum, row) => sum + Number(row.indexed_chunk_count), 0),
+          last_synced_at: all.reduce<Date | null>((latest, row) =>
+            row.last_synced_at && (!latest || row.last_synced_at > latest) ? row.last_synced_at : latest, null),
+        },
+      ],
+    };
+  }
+
+  async search(query: string, options: Pick<SearchRequestDto, 'jurisdiction' | 'corpora'> = {}): Promise<PublicArticle[]> {
+    const passages = await this.chunkSearch.searchPassages(query, {
+      limit: 20,
+      jurisdiction: options.jurisdiction ?? LegalJurisdiction.HAITI,
+      corpora: options.corpora,
+    });
+    return passages.map((passage) => ({
+      id: passage.chunkId,
+      document_title: passage.source.title,
+      document: passage.source.title,
+      document_type: passage.source.sourceType,
+      jurisdiction: passage.source.jurisdiction,
+      version: passage.source.version,
+      publication_date: passage.source.publishedAt ?? null,
+      effective_date: passage.source.effectiveFrom ?? null,
+      verification_status: 'validated',
+      verified: true,
+      article_number: passage.reference,
+      title: passage.reference,
+      chapter: null,
+      content: passage.content,
+      file_url: passage.source.officialUrl,
+    }));
+  }
+
+  async getArticle(id: string): Promise<PublicArticle> {
+    const chunk = await this.chunks
+      .createQueryBuilder('chunk')
+      .innerJoinAndSelect('chunk.source', 'source')
+      .where('chunk.id = :id', { id })
+      .andWhere('source.inForce = true')
+      .andWhere('source.verificationStatus = :status', { status: 'validated' })
+      .andWhere('(source.publishedAt IS NULL OR source.publishedAt <= CURRENT_DATE)')
+      .andWhere('(source.effectiveFrom IS NULL OR source.effectiveFrom <= CURRENT_DATE)')
+      .andWhere('(source.repealedAt IS NULL OR source.repealedAt > CURRENT_DATE)')
+      .getOne();
+
+    if (!chunk) throw new NotFoundException('Article not found in the verified corpus');
+
+    const article: PublicArticle = {
+      id: chunk.id,
+      document_title: chunk.source.title,
+      document: chunk.source.title,
+      document_type: chunk.source.sourceType,
+      jurisdiction: chunk.source.jurisdiction,
+      version: chunk.source.version,
+      publication_date: chunk.source.publishedAt,
+      effective_date: chunk.source.effectiveFrom,
+      verification_status: chunk.source.verificationStatus,
+      verified: chunk.source.verificationStatus === 'validated',
+      article_number: chunk.reference,
+      title: chunk.reference,
+      chapter: null,
+      content: chunk.content,
+      file_url: chunk.source.officialUrl,
+    };
+    return article;
+  }
+
+  async analyze(request: AnalyzeRequestDto): Promise<AIAnalysisResponse> {
+    const result = await this.aiEngine.analyze(request);
+    if (!result || typeof result.case_summary !== 'string' || !Array.isArray(result.possible_qualifications)
+      || !Array.isArray(result.scenarios) || !Array.isArray(result.limitations)
+      || !Array.isArray(result.clarification_questions)) {
+      throw new InternalServerErrorException('AI Engine returned an invalid analysis response');
+    }
+    return result;
+  }
+
+  async explain(request: ExplainRequestDto): Promise<AIExplainResponse> {
+    const result = await this.aiEngine.explain(request);
+    if (!result || typeof result.explanation !== 'string' || !result.explanation.trim()) {
+      throw new InternalServerErrorException('AI Engine returned an invalid explanation response');
+    }
+    return result;
+  }
+
+  async answer(request: AnswerRequestDto): Promise<AIAnswerResponse> {
+    // DTO constraints validate the public values; filters/preferences remain
+    // open records until their versioned public schema is finalized.
+    const result = await this.aiEngine.answer(request as unknown as AIAnswerRequest);
+    if (!result || !['success', 'partial', 'error'].includes(result.status)
+      || typeof result.answer !== 'string' || !Array.isArray(result.citations)
+      || !Array.isArray(result.jurisdictions) || !Array.isArray(result.limitations)) {
+      throw new InternalServerErrorException('AI Engine returned an invalid answer response');
+    }
+    const citations = result.sources?.length ? result.sources : result.citations;
+    if (request.engine !== 'pretrained' && result.status !== 'error' && citations.length === 0) {
+      throw new InternalServerErrorException('AI Engine returned an ungrounded legal answer');
+    }
+    const verified = await this.verifyCitations(citations, request.jurisdictions);
+    return { ...result, citations: verified, sources: result.sources ? verified : undefined };
+  }
+
+  private async verifyCitations(citations: AIAnswerCitation[], jurisdictions: string[]): Promise<AIAnswerCitation[]> {
+    if (citations.length === 0) return [];
+    const ids = [...new Set(citations.map((citation) => citation.source_id))];
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    if (ids.some((id) => typeof id !== 'string' || !uuid.test(id))) {
+      throw new InternalServerErrorException('AI Engine returned an invalid citation id');
+    }
+    const chunks = await this.chunks.createQueryBuilder('chunk')
+      .innerJoinAndSelect('chunk.source', 'source')
+      .where('chunk.id IN (:...ids)', { ids })
+      .andWhere('source.verificationStatus = :status', { status: 'validated' })
+      .andWhere('source.inForce = true')
+      .andWhere('source.jurisdiction IN (:...jurisdictions)', { jurisdictions })
+      .andWhere('(source.publishedAt IS NULL OR source.publishedAt <= CURRENT_DATE)')
+      .andWhere('(source.effectiveFrom IS NULL OR source.effectiveFrom <= CURRENT_DATE)')
+      .andWhere('(source.repealedAt IS NULL OR source.repealedAt > CURRENT_DATE)')
+      .getMany();
+    const byId = new Map(chunks.map((chunk) => [chunk.id, chunk]));
+    if (byId.size !== ids.length) {
+      throw new InternalServerErrorException('AI Engine cited a source that is not verified and currently effective');
+    }
+    return citations.map((citation) => {
+      const chunk = byId.get(citation.source_id!);
+      if (!chunk) throw new InternalServerErrorException('AI Engine returned an unknown citation');
+      const officialUrl = chunk.source.officialUrl;
+      const safeUrl = officialUrl && /^https?:\/\//i.test(officialUrl) ? officialUrl : undefined;
+      return {
+        document: chunk.source.title,
+        article: chunk.reference,
+        source_id: chunk.id,
+        document_id: chunk.sourceId,
+        document_type: chunk.source.sourceType,
+        jurisdiction: chunk.source.jurisdiction,
+        version: chunk.source.version ?? undefined,
+        publication_date: chunk.source.publishedAt ?? undefined,
+        effective_date: chunk.source.effectiveFrom ?? undefined,
+        indexed_at: chunk.createdAt.toISOString(),
+        source_url: safeUrl,
+        excerpt: chunk.content,
+        quote_type: 'direct',
+        verified: true,
+        verification_status: 'verified',
+        relevance_score: Number.isFinite(citation.relevance_score) ? citation.relevance_score : undefined,
+      };
+    });
+  }
+}

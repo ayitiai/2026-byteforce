@@ -1,0 +1,142 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { corporaFromConfig } from '../../lib/corpora.js'
+import { useConversations } from '../../stores/conversations.store.js'
+import { useCorpora } from '../../stores/corpora.store.js'
+import { PREFERENCE_DEFAULTS, usePreferences } from '../../stores/preferences.store.js'
+import CorpusSelector from './CorpusSelector.jsx'
+import Message from './Message.jsx'
+
+const now = new Date().toISOString()
+
+function setCorpora(ids) {
+  useCorpora.setState({ ...corporaFromConfig(ids), source: 'config', status: 'ready', error: '' })
+}
+
+function renderMessage(message) {
+  useConversations.setState({
+    conversations: [{ id: 'c', title: 'Test', updatedAt: now, messages: [message] }],
+    pending: {},
+    errors: {},
+    errorKinds: {},
+  })
+  return render(
+    <MemoryRouter>
+      <Message conversationId="c" message={message} isLast pending={false} />
+    </MemoryRouter>,
+  )
+}
+
+beforeEach(() => {
+  localStorage.clear()
+  usePreferences.setState({ ...PREFERENCE_DEFAULTS })
+  setCorpora(['GLOBAL_MULTI_CORPUS_RAG', 'PENAL_RAG', 'CONSTITUTIONAL_RAG'])
+})
+
+describe('CorpusSelector', () => {
+  it('switches between the global search, one corpus and several corpora', async () => {
+    const user = userEvent.setup()
+    render(<CorpusSelector />)
+    const trigger = screen.getByRole('button', { name: 'Textes à consulter : Tous les textes' })
+
+    await user.click(trigger)
+    expect(screen.getByRole('menuitemradio', { name: 'Tous les textes' })).toHaveAttribute('aria-checked', 'true')
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Code pénal' }))
+    expect(usePreferences.getState().corpusSelection).toEqual({ mode: 'targeted', corpora: ['PENAL_RAG'] })
+    // Checkboxes keep the menu open for a multiple selection.
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Constitution' }))
+    expect(usePreferences.getState().corpusSelection.corpora).toEqual(['PENAL_RAG', 'CONSTITUTIONAL_RAG'])
+    expect(screen.getByRole('button', { name: 'Textes à consulter : 2 textes' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('menuitemradio', { name: 'Tous les textes' }))
+    expect(usePreferences.getState().corpusSelection).toEqual({ mode: 'global', corpora: [] })
+    expect(screen.queryByText(/RAG/)).not.toBeInTheDocument()
+  })
+
+  it('shows unconfirmed corpora as unavailable and cannot select them', async () => {
+    const user = userEvent.setup()
+    setCorpora(['GLOBAL_MULTI_CORPUS_RAG'])
+    render(<CorpusSelector />)
+    await user.click(screen.getByRole('button', { name: /Textes à consulter/ }))
+    const penal = screen.getByRole('menuitemcheckbox', { name: /Code pénal/ })
+    expect(penal).toHaveAttribute('aria-disabled', 'true')
+    expect(penal).toHaveTextContent('Bientôt disponible')
+    await user.click(penal)
+    expect(usePreferences.getState().corpusSelection.mode).toBe('global')
+  })
+
+  it('is hidden in Standard mode, which searches no document', () => {
+    usePreferences.setState({ engine: 'pretrained' })
+    render(<CorpusSelector />)
+    expect(screen.queryByRole('button', { name: /Textes à consulter/ })).not.toBeInTheDocument()
+  })
+})
+
+describe('multi-corpus answer', () => {
+  const message = {
+    id: 'a1',
+    role: 'assistant',
+    content: 'Réponse transversale.',
+    createdAt: now,
+    engine: 'rag',
+    corporaUsed: ['CONSTITUTIONAL_RAG', 'PENAL_RAG'],
+    warnings: [{ type: 'contradiction', message: 'Deux articles divergent.' }],
+    citations: [
+      {
+        source_id: 's1',
+        corpus_id: 'CONSTITUTIONAL_RAG',
+        document_title: 'Constitution haïtienne',
+        article_number: '24',
+        section: 'Titre III',
+        page: 12,
+        content_excerpt: 'Passage exact.',
+        quote_type: 'direct',
+        document_version: '1987 amendée',
+        legal_status: 'to_be_verified',
+        publication_date: '1987-03-29',
+        relevance_score: 0.92,
+        source_url: 'https://example.org/constitution.pdf',
+      },
+      { source_id: 's2', corpus_id: 'PENAL_RAG', document_title: 'Code pénal haïtien', article_number: '1', source_url: 'javascript:alert(1)' },
+    ],
+  }
+
+  it('shows the corpora used, every source with its corpus, version and status, and warnings', () => {
+    renderMessage(message)
+    expect(screen.getByText('Textes consultés', { exact: false }).parentElement).toHaveTextContent('Constitution')
+    const sources = screen.getByRole('region', { name: 'Sources juridiques' })
+    const cards = within(sources).getAllByRole('article')
+    expect(cards).toHaveLength(2)
+    expect(cards[0]).toHaveTextContent('Constitution haïtienne · Art. 24')
+    expect(cards[0]).toHaveTextContent('Titre III · p. 12')
+    expect(cards[0]).toHaveTextContent('Version : 1987 amendée')
+    expect(cards[0]).toHaveTextContent('Statut à vérifier')
+    expect(cards[1]).toHaveTextContent('Code pénal')
+    // An unsafe link from the backend is not rendered.
+    expect(within(cards[1]).queryByRole('link')).not.toBeInTheDocument()
+    expect(within(cards[0]).getByRole('link', { name: /Consulter la source/ })).toHaveAttribute('href', 'https://example.org/constitution.pdf#page=12')
+    expect(screen.getByRole('complementary', { name: 'Avertissements' })).toHaveTextContent('Contradiction possible entre les sources : Deux articles divergent.')
+    expect(screen.queryByText(/RAG/)).not.toBeInTheDocument()
+  })
+
+  it('opens the source details with labeled dates and a technical score', async () => {
+    const user = userEvent.setup()
+    renderMessage(message)
+    await user.click(screen.getAllByRole('button', { name: 'Détails de la source' })[0])
+    const dialog = await screen.findByRole('dialog', { name: 'Constitution haïtienne · Art. 24' })
+    expect(dialog).toHaveTextContent('Citation exacte du document')
+    expect(dialog).toHaveTextContent('« Passage exact. »')
+    expect(dialog).toHaveTextContent('Date de publication29 mars 1987')
+    expect(dialog).not.toHaveTextContent('Date d’entrée en vigueur')
+    expect(dialog).toHaveTextContent('pas un degré de certitude juridique')
+    expect(within(dialog).getByRole('link', { name: /Ouvrir le document à cette page/ })).toHaveAttribute('href', 'https://example.org/constitution.pdf#page=12')
+  })
+
+  it('says when a Pro answer has no source, and keeps a partial answer visible', () => {
+    renderMessage({ id: 'a2', role: 'assistant', content: '', createdAt: now, engine: 'rag', partial: true, citations: [] })
+    expect(screen.getByText(/Réponse partielle/)).toBeInTheDocument()
+    expect(screen.getByText(/Aucune source n’a été retrouvée/)).toBeInTheDocument()
+  })
+})

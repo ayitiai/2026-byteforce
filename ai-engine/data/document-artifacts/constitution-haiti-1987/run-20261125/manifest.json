@@ -1,0 +1,17 @@
+{
+  "manifest_version": "juripredict-legal-source/v1",
+  "generated_at": "2026-11-25T08:49:38.192224+00:00",
+  "document_id": "constitution-haiti-1987",
+  "title": "Constitution du 29 mars 1987",
+  "document_version": "PDF publié par DGB, téléchargement direct le 25 novembre 2026",
+  "official_source_url": "https://budget.gouv.ht/storage/app/uploads/public/5f4/5d6/08d/5f45d608db0a3669745147.pdf",
+  "source_pdf_path": "ai-engine/data/source-originals/constitution/constitution-haiti-1987-dgb.pdf",
+  "source_bytes": 26893544,
+  "source_sha256": "aa09a9c5d3d979b69dc84f3624a375a22e1226bd167c22d322b2adc7ff351221",
+  "page_count": 50,
+  "technical_source_provenance": "downloaded_directly_from_the_official_DGB_host",
+  "digital_signature_verified": false,
+  "redistribution_rights": "The DGB PDF is publicly downloadable; no separate redistribution license was established. Copies remain in this workspace and are not served by the Frontend.",
+  "legal_status": "pending_legal_review",
+  "rag_eligible": false
+}

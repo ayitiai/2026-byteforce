@@ -1,0 +1,70 @@
+import { lazy, Suspense, useEffect } from 'react'
+import { Route, Routes } from 'react-router-dom'
+import Layout from './components/layout/Layout.jsx'
+import ShellPage from './components/shell/ShellPage.jsx'
+import HomePage from './pages/HomePage.jsx'
+import { watchSession } from './services/auth.js'
+import { useSession } from './stores/session.store.js'
+import { usePreferences } from './stores/preferences.store.js'
+
+// The landing page is eager; everything else is split per route.
+const AdminApp = lazy(() => import('./admin/AdminApp.jsx'))
+const AppShell = lazy(() => import('./components/shell/AppShell.jsx'))
+const AboutPage = lazy(() => import('./pages/AboutPage.jsx'))
+const ArticlePage = lazy(() => import('./pages/ArticlePage.jsx'))
+const AuthCallbackPage = lazy(() => import('./pages/AuthCallbackPage.jsx'))
+const AuthPage = lazy(() => import('./pages/AuthPage.jsx'))
+const ChatPage = lazy(() => import('./pages/ChatPage.jsx'))
+const LegalNoticePage = lazy(() => import('./pages/LegalNoticePage.jsx'))
+const LibraryPage = lazy(() => import('./pages/LibraryPage.jsx'))
+const LegalDocumentPage = lazy(() => import('./pages/LegalDocumentPage.jsx'))
+const RessourcesPage = lazy(() => import('./pages/RessourcesPage.jsx'))
+const ResultPage = lazy(() => import('./pages/ResultPage.jsx'))
+const SearchPage = lazy(() => import('./pages/SearchPage.jsx'))
+const SkillsPage = lazy(() => import('./pages/SkillsPage.jsx'))
+
+export default function App() {
+  const interfaceLanguage = usePreferences((state) => state.interfaceLanguage ?? 'fr')
+
+  // Keeps the signed-in user in sync (no-op while Supabase Auth is not configured).
+  useEffect(() => watchSession(useSession.getState().setUser), [])
+  useEffect(() => {
+    document.documentElement.lang = interfaceLanguage === 'ht' ? 'ht' : 'fr'
+  }, [interfaceLanguage])
+
+  return (
+    <Suspense fallback={null}>
+      <Routes>
+        <Route path="/connexion" element={<AuthPage />} />
+        <Route path="/inscription" element={<AuthPage mode="register" />} />
+        <Route path="/auth/callback" element={<AuthCallbackPage />} />
+        <Route path="/admin/*" element={<AdminApp />} />
+        <Route element={<AppShell />}>
+          <Route path="/assistant" element={<ChatPage />} />
+          <Route path="/assistant/c/:conversationId" element={<ChatPage />} />
+          <Route path="/bibliotheque" element={<ShellPage title="Bibliothèque"><LibraryPage /></ShellPage>} />
+          <Route path="/skills" element={<ShellPage title="Skills"><SkillsPage /></ShellPage>} />
+          <Route path="/skills/:skillId" element={<ShellPage title="Skills"><SkillsPage /></ShellPage>} />
+          <Route path="/base-juridique" element={<ShellPage title="Base juridique" legacy><SearchPage /></ShellPage>} />
+          <Route path="/base-juridique/:id" element={<ShellPage title="Base juridique" legacy><ArticlePage /></ShellPage>} />
+          {/*
+            Legacy route kept intentionally. The "analyse de situation" flow has no
+            entry point in the current UI and AnalysisContext is only filled from
+            this page, so it always renders "Aucune analyse en cours". Removing it
+            requires a product decision (see docs/REMEDIATION.md).
+          */}
+          <Route path="/resultat" element={<ShellPage title="Analyse de situation" legacy><ResultPage /></ShellPage>} />
+        </Route>
+        <Route element={<Layout />}>
+          <Route path="/" element={<HomePage />} />
+          {/* Public content pages: normal document scroll and site footer. */}
+          <Route path="/ressources" element={<RessourcesPage />} />
+          <Route path="/ressources/document/:documentId" element={<LegalDocumentPage />} />
+          <Route path="/a-propos" element={<AboutPage />} />
+          <Route path="/avertissement-juridique" element={<LegalNoticePage />} />
+          <Route path="*" element={<HomePage />} />
+        </Route>
+      </Routes>
+    </Suspense>
+  )
+}

@@ -1,0 +1,26 @@
+# Stockage et exposition des documents juridiques
+
+Mise à jour : 24 novembre 2026.
+
+## Choix d’architecture
+
+Pour cette livraison, les deux PDF publics fournis par le projet sont distribués par le frontend statique. Les fichiers sources restent dans `Documents/`; les copies de déploiement sont dans `frontend/public/resources/legal/`. Aucun bucket Supabase ni route binaire Backend n’est nécessaire pour ces documents publics et statiques. Les ressources de recherche existantes (`LegalSource`/`LegalSourceChunk`) ne stockent pas les PDF et ne sont pas utilisées comme système de fichiers.
+
+Le catalogue de métadonnées est `frontend/src/data/legalDocuments.js`. Les fichiers sont exposés par deux chemins statiques allowlistés dans ce catalogue; l’application ne construit aucun chemin depuis un paramètre arbitraire. La route frontend `/ressources/document/:documentId` recherche d’abord un identifiant catalogué, fait une requête `HEAD` sur le fichier statique, exige `application/pdf`, puis l’affiche dans le visualiseur natif du navigateur. Les fichiers sont publics et sans données utilisateur. Les liens de téléchargement restent indépendants de l’iframe.
+
+Le déploiement Vercel sert les fichiers statiques par extension PDF. Les en-têtes MIME et les requêtes Range n’ont pas été vérifiés sur un déploiement réel; le visualiseur reste utilisable par lien de nouvel onglet si l’iframe PDF n’est pas pris en charge sur un navigateur mobile.
+
+## Inventaire local
+
+- `Documents/la_constitution_de_1987_amendee.pdf`: signature PDF valide, 26 pages, 381 530 octets, SHA-256 `C367026B242390D717C5A8ED2D8E6D7101006515E5DBE8632B65C18FF8330209`. Métadonnées PDF Word 2007 datées du 23 février 2017; ce n’est pas une publication officielle identifiée. En attente de comparaison avec le *Moniteur* no 96.
+- Édition officielle consultable depuis le catalogue: [PDF du *Moniteur* no 96 hébergé par l’OMRH](https://omrh.gouv.ht/Media/Publications/1-Constitution/Constitution1987Amend%C3%A9eJuin2012.pdf), 22 pages. La [Direction Générale du Budget / MEF la répertorie](https://budget.gouv.ht/cadre-reglementaire/Constitution) comme loi constitutionnelle du 9 mai 2011 publiée le 19 juin 2012. Le PDF joint récemment n’a pas pu être comparé à cette source; il n’est donc pas utilisé pour remplacer la copie locale non authentifiée.
+- `Documents/code-penal-haiti-2022.pdf`: signature PDF valide, 214 pages, 42 780 820 octets, SHA-256 `0A29240986269F0A370585B416755D613811B3E90E6386AD4E89A6C562C893FE`. Créé le 22 mai 2022 d’après les métadonnées internes; la première page n’a pas de couche de texte extractible, et aucune provenance/version légale n’est indiquée. Statut juridique en attente; ne pas assimiler cette copie aux codes révisés annoncés pour janvier 2027.
+- Fiche reçue le 25 novembre 2026 de Desulma Jhonsley : authenticité en attente; OCR et structure déclarés conformes; statut juridique déclaré « en vigueur »; URL fournie : [copie PDF HaïtiLibre](https://www.haitilibre.com/docs/code-penal-haiti-2022.pdf). L’URL est un miroir non institutionnel et l’identité du fichier n’a pas été comparée octet à octet. L’inspection locale trouve 0/214 pages avec texte natif; aucun OCR ou manifeste de structure n’accompagne la fiche. Le statut « en vigueur » reste non validé, car la [notice MJSP/PNUD de juillet 2026](https://www.undp.org/fr/haiti/actualites/apres-pres-de-deux-siecles-dapplication-haiti-prepare-la-mise-en-oeuvre-de-ses-nouveaux-codes-penal-et-de-procedure-penale) présente encore les textes de 1835 comme ceux alors en application et prévoit que les nouveaux codes les remplacent en janvier 2027. Voir `ai-engine/data/review-attestations/penal-code-2020.json` pour séparer attestation et vérification du pipeline.
+
+Les statuts de vérification et statuts juridiques sont distincts. La notice et le PDF officiels de la Constitution sont vérifiés dans les répertoires du MEF et de l’OMRH; la copie locale reste à authentifier. Le fichier pénal fourni reste non vérifié. Le Code fiscal et le Code des douanes sont liés depuis leurs sources officielles et ne sont pas recopiés dans le frontend; le code civil n’est présenté que comme édition d’archive datée de 1864. Aucun de ces documents nouveaux n’a été ajouté au corpus IA, aucune indexation n’a été déclenchée et ils ne sont pas cités par le modèle.
+
+Fiche de revue reçue le 25 novembre 2026 de Desulma Jhonsley pour la Constitution : authenticité vérifiée, en vigueur, OCR/structure conformes, référence [MEF/DGB](https://budget.gouv.ht/cadre-reglementaire/Constitution). La page officielle distingue la Constitution de 1987 et la loi d’amendement de 2011/2012. L’édition PDF exacte n’étant pas indiquée, cette attestation ne certifie pas l’identité du PDF local de 26 pages. Voir `ai-engine/data/review-attestations/constitution-1987-amended.json`.
+
+## Limites de déploiement
+
+Cette option convient aux fichiers publics de référence, mais ajoute le PDF de 42,8 Mo au dépôt frontend et à son artefact statique. Vérifier limites de taille, CDN, cache, `Content-Type` et support Range de la cible avant publication. Pour des mises à jour fréquentes, un stockage documentaire centralisé pourra être étudié avec des enregistrements d’audit et URLs publiques/privées explicites; aucune migration ni bucket n’a été créé ici.

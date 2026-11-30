@@ -1,0 +1,303 @@
+import { AlertTriangle, ArrowDown, Library, LogIn, MessageCircleDashed, MessageSquareOff, MoreHorizontal, RefreshCw, Share2, Upload } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { releaseAttachments, toAttachments } from '../components/chat/attachments.js'
+import Composer from '../components/chat/Composer.jsx'
+import CorpusSelector from '../components/chat/CorpusSelector.jsx'
+import Message from '../components/chat/Message.jsx'
+import EngineSelector from '../components/chat/EngineSelector.jsx'
+import Welcome from '../components/chat/Welcome.jsx'
+import AppHeader from '../components/shell/AppHeader.jsx'
+import Badge from '../components/ui/Badge.jsx'
+import Button from '../components/ui/Button.jsx'
+import EmptyState from '../components/ui/EmptyState.jsx'
+import IconButton from '../components/ui/IconButton.jsx'
+import Menu from '../components/ui/Menu.jsx'
+import { regenerate, sendMessage, stopGeneration, useChatState } from '../hooks/useChat.js'
+import { useConversationActions } from '../hooks/useConversationActions.js'
+import { DEFAULT_CORPUS_SELECTION } from '../lib/corpora.js'
+import { translateError, useT } from '../lib/i18n.js'
+import { useConversations } from '../stores/conversations.store.js'
+import { usePreferences } from '../stores/preferences.store.js'
+import { useUi } from '../stores/ui.store.js'
+
+const NEAR_BOTTOM = 120
+const DEFAULT_TITLE = 'JuriPredict AI — Droit haïtien'
+
+function ChatHeaderActions({ conversation, ephemeral }) {
+  const t = useT()
+  const navigate = useNavigate()
+  const openDialog = useUi((state) => state.openConversationDialog)
+  const actions = useConversationActions(conversation, { includeExport: true })
+
+  if (!conversation) {
+    return (
+      <IconButton
+        label={t(ephemeral ? 'Quitter la conversation éphémère' : 'Conversation éphémère')}
+        active={ephemeral}
+        aria-pressed={ephemeral}
+        onClick={() => navigate(ephemeral ? '/assistant' : '/assistant?ephemere=1', { replace: true })}
+      >
+        <MessageCircleDashed size={19} aria-hidden="true" />
+      </IconButton>
+    )
+  }
+  if (conversation.ephemeral) {
+    return (
+      <Badge tone="primary">
+        <MessageCircleDashed size={12} aria-hidden="true" /> {t('Éphémère')}
+      </Badge>
+    )
+  }
+
+  return (
+    <>
+      <Button size="sm" variant="ghost" className="max-sm:hidden" onClick={() => openDialog('share', conversation.id)}>
+        <Share2 size={16} aria-hidden="true" /> {t('Partager')}
+      </Button>
+      <Menu
+        label={t('Options de la conversation')}
+        placement="bottom-end"
+        items={actions}
+        trigger={(triggerProps) => (
+          <IconButton label={t('Options de la conversation')} {...triggerProps}>
+            <MoreHorizontal size={19} aria-hidden="true" />
+          </IconButton>
+        )}
+      />
+    </>
+  )
+}
+
+function PendingIndicator() {
+  const t = useT()
+  return (
+    <div role="status" className="flex animate-fade-in items-center gap-3 text-sm text-fg-muted">
+      <span className="flex gap-1" aria-hidden="true">
+        {[0, 150, 300].map((delay) => (
+          <span key={delay} className="size-1.5 animate-pulse rounded-full bg-primary" style={{ animationDelay: `${delay}ms` }} />
+        ))}
+      </span>
+      {t('En attente de la réponse du service…')}
+    </div>
+  )
+}
+
+// Errors that retrying as-is cannot fix.
+const NOT_RETRYABLE = new Set(['unauthorized', 'forbidden', 'payload_too_large'])
+
+function ErrorNotice({ conversationId, error, kind, canRetry }) {
+  const t = useT()
+  const setError = useConversations((state) => state.setError)
+  const setPreference = usePreferences((state) => state.setPreference)
+  const retryable = canRetry && !NOT_RETRYABLE.has(kind)
+  return (
+    <div role="alert" className="flex animate-fade-in flex-col gap-3 rounded-2xl border border-danger/30 bg-danger-soft p-4 text-sm sm:flex-row sm:items-center">
+      <AlertTriangle size={18} aria-hidden="true" className="shrink-0 text-danger" />
+      <p className="flex-1 leading-relaxed text-fg">
+        <strong className="font-medium">{t('Aucune réponse générée.')}</strong> {translateError(t, error)}
+      </p>
+      <div className="flex gap-2">
+        <Button size="sm" onClick={() => setError(conversationId, '')}>{t('Ignorer')}</Button>
+        {kind === 'unauthorized' && (
+          <Link
+            to="/connexion"
+            className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-primary px-3 text-sm font-medium text-on-primary hover:bg-primary-hover"
+          >
+            <LogIn size={14} aria-hidden="true" /> {t('Se connecter')}
+          </Link>
+        )}
+        {kind === 'corpus_unavailable' && canRetry && (
+          <Button
+            size="sm"
+            onClick={() => {
+              setPreference('corpusSelection', DEFAULT_CORPUS_SELECTION)
+              regenerate(conversationId)
+            }}
+          >
+            <Library size={14} aria-hidden="true" /> {t('Chercher dans tous les textes')}
+          </Button>
+        )}
+        {retryable && (
+          <Button size="sm" variant="primary" onClick={() => regenerate(conversationId)}>
+            <RefreshCw size={14} aria-hidden="true" /> {t('Réessayer')}
+          </Button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function ChatView({ conversationId }) {
+  const t = useT()
+  const navigate = useNavigate()
+  const conversation = useConversations((state) =>
+    conversationId ? state.conversations.find(({ id }) => id === conversationId) : null,
+  )
+  const location = useLocation()
+  const [searchParams] = useSearchParams()
+  const ephemeral = conversation ? Boolean(conversation.ephemeral) : searchParams.get('ephemere') === '1'
+  const { pending, error, errorKind } = useChatState(conversationId)
+  // A skill can open the assistant with a prepared question.
+  const [draft, setDraft] = useState(location.state?.prompt ?? '')
+  const [attachments, setAttachments] = useState([])
+  const openVoiceSession = useUi((state) => state.openVoiceSession)
+  const [dragging, setDragging] = useState(false)
+  const [nearBottom, setNearBottom] = useState(true)
+  const scrollRef = useRef(null)
+  const nearBottomRef = useRef(true)
+  const attachmentsRef = useRef(attachments)
+
+  const messages = conversation?.messages ?? []
+  const lastMessage = messages.at(-1)
+
+  useEffect(() => {
+    attachmentsRef.current = attachments
+  }, [attachments])
+
+  useEffect(() => () => releaseAttachments(attachmentsRef.current), [])
+
+  const title = conversation?.title
+  useEffect(() => {
+    document.title = title ? `${title} · JuriPredict` : DEFAULT_TITLE
+    return () => {
+      document.title = DEFAULT_TITLE
+    }
+  }, [title])
+
+  // Follow new content while the reader is at the bottom, and always after sending.
+  useLayoutEffect(() => {
+    const container = scrollRef.current
+    if (!container || !messages.length) return
+    if (nearBottomRef.current || lastMessage?.role === 'user') {
+      container.scrollTo({ top: container.scrollHeight, behavior: messages.length > 1 ? 'smooth' : 'auto' })
+    }
+  }, [messages.length, lastMessage?.role, pending, error])
+
+  function handleScroll() {
+    const container = scrollRef.current
+    const isNear = container.scrollHeight - container.scrollTop - container.clientHeight < NEAR_BOTTOM
+    nearBottomRef.current = isNear
+    setNearBottom(isNear)
+  }
+
+  function submit() {
+    const id = sendMessage({ conversationId, content: draft, attachments, ephemeral })
+    setDraft('')
+    releaseAttachments(attachments)
+    setAttachments([])
+    if (id && id !== conversationId) navigate(`/assistant/c/${id}`)
+  }
+
+  if (conversationId && !conversation) {
+    return (
+      <>
+        <AppHeader title={t('Conversation introuvable')} />
+        <EmptyState
+          icon={MessageSquareOff}
+          title={t('Conversation introuvable')}
+          description={t('Elle a peut-être été supprimée ou n’existe pas dans ce navigateur.')}
+          action={<Button variant="primary" onClick={() => navigate('/assistant')}>{t('Nouvelle conversation')}</Button>}
+        />
+      </>
+    )
+  }
+
+  const composer = (
+    <Composer
+      draft={draft}
+      onDraftChange={setDraft}
+      attachments={attachments}
+      onAttachmentsChange={setAttachments}
+      pending={pending}
+      onSubmit={submit}
+      onStop={() => stopGeneration(conversationId)}
+      // Voice transcripts are saved to the conversation: not available when ephemeral.
+      onStartVoice={ephemeral ? undefined : () => openVoiceSession(conversationId)}
+      tools={<CorpusSelector />}
+      autoFocus
+    />
+  )
+
+  return (
+    <div
+      className="relative flex min-h-0 flex-1 flex-col"
+      onDragEnter={(event) => {
+        if (event.dataTransfer.types.includes('Files')) setDragging(true)
+      }}
+      onDragOver={(event) => event.preventDefault()}
+      onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setDragging(false)
+      }}
+      onDrop={(event) => {
+        event.preventDefault()
+        setDragging(false)
+        const next = toAttachments(event.dataTransfer.files)
+        if (next.length) setAttachments((current) => [...current, ...next])
+      }}
+    >
+      <AppHeader leading={<EngineSelector />} actions={<ChatHeaderActions conversation={conversation} ephemeral={ephemeral} />} />
+
+      <div ref={scrollRef} onScroll={handleScroll} className="relative min-h-0 flex-1 overflow-y-auto print:overflow-visible">
+        {messages.length === 0 ? (
+          <Welcome composer={composer} ephemeral={ephemeral} />
+        ) : (
+          <div className="mx-auto flex w-full max-w-(--jp-content-width) flex-col gap-8 px-4 pb-8 pt-4">
+            <h1 className="sr-only">{conversation.title}</h1>
+            <p className="hidden text-xl font-semibold print:block">{conversation.title}</p>
+            {messages.map((message, index) => (
+              <Message
+                key={message.id}
+                conversationId={conversationId}
+                message={message}
+                isLast={index === messages.length - 1}
+                pending={pending}
+              />
+            ))}
+            {pending && <PendingIndicator />}
+            {error && !pending && (
+              <ErrorNotice conversationId={conversationId} error={error} kind={errorKind} canRetry={lastMessage?.role === 'user'} />
+            )}
+          </div>
+        )}
+      </div>
+
+      {messages.length > 0 && (
+        <div className="relative shrink-0 px-3 pb-3 print:hidden sm:px-4">
+          {!nearBottom && (
+            <IconButton
+              label={t('Aller en bas de la conversation')}
+              tooltip={false}
+              onClick={() => scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' })}
+              className="absolute -top-12 left-1/2 -translate-x-1/2 rounded-full border border-line bg-surface shadow-pop"
+            >
+              <ArrowDown size={17} aria-hidden="true" />
+            </IconButton>
+          )}
+          <div className="mx-auto max-w-(--jp-content-width)">
+            {composer}
+            <p className="mt-2 text-center text-xs text-fg-subtle">
+              {t('JuriPredict peut se tromper. Vérifiez toute référence dans les textes officiels ; ceci n’est pas un avis juridique.')}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {dragging && (
+        <div className="pointer-events-none absolute inset-0 z-10 grid animate-fade-in place-items-center bg-canvas/85">
+          <div className="flex flex-col items-center gap-2 rounded-3xl border-2 border-dashed border-primary px-10 py-8 text-center">
+            <Upload size={26} aria-hidden="true" className="text-primary" />
+            <p className="font-medium text-fg">{t('Déposez vos fichiers')}</p>
+            <p className="text-sm text-fg-muted">{t('PDF, DOCX, TXT, MD, CSV ou image · 20 Mo max.')}</p>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default function ChatPage() {
+  const { conversationId } = useParams()
+  // A fresh view per conversation resets the draft, scroll and drag state.
+  return <ChatView key={conversationId ?? 'new'} conversationId={conversationId} />
+}

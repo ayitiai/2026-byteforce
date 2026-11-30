@@ -1,0 +1,2 @@
+# Create a local database named juripredict_test; never use a hosted or production URL.
+TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/juripredict_test

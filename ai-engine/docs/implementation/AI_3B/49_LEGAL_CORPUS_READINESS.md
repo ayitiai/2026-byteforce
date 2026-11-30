@@ -1,0 +1,16 @@
+# AI.3B — Corpus readiness assessment
+
+Assessment is limited to local manifests, pipeline outputs, review attestations, and earlier audit reports. Hashes identify bytes; they do not prove authenticity, legal force, or redistribution rights. No legal effect was independently verified in this phase.
+
+| Candidate and exact local artifact | Provenance / legal status | Extraction / structure | Decision |
+|---|---|---|---|
+| Constitution 1987, DGB-hosted copy, 50 pages; SHA-256 `aa09a9c5d3d979b69dc84f3624a375a22e1226bd167c22d322b2adc7ff351221` | Host/source download is recorded, but signature/authenticity and redistribution terms are unconfirmed. Legal applicability and relationship to later amendments remain pending. | Native text 50/50 pages. Visual quality not approved; 428 article markers are candidates, no accepted segmentation/chunks; page review outstanding. | `RAG=false`; do not ingest as eligible. |
+| 2011 constitutional amendment in *Le Moniteur* no. 96 (2012 composite issue), 32 pages; SHA-256 `3932f6a3a9c808f978839aed820456b12e9a39578c7da84574bf8da8efa74ccb` | Official publication source recorded. The issue contains multiple components, not a consolidated constitution. Legal-effect crosswalk to 1987 act is pending. | Image-only 32/32 pages; OCR not run; no verified segmentation or crosswalk. | Keep as separate act/publication; `RAG=false`. |
+| Separate 26-page “1987 amended” copy; SHA-256 `c367026b242390d717c5a8ed2d8e6d7101006515e5dbe8632b65c18ff8330209` | Existing attestation concerns a different file/hash than either DGB artifact. Byte equivalence and official consolidation status have not been established; do not transfer its attestation. | Native text 26/26, but text quality and legal version not validated; no approved source-specific segmentation. | Distinct pending candidate; `RAG=false`. |
+| Penal Code 2020 supplied copy, 214 pages; SHA-256 `0a29240986269f0a370585b416755d613811b3e90e6386ad4e89a6c562c893fe` | Supplied bytes match an attestation hash, but the cited HaitiLibre mirror bytes were not independently matched and the host is non-institutional. Authenticity and current applicability are unresolved. Prior reviewer assertions (“in force”, OCR/structure conform) conflict with pipeline evidence and a cited 2026 notice; no controlling legal conclusion is made here. | 0 native-text pages; OCR not run; segmentation empty; all 214 pages need review. | `pending_legal_review`, `RAG=false`; do not present as current law. |
+
+The authoritative evidence files are under `ai-engine/data/document-artifacts/` and `ai-engine/data/review-attestations/`; summary observations are in `ai-engine/docs/INGESTION_PIPELINE.md` and `ai-engine/docs/IMPLEMENTATION_AUDIT.md`. Do not include extracted legal text in this report. Copyright/redistribution permission has not been established for any candidate.
+
+## Readiness outcome
+
+No candidate meets hash-bound provenance, legal applicability, extraction, segmentation, chunk review, and eligibility gates. There are zero approved documents/chunks for retrieval in this assessment. Obtain official file-specific provenance and legal-review evidence, resolve the amendment/consolidation relationship, complete quality-controlled extraction/OCR and segmentation, and record explicit human approvals before reconsidering eligibility.

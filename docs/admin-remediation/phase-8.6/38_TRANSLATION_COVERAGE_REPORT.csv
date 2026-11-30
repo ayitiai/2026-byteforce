@@ -1,0 +1,3 @@
+Language,Total Keys,Translated Keys,Missing Keys,Empty Values,Hardcoded Strings,Coverage Percentage
+fr,552,552,0,0,171 heuristic candidates (not applicable to French source),100.00%
+ht,552,548,0,0,171 heuristic candidates (not included in key denominator),99.28%

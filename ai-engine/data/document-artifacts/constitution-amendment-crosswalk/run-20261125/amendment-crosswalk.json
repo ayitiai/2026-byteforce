@@ -1,0 +1,32 @@
+{
+  "report_version": "juripredict-amendment-crosswalk/v1",
+  "generated_at": "2026-11-25",
+  "documents": [
+    {
+      "document_id": "constitution-haiti-1987",
+      "sha256": "aa09a9c5d3d979b69dc84f3624a375a22e1226bd167c22d322b2adc7ff351221",
+      "pages": 50
+    },
+    {
+      "document_id": "constitution-haiti-amendment-2011",
+      "sha256": "3932f6a3a9c808f978839aed820456b12e9a39578c7da84574bf8da8efa74ccb",
+      "pages": 32
+    }
+  ],
+  "crosswalk_status": "not_assessed_source_text_unavailable_for_amendment",
+  "entries": [],
+  "reason": "The verified 2011 DGB PDF is image-only (no native text on 32/32 pages). OCR has not been run, and no OCR engine or PDF renderer is available in the current environment. No article-level amendment mapping is asserted.",
+  "scope": "Documentary correspondence only; this report does not consolidate the Constitution or determine legal effect.",
+  "legal_review_questions": [
+    "Which version of the 2011 amendment text is legally operative, considering the 2011 publication and the 19 June 2012 Moniteur no. 96 reproduction for material errors?",
+    "For each provision, does the amendment replace, add, repeal, or otherwise affect a specific article or paragraph of the 1987 Constitution?",
+    "What is the effective date and current legal status of each provision?",
+    "Do any cross-references or transitional provisions alter the reading of the two documents?"
+  ],
+  "rag_eligible": false,
+  "limitations": [
+    "The issue published by DGB is composite and contains 32 pages; the amendment document was not isolated into a new PDF.",
+    "No OCR, visual verification, article segmentation, legal effect analysis, or consolidation has been performed.",
+    "Public availability on the DGB site does not establish a redistribution license."
+  ]
+}

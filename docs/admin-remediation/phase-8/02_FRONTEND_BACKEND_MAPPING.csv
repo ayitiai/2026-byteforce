@@ -1,0 +1,29 @@
+Resource,Frontend Route,React Page,Frontend Service,HTTP Method,Proposed API Endpoint,Existing Backend Endpoint,Controller,Backend Service,Entity,Database Table,Permission,Integration Status
+metrics,/admin and /admin/analytics,Overview Analytics,metricsApi + useResourceItem,GET,/api/v1/admin/metrics/{overview|analytics},none,none,none,none,derived projection,dashboard:read,DERIVED
+activity,/admin/activity,Activity,activityApi via ListPage,GET,/api/v1/admin/activity,none,none,none,none,derived from audit telemetry,dashboard:read,FRONTEND_ONLY
+users,/admin/users and /admin/users/:id,Users UserDetails,usersApi list/get/create/action,GET POST PATCH DELETE action,/api/v1/admin/users; /:id; /invitations; /:id/suspend; /:id/restore,/users GET (permission users:list); GET /:id; DELETE /:id,UsersController,UsersService,UserEntity RoleEntity UserRole,user roles user-role,users:read users:write,REUSABLE
+subscriptions,/admin/subscriptions,Subscriptions,subscriptionsApi via ListPage,GET,/api/v1/admin/subscriptions,none,none,none,none,none,subscriptions:read,FRONTEND_ONLY
+models,/admin/ai/models and /admin/ai/models/:id,Models ModelDetails,modelsApi list/get/create,GET POST,/api/v1/admin/models; /:id,none,none,none,none,none,models:read models:write,FRONTEND_ONLY
+model-versions,/admin/ai/versions and model detail,ModelVersions,modelVersionsApi via ListPage,GET,/api/v1/admin/model-versions,none,none,none,none,none,models:read,FRONTEND_ONLY
+training-jobs,/admin/ai/training,Training,trainingJobsApi list/create/cancel,GET POST,/api/v1/admin/training-jobs; /:id/cancel,none,none,none,none,none,training:run,FRONTEND_ONLY
+experiments,/admin/ai/experiments,Experiments,experimentsApi via ListPage,GET,/api/v1/admin/experiments,none,none,none,none,none,models:read,FRONTEND_ONLY
+deployments,/admin/ai/deployment,Deployment,deploymentsApi list/create/rollback,GET POST,/api/v1/admin/deployments; /:id/rollback,none,none,none,none,none,deployment:run,FRONTEND_ONLY
+evaluations,/admin/ai/evaluation,Evaluation,evaluationsApi list/create,GET POST,/api/v1/admin/evaluations,none,none,none,none,none,evaluation:run,FRONTEND_ONLY
+corpora,/admin/knowledge/corpora and overview,Corpora CorpusStatus,corporaApi via ListPage,GET,/api/v1/admin/corpora,GET /api/v1/corpora,PublicApiController,PublicApiService,LegalSource,legal_source,datasets:read,REUSABLE
+datasets,/admin/knowledge/datasets and /:id,Datasets DatasetDetails,datasetsApi list/create/get,GET POST,/api/v1/admin/datasets; /:id,none,none,none,none,none,datasets:read datasets:write,FRONTEND_ONLY
+documents,/admin/knowledge/documents,Documents,documentsApi + uploadDocument,GET POST multipart,/api/v1/admin/documents; /:id,none,none,pdf_pipeline native extraction,none,none,datasets:read datasets:write,PARTIAL
+rag-runs,/admin/knowledge/rag,RagPipeline,ragRunsApi list/create,GET POST,/api/v1/admin/rag-runs; /:id,none,none,local ingestion/chunking only,none,none,rag:run,PARTIAL
+retrieval,/admin/knowledge/rag,RetrievalTest,retrievalApi action test,POST,/api/v1/admin/retrieval/test,POST /api/v1/search,PublicApiController,PublicApiService + LegalSourceService,LegalSourceChunk,legal_source_chunk,rag:run,PARTIAL
+vector-indexes,/admin/knowledge/indexes,VectorIndexes,vectorIndexesApi list/reindex,GET POST action,/api/v1/admin/vector-indexes; /:id/reindex,none,none,none,none,none,rag:run,FRONTEND_ONLY
+legal-sources,/admin/knowledge/sources,LegalSources,legalSourcesApi via ListPage,GET,/api/v1/admin/legal-sources,none (service exists without HTTP controller),none,LegalSourceService LegalSourceImportService,LegalSource LegalSourceChunk,legal_source legal_source_chunk,legal:read,PARTIAL
+legal-reviews,/admin/knowledge/validation,LegalValidation,legalReviewsApi list/decision,GET POST action,/api/v1/admin/legal-reviews; /:id/decision,none,none,none,none,none,legal:read legal:validate,FRONTEND_ONLY
+conversations,/admin/monitoring/conversations,Conversations,conversationsApi via ListPage,GET,/api/v1/admin/conversations,none,none,none,none,none,monitoring:read,FRONTEND_ONLY
+feedback,/admin/monitoring/feedback,Feedback,feedbackApi via ListPage,GET,/api/v1/admin/feedback,none,none,none,none,none,monitoring:read,FRONTEND_ONLY
+services,/admin/monitoring/health,SystemHealth,servicesApi via ListPage,GET,/api/v1/admin/services,"GET / (basic app response); AI /healthz private",AppController + FastAPI route,AppService only,none,derived health,monitoring:read,DERIVED
+api-endpoints,/admin/monitoring/api,ApiMonitoring,apiEndpointsApi via ListPage,GET,/api/v1/admin/api-endpoints,none,none,Observe instrumentation opt-in,none,derived telemetry,monitoring:read,DERIVED
+security-events,/admin/security,SecurityCenter,securityEventsApi via ListPage,GET,/api/v1/admin/security-events,none,none,none,none,none,security:read,FRONTEND_ONLY
+sessions,/admin/security/sessions,Sessions,sessionsApi list/revoke,GET POST action,/api/v1/admin/sessions; /:id/revoke,none (Supabase Auth provider owns sessions),none,external Supabase,none,external provider state,security:read security:write,EXTERNAL
+audit-logs,/admin/security/audit,AuditLogs,auditLogsApi via ListPage,GET,/api/v1/admin/audit-logs,none,none,none,none,none,security:read,FRONTEND_ONLY
+access-policies,/admin/security/access,AccessControl,accessPoliciesApi via ListPage,GET,/api/v1/admin/access-policies,none (RLS migrations only),none,RolesGuard PermissionsGuard MfaGuard,RoleEntity UserRole,roles user-role + metadata claims,security:read,PARTIAL
+settings,/admin/settings and subsections,GeneralSettings AiConfiguration Notifications Privacy DataRetention,settingsApi get/update,GET PATCH,/api/v1/admin/settings/{section},none,none,none,none,none,settings:read settings:write,FRONTEND_ONLY
+integrations,/admin/settings/integrations,ApiIntegrations,integrationsApi via ListPage,GET,/api/v1/admin/integrations,none,none,ConfigModule environment only,none,none,settings:read,EXTERNAL

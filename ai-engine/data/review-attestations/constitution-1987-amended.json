@@ -1,0 +1,28 @@
+{
+  "record_id": "review-attestation-constitution-2026-11-25",
+  "received_date": "2026-11-25",
+  "document": {
+    "source_id": "haiti-constitution-1987-amended-moniteur-2012",
+    "scope": "The official MEF constitutional collection page; the reviewer did not identify a specific PDF edition or provide a file hash.",
+    "official_reference_url": "https://budget.gouv.ht/cadre-reglementaire/Constitution",
+    "local_26_page_copy_sha256": "c367026a242390d717c5a8ed2d8e6d7101006515e5dbe8632b65c18ff8330209",
+    "local_copy_byte_match": "not_performed"
+  },
+  "reviewer_attestation": {
+    "reviewer": "Desulma Jhonsley",
+    "authenticity": "verified",
+    "legal_status": "in_force",
+    "ocr": "conform",
+    "structure": "conform",
+    "observations": "https://budget.gouv.ht/cadre-reglementaire/Constitution"
+  },
+  "system_reconciliation": {
+    "official_registry_status": "verified",
+    "registry_observation": "The MEF/DGB page lists the 29 March 1987 Constitution and the 9 May 2011 amendment published on 19 June 2012 as separate documents.",
+    "scope_warning": "The registry listing is not a single consolidated PDF. The 32-page Moniteur no. 96 is composite; its scan remains needs_review in the local ingestion pipeline.",
+    "local_26_page_copy_authenticity": "pending_file_level_comparison",
+    "local_26_page_copy_pipeline": "native text detected on 26/26 pages; text extraction is not OCR or proof of authenticity",
+    "ocr_and_structure_artifact": "No reviewed OCR transcript or structural segmentation file accompanied this attestation.",
+    "rag_eligible": false
+  }
+}

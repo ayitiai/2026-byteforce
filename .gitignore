@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Secrets (sub-projects also ignore these)
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Test output
+.playwright-results/
+test-results/
+
+# Supabase CLI local state
+supabase/.temp/
+supabase/.branches/
+
+# Database backup archives must never be versioned
+*.dump
+*.backup
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/

@@ -1,0 +1,11 @@
+# AI.2B.5 — Isolated test database setup
+
+**Local test environment:** PostgreSQL 17.12 in a dedicated Docker container using the official pgvector image `pgvector/pgvector:0.8.7-pg17-trixie`. Docker reported 2,058,423,168 bytes of memory. The container is constrained to 768 MiB and one CPU, bound only to `127.0.0.1:55432`, and stores its database directory in a 768 MiB tmpfs. It has no persistent volume mounts; observed memory use was about 92 MiB. Docker reported 8.459 GB of image storage and 1.568 GB of existing local volumes after image pull. None of those existing volumes was reused or removed. The host free-disk query was denied by Windows permissions, so host free space could not be verified. A local PostgreSQL 18 service was present, but its installation did not contain pgvector; it was not used.
+
+`backend/.env.test` now contains the random test-only connection URL and is covered by the backend's ignored `.env.*` rule. It is not included in source changes. The test runner reads only `TEST_DATABASE_URL` from process environment or `.env.test`; it never falls back to `DATABASE_URL`. It rejects non-loopback hosts, non-`*_test` databases, a URL matching the configured application database endpoint, and server identities that are not PostgreSQL 17. It verifies the connected database, URL role, isolated-test marker, and pgvector availability before setup/migration. Docker's private bridge address is accepted only behind the validated loopback URL.
+
+The harness explicitly sets the TypeORM child process `DATABASE_URL` to the validated test URL, preventing `dotenv/config` from refilling the remote URL from `backend/.env`. The Jest E2E environment does the same. This closes a routing gap found during this phase.
+
+On the empty test database, the guarded setup installed the baseline `uuid-ossp` prerequisite and created only test-cluster `NOLOGIN` `anon` and `authenticated` fixture roles. It did not install pgvector. The TypeORM migration did that. The container has no restart policy; stopping/removing it discards the tmpfs database. No Docker Desktop or system software was installed.
+
+The test database is local only and is not the authorized DEVELOPMENT schema, staging, or production.

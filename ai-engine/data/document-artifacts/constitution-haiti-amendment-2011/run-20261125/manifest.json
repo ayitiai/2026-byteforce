@@ -1,0 +1,17 @@
+{
+  "manifest_version": "juripredict-legal-source/v1",
+  "generated_at": "2026-11-25T08:49:47.105812+00:00",
+  "document_id": "constitution-haiti-amendment-2011",
+  "title": "Loi constitutionnelle du 9 mai 2011 portant amendement de la Constitution du 29 mars 1987",
+  "document_version": "Le Moniteur no 96, 19 juin 2012; PDF issue composite de 32 pages",
+  "official_source_url": "https://budget.gouv.ht/storage/app/uploads/public/5f4/5d4/ae1/5f45d4ae19a58461335480.pdf",
+  "source_pdf_path": "ai-engine/data/source-originals/constitution/constitution-haiti-amendment-2011-dgb.pdf",
+  "source_bytes": 6994547,
+  "source_sha256": "3932f6a3a9c808f978839aed820456b12e9a39578c7da84574bf8da8efa74ccb",
+  "page_count": 32,
+  "technical_source_provenance": "downloaded_directly_from_the_official_DGB_host",
+  "digital_signature_verified": false,
+  "redistribution_rights": "The DGB PDF is publicly downloadable; no separate redistribution license was established. Copies remain in this workspace and are not served by the Frontend.",
+  "legal_status": "pending_legal_review",
+  "rag_eligible": false
+}
