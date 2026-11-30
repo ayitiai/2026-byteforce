@@ -3,8 +3,8 @@
 ## AI.3F — Legal Metadata Persistence & Retrieval Eligibility
 
 **Document ID :** JP-AI3F-GOV-001  
-**Version :** 1.1 (révision documentaire suite à l'audit 82 — voir `83_AI_3F_DOSSIER_REVISION_REPORT.md`)  
-**Référence de proposition :** AI.3F-SCHEMA-PROPOSAL-1.1  
+**Version :** 1.2 (révision documentaire suite à l'audit indépendant 84 — voir §16)  
+**Référence de proposition :** AI.3F-SCHEMA-PROPOSAL-1.2  
 **Statut :** `PENDING_HUMAN_APPROVAL` — statut de phase `AI_3F_BLOCKED_APPROVAL` inchangé  
 **Projet :** JuriPredict  
 **Composant :** Private AI Engine / NestJS Backend / PostgreSQL  
@@ -27,7 +27,7 @@ Les objectifs sont les suivants :
 3. Définir les règles de validation de l'éligibilité RAG.
 4. Déterminer les responsabilités et les permissions des acteurs.
 5. Encadrer l'intégration entre NestJS, PostgreSQL et FastAPI.
-6. Autoriser, le cas échéant, une implémentation et des tests exclusivement locaux.
+6. Recueillir, le cas échéant, l'autorisation distincte d'une implémentation et de tests exclusivement locaux (§11.4); le présent dossier n'accorde lui-même aucune autorisation.
 7. Préserver les conditions de sécurité, de traçabilité et de récupération des données.
 
 **Règle fondamentale :** aucune recommandation technique contenue dans ce document ne constitue, à elle seule, une autorisation de modifier une base de données, d'exécuter une migration ou de rendre une source juridique admissible au RAG.
@@ -83,7 +83,7 @@ Ces deux blocages ne doivent pas être fusionnés en une seule décision.
 
 # 3. Proposition de modèle de persistance
 
-**Référence : AI.3F-SCHEMA-PROPOSAL-1.0**
+**Référence : AI.3F-SCHEMA-PROPOSAL-1.2** (même identifiant que l'en-tête; toute approbation de cette section cite la version 1.2 du dossier)
 
 Cette section présente une proposition à examiner. Elle ne constitue pas un schéma approuvé ni une spécification SQL définitive.
 
@@ -122,8 +122,9 @@ Vérifiés par lecture des fichiers source le 30 novembre 2026, sans connexion �
 - `legal_source` (`backend/src/migrations/1794871317453-KnowledgeBaseModel.ts`, complétée par `1794875000000-LegalSourceVerificationMetadata.ts`) : colonnes `id, title, sourceType, domain, jurisdiction, language, version (varchar 50, nullable), officialUrl, inForce (défaut true), publishedAt, effectiveFrom, repealedAt, verifiedAt, verifiedBy, verificationStatus (défaut 'pending'), createdAt, updateAt`. **Aucune colonne** `sourceIdentifier`, `sourceSha256`, `schema_version`, statut d'extraction/OCR/segmentation, `legal_status`, `consolidation_status` ou `ragEligible` n'existe.
 - `legal_source_chunk` : colonnes `id, "source-id", reference, content, chunkIndex, language, createdAt` + colonne générée `searchVector` (tsvector, `1794873886182-LegalSourceFullTextSearch.ts`) non mappée dans l'entité. Contrainte `UQ_legal_source_chunk_source_reference (source-id, reference)`; FK `FK_legal_source_chunk_source_id … ON DELETE CASCADE`. Aucune colonne de hash, page, méthode d'extraction ou revue.
 - Le comportement CASCADE est **verrouillé par un test** : `backend/src/modules/legal-source/entities/legal-source-entities.spec.ts` (« links each chunk to its source with a cascade FK ») attend `onDelete === 'CASCADE'`. Tout passage à RESTRICT exigera la mise à jour approuvée de ce test.
-- `legal_chunk_embeddings` (`1794879000000-LegalChunkEmbeddings.ts`) : `chunk_id` FK `ON DELETE RESTRICT`; contrainte d'unicité `UQ_legal_chunk_embeddings_config (chunk_id, embedding_model, model_revision, preprocessing_version, chunker_version, chunk_checksum)`; CHECK dimension = 384, normalisation = 'l2', checksum hexadécimal 64. Aucune colonne `source_sha256` ni `document_version`.
-- L'importeur `backend/src/modules/legal-source/import/legal-source-import.service.ts` (l. 63–84) retrouve une source existante par `title + sourceType + jurisdiction + version`, **met à jour la ligne en place** puis **supprime et recrée** ses chunks. Ce comportement contredit le modèle de versions immuables proposé et devra être refondu après approbation.
+- `legal_chunk_embeddings` (`1794879000000-LegalChunkEmbeddings.ts`) : `chunk_id` FK `ON DELETE RESTRICT` (l. 38–39); contrainte d'unicité `uq_legal_chunk_embeddings_config (chunk_id, embedding_model, model_revision, preprocessing_version, chunker_version, chunk_checksum)` (l. 40–41 — écrite `UQ_…` sans guillemets dans la migration, donc stockée en minuscules par PostgreSQL; l'entité l. 16 et le repository l. 77 utilisent la forme minuscule); CHECK dimension = 384, normalisation = 'l2', checksum hexadécimal 64. Aucune colonne `source_sha256` ni `document_version`.
+- L'importeur `backend/src/modules/legal-source/import/legal-source-import.service.ts` retrouve une source existante par `title + sourceType + jurisdiction + version` (l. 63–72), **met à jour la ligne en place** (l. 75–83), **supprime** ses chunks (l. 84) puis les **recrée** (l. 103–113). Ce comportement contredit le modèle de versions immuables proposé et devra être refondu après approbation.
+- **Interaction importeur / embeddings (déduite du code, non exécutée) :** la suppression des chunks (importeur l. 84), comme une suppression de source propagée par CASCADE (`1794871317453` l. 26), serait refusée par la FK `ON DELETE RESTRICT` de `legal_chunk_embeddings` dès qu'un chunk possède un embedding. La ré-importation d'une source déjà vectorisée échouerait donc. Ce point est une donnée d'entrée de la décision sur la refonte de l'importeur et la stratégie CASCADE → RESTRICT (D-01/D-02).
 - `LegalChunkEmbeddingRepository.getByChunk` (`repository/legal-chunk-embedding.repository.ts`) filtre sur chunk/modèle/révision/prétraitement/chunker mais **pas** sur `chunk_checksum`, alors que l'unicité l'inclut : plusieurs lignes peuvent correspondre et `LIMIT 1` n'est pas déterministe.
 
 ### Choix de version documentaire
@@ -140,7 +141,7 @@ Une table legal_source_version distincte n'est donc pas dans le modèle de base 
 | LegalSource → LegalSourceReviewDecision | Une version source → 0..N décisions; chaque décision → exactement 1 version source. | FK source_id avec ON DELETE RESTRICT; décision porte le SHA-256 exact et la version de contrat. Une décision n'est valable que pour le hash/contrat auquel elle se rapporte. | Entité/table absente; modèle AI.3E proposé. |
 | LegalSourceChunk → LegalSourceReviewDecision (revue de chunk) | Un chunk → 0..N décisions de revue de chunk; chaque décision de chunk → exactement 1 chunk et sa source. | chunk_id facultatif sur la table de décisions proposée; contrainte composite ou validation référentielle équivalente pour garantir que le chunk appartient au même source_id. La décision de chunk porte le hash exact du document; textSha256 identifie le contenu du chunk. | Non implémenté; proposé par AI.3E 66–67. Aucune table séparée legal_chunk_review_decision n'est étayée par le modèle retenu. |
 | LegalSourceReviewDecision → LegalSourceReviewEvidence | Une décision → 1..N preuves pour une décision complétée; chaque preuve → exactement 1 décision. | FK decision_id avec ON DELETE RESTRICT; référence non vide, hash sujet exact lorsqu'il s'agit d'une preuve liée au fichier. Présence et validité du contenu probant requièrent revue humaine, pas seulement une contrainte SQL. | Entités/tables absentes; proposées, append-only. |
-| LegalSource version → LegalSourceVersionRelationship → LegalSource version liée | Une version → 0..N arêtes sortantes et 0..N entrantes; chaque arête relie exactement deux versions, avec sens et type contrôlé. | Deux FKs vers legal_source.id, ON DELETE RESTRICT; interdire auto-lien et doublon, rattacher une décision d'effet juridique portant sur les versions/hash concernés; validation applicative des cycles/contradictions et approbation juridique des effets. | Entité/table absente; proposée par AI.3E 66/68. |
+| LegalSource version → LegalSourceVersionRelationship → LegalSource version liée | Une version → 0..N arêtes sortantes et 0..N entrantes; chaque arête relie exactement deux versions, avec sens et type contrôlé. | Deux FKs vers legal_source.id, ON DELETE RESTRICT; interdire auto-lien et doublon, rattacher une décision d'effet juridique portant sur les versions/hash concernés; validation applicative des cycles/contradictions et approbation juridique des effets. **Écart de correspondance à trancher :** le contrat v1 désigne le texte lié par une chaîne `related_source_identifier` sans version (`legal-document-metadata-v1.ts` l. 116–120; `models.py` l. 133–138), alors que l'arête proposée relie deux lignes-version par FK. La règle de résolution identifiant → version précise fait partie de D-01/D-02. | Entité/table absente; proposée par AI.3E 66/68. |
 | LegalSourceChunk → LegalChunkEmbedding | Un chunk → 0..N embeddings (configurations ou générations); chaque embedding → exactement 1 chunk. | FK chunk_id existe avec ON DELETE RESTRICT. La fraîcheur exige checksum exact du texte et concordance du parent source/hash/version. Option AI.3E : stocker sourceSha256/version sur l'embedding ou prouver ces valeurs par jointure stricte au parent; choix à approuver. | FK et champs de configuration/checksum implémentés; liaison source/hash/version et décision de fraîcheur absentes. |
 
 Les décisions de provenance, d'applicabilité, d'extraction/OCR, de segmentation, d'effet des relations, de chunk et d'éligibilité sont des types d'événements proposés dans legal_source_review_decision; aucun statut ne doit être écrit dans une autorité séparée ou mutable sans décision approuvée. Une révocation ou correction est un nouvel événement qui référence la décision précédente, pas une mise à jour de celle-ci. Toute modification de bytes, version, chunk ou configuration invalidant un embedding exige une nouvelle revue/reconstruction; aucune approbation ne se transfère automatiquement.
@@ -201,14 +202,18 @@ L'ordre des décisions doit être établi à partir d'une révision monotone et 
 
 ## 4.3 Vocabulaire des décisions à approuver
 
-La version 1.0 mélangeait des **états** et des **événements**. La révision 1.1 les sépare et les aligne sur les énumérations réellement présentes dans le contrat v1 (`backend/src/modules/legal-source/contracts/legal-document-metadata-v1.ts`, l. 4–17; miroir Python `ai-engine/app/legal_metadata/models.py`).
+La version 1.0 mélangeait des **états** et des **événements**. La révision 1.1 les sépare et les aligne sur les énumérations réellement présentes dans le contrat v1 (`backend/src/modules/legal-source/contracts/legal-document-metadata-v1.ts`, l. 4–17, 36–43 et 179; équivalents Python dans `ai-engine/app/legal_metadata/models.py`).
 
 **A. Énumérations existantes du contrat v1 (implémentées, en mémoire seulement)**
 
 | Champ du contrat | Valeurs existantes | Remarque |
 |---|---|---|
 | `ReviewDecisionV1.status` (`REVIEW_STATUSES`) | `pending`, `approved`, `rejected` | Utilisé pour applicabilité, extraction, OCR, chunk et effet juridique des relations. |
-| `EligibilityDecisionV1.decision` | `pending`, `eligible`, `rejected` | `rag_eligible` doit être `true` si et seulement si `decision = eligible`. |
+| `EligibilityDecisionV1.decision` (TS l. 38) | `pending`, `eligible`, `rejected` | La règle « `rag_eligible = true` si et seulement si `decision = eligible` » n'est imposée qu'en Python (`models.py` l. 243). Le TypeScript exige seulement les deux conditions à la fois dans `isRagEligibleMetadataV1` (l. 104). |
+| `extraction.extraction_status` (`EXTRACTION_STATUSES`, TS l. 9) | `not_started`, `pending`, `completed`, `failed` | Porte V1-EXT. |
+| `extraction.ocr_status` (`OCR_STATUSES`, TS l. 10) | `not_required`, `pending`, `completed`, `failed` | Porte V1-EXT. |
+| `extraction.segmentation_status` (`SEGMENTATION_STATUSES`, TS l. 11) | `not_started`, `pending`, `completed`, `failed` | Porte V1-EXT. |
+| `ChunkProvenanceV1.extraction_method` (TS l. 179; Py `ExtractionMethod` l. 87–92) | `native_text`, `ocr`, `manual_transcription`, `mixed`, `unknown` | Porte V1-CHUNK. |
 | `provenance.verification_status` (`SOURCE_VERIFICATION_STATUSES`) | `pending`, `verified`, `rejected` | Distinct du champ historique `legal_source.verificationStatus`. |
 | `applicability.legal_status` (`LEGAL_STATUSES`) | `pending_legal_review`, `in_force`, `not_yet_effective`, `repealed`, `superseded`, `unknown`, `rejected` | `superseded` est ici un **statut juridique du texte**, pas un événement de décision. |
 | `applicability.consolidation_status` | `separate_act`, `in_progress`, `reviewed_consolidation`, `rejected` | — |
@@ -277,13 +282,15 @@ Chemins relatifs à `backend/src/modules/legal-source/`; numéros de ligne relev
 
 | Contrôle | Fonction / symbole | Emplacement |
 |---|---|---|
-| V1-PROV, V1-HASH, V1-LEGAL (dont consolidation et relations), V1-EXT, V1-DEC, V1-EVID | `isRagEligibleMetadataV1` : hash 64 hex + `original_filename` + `document_version`; provenance `verified` avec réviseur/date et preuve liée au hash; `legal_status = in_force` + revue d'applicabilité approuvée; consolidation ≠ `in_progress`/`rejected`; chaque `legal_effect_review` de relation approuvée et liée au hash; extraction et segmentation `completed`; OCR `not_required` ou `completed` + revue OCR approuvée; revues d'extraction et de chunk approuvées; `page_count ≥ 1`; décision `eligible` avec `rag_eligible`, réviseur, date et preuve liée au hash | `contracts/legal-document-metadata-v1.ts` l. 88–105 |
-| V1-EVID | `isApproved` (statut `approved` + réviseur + date + `hashBound`), `hashBound` (au moins une preuve dont `subject_sha256` = hash source) | `contracts/legal-document-metadata-v1.ts` l. 107–114 |
+| V1-PROV, V1-HASH, V1-LEGAL (dont consolidation et relations), V1-EXT, V1-DEC, V1-EVID | `isRagEligibleMetadataV1` : hash 64 hex + `original_filename` + `document_version`; provenance `verified` avec réviseur/date et preuve liée au hash; `legal_status = in_force` + revue d'applicabilité approuvée; consolidation ≠ `in_progress`/`rejected`; chaque `legal_effect_review` de relation approuvée et liée au hash; extraction et segmentation `completed`; OCR `not_required` ou `completed` + revue OCR approuvée; revues d'extraction et de chunk approuvées; `page_count ≥ 1`; décision `eligible` avec `rag_eligible`, réviseur, date et preuve liée au hash | `contracts/legal-document-metadata-v1.ts` l. 88–106 |
+| V1-EVID | `isApproved` (statut `approved` + réviseur + date + `hashBound`), `hashBound` (au moins une preuve dont `subject_sha256` = hash source) | `contracts/legal-document-metadata-v1.ts` l. 108–114 |
 | V1-CHUNK | `isChunkEligibleMetadataV1` : parent admissible, `source_identifier`/`source_sha256`/`document_version` identiques au parent, revue de chunk approuvée et liée au hash | `contracts/legal-document-metadata-v1.ts` l. 193–208 |
 | V1-EMB | `isEmbeddingCurrentMetadataV1` : chunk admissible; `chunk_id`, `source_sha256`, `document_version` concordants; `chunk_sha256 = text_sha256`; modèle et révision non vides | `contracts/legal-document-metadata-v1.ts` l. 210–226 |
 | V1-FAIL | `RetrievalEligibilityService.revalidate` : contrat de réponse, lookup, unicité et exhaustivité des snapshots; toute erreur → `BadGatewayException` `ai_engine_untrusted_retrieval` pour **toute** la réponse | `retrieval-eligibility.service.ts` l. 41–75, 155–160 |
 | V1-LEGAL, V1-CHUNK, V1-MODEL | `isUsablePassage` : juridiction HT, dates ISO et bornes publication/entrée en vigueur/abrogation vs `asOf`, `legal_status = in_force`, revues approuvées à `asOf`, titre/type/langue/article/page, SHA-256 du contenu = `text_sha256`, modèle/révision du passage = embedding | `retrieval-eligibility.service.ts` l. 78–133 |
-| Miroir Python | `LegalDocumentMetadataV1` (validateurs l. 256–302), `chunk_is_eligible` (l. 338), `embedding_is_current` (l. 349) | `ai-engine/app/legal_metadata/models.py` |
+| Équivalent Python (non strictement identique) | `LegalDocumentMetadataV1` (classe l. 256; validateur `eligible_document_has_all_approved_gates` l. 265–301), `chunk_is_eligible` (l. 338–346), `embedding_is_current` (l. 349–355) | `ai-engine/app/legal_metadata/models.py` |
+
+Le comportement Python n'est équivalent au TypeScript que pour des objets déjà validés par Pydantic. `chunk_is_eligible` se fie à `parent.eligibility.rag_eligible` au lieu de recalculer toutes les portes du parent, et `embedding_is_current` ne revérifie ni l'admissibilité du chunk ni la présence du modèle et de la révision. Les fonctions TypeScript recalculent ces portes (l. 198 et 215).
 
 **Limites vérifiées :**
 
@@ -468,7 +475,7 @@ Ce sujet est une condition de préparation opérationnelle avant AI.3G.
 - Selon `ai-engine/docs/implementation/AI_2B/36_BACKUP_DEPENDENCY_ANALYSIS.md` (AI.2B.7C), l'échec résulte d'une incompatibilité de capacité de la cible (extension `supabase_vault` 0.3.2 absente de l'image PostgreSQL 17.12 générique), non d'une corruption d'archive.
 - L'en-tête de l'archive annonce 607 entrées TOC alors que le listing en contenait 600 numérotées; cet écart reste **non résolu** (rapport 36).
 - Aucune ligne Vault n'a été inspectée. Une archive logique ne garantit ni la restauration du plan de contrôle Supabase ni celle des clés de chiffrement Vault; des secrets chiffrés restaurés sans leur clé seraient inexploitables.
-- Le rapport 36 constate qu'au moment de l'export la base source ne contenait aucune table métier JuriPredict (seule `public.migrations`, vide).
+- Au moment de l'export, la base source ne contenait aucune table métier JuriPredict : `public` ne contenait que `migrations`, vide (`AI_2B/34_BACKUP_EXPORT_REPORT.md` l. 29; constat initial du préflight `33_REMOTE_SCHEMA_PREFLIGHT.md`, repris par le rapport 36 l. 11 et 20).
 
 ## 9.2 Décisions nécessaires
 
@@ -617,24 +624,31 @@ Les documents suivants constituent les références de travail à conserver :
 
 Chemins relatifs à `ai-engine/docs/implementation/`, confirmés présents dans le dépôt le 30 novembre 2026.
 
-| Référence | Document | Statut déclaré du document |
+La troisième colonne cite la **ligne de statut** du document lorsqu'elle existe (entre guillemets ou en code). Sinon, elle l'indique comme « pas de ligne de statut » et donne une description entre crochets, qui n'est pas une citation.
+
+| Référence | Document | Ligne de statut du document |
 |---|---|---|
-| AI.2B-34 | `AI_2B/34_BACKUP_EXPORT_REPORT.md` (AI.2B.7A) | `EXPORT_COMPLETED` |
-| AI.2B-34bis | `AI_2B/34_BACKUP_RECOVERY_ASSESSMENT.md` (AI.2B.7) — numéro 34 en double dans le dépôt | `REVIEW_REQUIRED` |
-| AI.2B-35 | `AI_2B/35_BACKUP_RESTORATION_REHEARSAL.md` (AI.2B.7B) | Restauration échouée sur `supabase_vault` |
-| AI.2B-36 | `AI_2B/36_BACKUP_DEPENDENCY_ANALYSIS.md` (AI.2B.7C) | Analyse; incertitude TOC 607/600 |
-| AI.3B-44 à 50 | `AI_3B/44_LEGAL_METADATA_SPECIFICATION.md` … `50_AI_3B_ACCEPTANCE_REPORT.md` | PARTIAL |
-| AI.3C-51 à 57 | `AI_3C/51_CONTRACT_COMPATIBILITY_AUDIT.md` … `57_AI_3C_ACCEPTANCE_REPORT.md` | `AI_3C_PARTIAL` |
-| AI.3D-61 | `AI_3D/61_ELIGIBILITY_REVALIDATION_SPECIFICATION.md` | Spécification |
-| AI.3D-63 | `AI_3D/63_LOCAL_INTEGRATION_TEST_REPORT.md` | Tests locaux rapportés |
-| AI.3D-64 | `AI_3D/64_AI_3D_ACCEPTANCE_REPORT.md` | `AI_3D_PARTIAL` |
-| AI.3E-65 à 70 | `AI_3E/65_EXISTING_SCHEMA_INVENTORY.md`, `66_V1_METADATA_PERSISTENCE_MODEL.md`, `67_ELIGIBILITY_DECISION_AUDIT_MODEL.md`, `68_TYPEORM_COMPATIBILITY_REVIEW.md`, `69_RLS_SECURITY_REVIEW.md`, `70_REVALIDATION_PERSISTENCE_MAPPING.md` | Recommandations |
-| AI.3E-71 | `AI_3E/71_HUMAN_SCHEMA_APPROVAL_CHECKLIST.md` | En attente |
-| AI.3E-72 | `AI_3E/72_AI_3E_ACCEPTANCE_REPORT.md` | `AI_3E_PARTIAL` |
-| AI.3F-73 à 79 | `AI_3F/73_SCHEMA_APPROVAL_GATE.md` … `79_LOCAL_INTEGRATION_TEST_REPORT.md` | Plans; aucun test AI.3F exécuté |
-| AI.3F-80 | `AI_3F/80_AI_3F_ACCEPTANCE_REPORT.md` | `AI_3F_BLOCKED_APPROVAL` |
-| AI.3F-82 | `AI_3F/82_AI_3F_DOSSIER_CONSISTENCY_AUDIT.md` | `READY_WITH_RESERVATIONS` (sur la version 1.0) |
-| AI.3F-83 | `AI_3F/83_AI_3F_DOSSIER_REVISION_REPORT.md` | Rapport de la présente révision |
+| AI.2B-34 | `AI_2B/34_BACKUP_EXPORT_REPORT.md` (AI.2B.7A) | « Final status: `EXPORT_COMPLETED` » |
+| AI.2B-34bis | `AI_2B/34_BACKUP_RECOVERY_ASSESSMENT.md` (AI.2B.7) — numéro 34 en double dans le dépôt | « Status: `REVIEW_REQUIRED` » |
+| AI.2B-35 | `AI_2B/35_BACKUP_RESTORATION_REHEARSAL.md` (AI.2B.7B) | « Final status: `BLOCKED` » [échec sur `supabase_vault`] |
+| AI.2B-36 | `AI_2B/36_BACKUP_DEPENDENCY_ANALYSIS.md` (AI.2B.7C) | « Final status: `DEPENDENCY_UNDERSTOOD` » [écart TOC 607/600 non résolu] |
+| AI.3B-44 à 50 | `AI_3B/44_LEGAL_METADATA_SPECIFICATION.md` … `50_AI_3B_ACCEPTANCE_REPORT.md` | 50 : « Status: PARTIAL » |
+| AI.3C-51 à 57 | `AI_3C/51_CONTRACT_COMPATIBILITY_AUDIT.md` … `57_AI_3C_ACCEPTANCE_REPORT.md` | 57 : « Status: `AI_3C_PARTIAL` » |
+| AI.3D-61 | `AI_3D/61_ELIGIBILITY_REVALIDATION_SPECIFICATION.md` | Pas de ligne de statut [spécification] |
+| AI.3D-63 | `AI_3D/63_LOCAL_INTEGRATION_TEST_REPORT.md` | Pas de ligne de statut [tests locaux rapportés] |
+| AI.3D-64 | `AI_3D/64_AI_3D_ACCEPTANCE_REPORT.md` | « Status: `AI_3D_PARTIAL` » |
+| AI.3E-65 | `AI_3E/65_EXISTING_SCHEMA_INVENTORY.md` | « Read-only source inventory » |
+| AI.3E-66 | `AI_3E/66_V1_METADATA_PERSISTENCE_MODEL.md` | « Recommendation: additive, version-per-source-row model; design only » |
+| AI.3E-67, 68, 70 | `67_ELIGIBILITY_DECISION_AUDIT_MODEL.md`, `68_TYPEORM_COMPATIBILITY_REVIEW.md`, `70_REVALIDATION_PERSISTENCE_MAPPING.md` | Pas de ligne de statut [documents de conception] |
+| AI.3E-69 | `AI_3E/69_RLS_SECURITY_REVIEW.md` | Pas de ligne de statut [revue des sources RLS/grants] |
+| AI.3E-71 | `AI_3E/71_HUMAN_SCHEMA_APPROVAL_CHECKLIST.md` | « Approval status: pending » |
+| AI.3E-72 | `AI_3E/72_AI_3E_ACCEPTANCE_REPORT.md` | « Status: `AI_3E_PARTIAL` » |
+| AI.3F-73 | `AI_3F/73_SCHEMA_APPROVAL_GATE.md` | « Decision: `AI_3F_BLOCKED_APPROVAL` » [décision de gate, pas un plan] |
+| AI.3F-74 à 79 | `AI_3F/74_TYPEORM_PERSISTENCE_IMPLEMENTATION.md` … `79_LOCAL_INTEGRATION_TEST_REPORT.md` | [Plans et conceptions de tests; 79 : « No AI.3F tests were executed »] |
+| AI.3F-80 | `AI_3F/80_AI_3F_ACCEPTANCE_REPORT.md` | « Status: `AI_3F_BLOCKED_APPROVAL` » |
+| AI.3F-82 | `AI_3F/82_AI_3F_DOSSIER_CONSISTENCY_AUDIT.md` | « Verdict : `READY_WITH_RESERVATIONS` » (audit de la version 1.0) |
+| AI.3F-83 | `AI_3F/83_AI_3F_DOSSIER_REVISION_REPORT.md` | Rapport de révision 1.0 → 1.1 (voir son erratum) |
+| AI.3F-84 | `AI_3F/84_AI_3F_DOSSIER_V1_1_INDEPENDENT_AUDIT.md` | §1 Verdict : « `READY_WITH_RESERVATIONS` » (audit de la version 1.1; corrections intégrées en 1.2) |
 
 Code source cité : `backend/src/modules/legal-source/entities/*.ts`, `contracts/legal-document-metadata-v1.ts`, `retrieval-eligibility.service.ts`, `import/legal-source-import.service.ts`, `repository/legal-chunk-embedding.repository.ts`; `backend/src/migrations/1794871317453`, `1794873886182`, `1794875000000`, `1794878000000`, `1794879000000`; `ai-engine/app/legal_metadata/models.py`, `lifecycle.py`.
 
@@ -662,7 +676,8 @@ La réouverture de la phase est conditionnée par des décisions humaines explic
 | Version | Date | Nature | Effet sur les approbations |
 |---|---|---|---|
 | 1.0 | 30 novembre 2026 | Dossier initial, audité par 82 (`READY_WITH_RESERVATIONS`). | Aucun. |
-| 1.1 | 30 novembre 2026 | Révision documentaire (rapport 83) : faits de schéma vérifiés (3.2), vocabulaire états/événements aligné sur le contrat v1 (4.3), références exactes au code (5.2.1), statut proposé de la matrice de permissions (7.1), précisions de récupération (9.1), registre de preuves avec chemins exacts (14). | Aucun. Toute approbation doit citer la version 1.1 et ne s'applique pas automatiquement à une version ultérieure. |
+| 1.1 | 30 novembre 2026 | Révision documentaire (rapport 83). Ajouts attestés par 83 : faits de schéma vérifiés (sous-section de 3.2), vocabulaire états/événements aligné sur le contrat v1 (4.3), références exactes au code (5.2.1), statut proposé de la matrice de permissions (7.1), précisions de récupération (9.1), registre de preuves avec chemins exacts (14). **Base v1.0 non reconstructible :** l'audit 82 décrit une v1.0 dont la §3.2 listait `legal_source_version`, `legal_chunk` et `legal_embedding` comme entités et dont la §5.2 était une liste synthétique. Le texte trouvé au début de la révision 1.1 contenait déjà la table d'entités réécrite, la sous-section « Choix de version documentaire », la table des relations et la matrice §5.2 complète. Aucune copie de la v1.0 ni historique de versions n'existait alors. On ne peut donc pas établir si ces parties ont été modifiées entre l'audit 82 et la révision 1.1, ni par qui. Elles doivent être considérées comme **révisées depuis la v1.0 auditée par 82**, et elles ont été revérifiées par l'audit 84. | Aucun. |
+| 1.2 | 30 novembre 2026 | Corrections documentaires de l'audit indépendant 84, après revérification des numéros de ligne contre le code. F-01 : identifiant de proposition aligné (§3). F-02 : historique ci-dessus corrigé. F-03 : statuts du registre cités tels quels (§14). F-04 : plages de lignes corrigées (§3.2, §4.3, §5.2.1). F-05 : casse de la contrainte d'unicité. F-06 : énumérations d'extraction, OCR, segmentation et `extraction_method` ajoutées; lieu d'application de la règle `rag_eligible` ⇔ `eligible` précisé. F-07 : équivalence Python qualifiée. F-08 : écart `related_source_identifier` → version rattaché à D-01/D-02. F-09 : interaction importeur / FK RESTRICT documentée. F-10 : attribution du constat « aucune table métier » corrigée (§9.1). F-11 : objectif 6 reformulé (§1). Aucune modification du modèle proposé, des décisions D-01 à D-10 ni des fiches d'approbation. Depuis la v1.2, l'historique est aussi tracé par Git. | Aucun. Toute approbation doit citer la version 1.2, le commit Git et l'empreinte SHA-256 du fichier; elle ne s'applique pas automatiquement à une version ultérieure. |
 
 ---
 

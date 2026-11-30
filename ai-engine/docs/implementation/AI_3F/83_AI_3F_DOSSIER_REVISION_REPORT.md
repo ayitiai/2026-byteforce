@@ -122,6 +122,24 @@ It is **not** an approved schema and does not authorize implementation. None of 
 
 An independent re-audit of v1.1 (in the style of report 82) is recommended before signatures are collected. This report was written by the same agent that made the revision.
 
+## Erratum (added with dossier 81 v1.2, after independent audit 84)
+
+This erratum corrects statements in this report. It does not rewrite them.
+
+- **§1 and §4, P1 row ("Already handled in the v1.0 text in the repository"): withdrawn as unverifiable.**
+  - Audit 82 describes a v1.0 whose §3.2 listed `legal_source_version`, `legal_chunk` and `legal_embedding` as entities.
+  - The text found at the start of this revision already contained the rewritten §3.2 entity table, the "Choix de version documentaire" subsection, the relationship table and the full §5.2 matrix.
+  - No v1.0 copy or version history existed, so whether and when those parts changed after audit 82 cannot be established.
+  - They should be treated as revised since the v1.0 audited by 82. Dossier 81 §16 now records this.
+- **§3, row 14 ("the declared status of each document"): overclaim.** Several entries paraphrased the documents instead of quoting their status lines. Examples: report 35 says `BLOCKED`, report 36 says `DEPENDENCY_UNDERSTOOD`, and report 73 is a gate decision. Dossier 81 v1.2 §14 quotes them verbatim.
+- **§1 ("every … reference … was checked"): partially inaccurate.** The following were slightly wrong and are corrected in 81 v1.2:
+  - the importer range;
+  - the end line of `isRagEligibleMetadataV1`;
+  - the Python validator range;
+  - the enum line range;
+  - the case of `uq_legal_chunk_embeddings_config`.
+- **Audit 84's own line numbers:** some were also wrong. The migration FK and unique constraint are at l. 38–41, not l. 137–139, and the entity `@Unique` is at l. 16, not l. 213. The 81 v1.2 corrections use line numbers re-verified against the source files.
+
 ## 9. Exact next actions
 
 1. **Project owner:** designate the technical, legal, security/data and operations approvers named in 81 §10.
