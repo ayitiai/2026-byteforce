@@ -104,6 +104,17 @@ class DemoRetrievalRepository:
             row["final_rank"] = final_rank
         return ranked
 
+    async def chunk_articles(self, chunk_ids: list[str]) -> dict[str, str | None]:
+        """Article number of each chunk (used to score citations in evaluations)."""
+        if not chunk_ids:
+            return {}
+        pool = await self._get_pool()
+        async with pool.acquire() as conn:
+            rows = await conn.fetch(
+                "SELECT id::text AS chunk_id, article_number FROM demo.chunk WHERE id = ANY($1::uuid[])", chunk_ids
+            )
+        return {row["chunk_id"]: row["article_number"] for row in rows}
+
     async def corpus_status(self) -> list[dict]:
         pool = await self._get_pool()
         async with pool.acquire() as conn:

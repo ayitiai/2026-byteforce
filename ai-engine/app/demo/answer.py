@@ -152,6 +152,30 @@ class DemoAnswerService:
         self._passage_chars = passage_chars
         self._first_passage_chars = first_passage_chars
 
+    @property
+    def settings(self) -> dict:
+        return {
+            "top_k": self._top_k,
+            "passage_chars": self._passage_chars,
+            "first_passage_chars": self._first_passage_chars,
+        }
+
+    def configure(self, *, top_k: int | None = None, passage_chars: int | None = None,
+                  first_passage_chars: int | None = None) -> None:
+        """Runtime change from the admin API (validated by the caller)."""
+        if top_k is not None:
+            self._top_k = top_k
+        if passage_chars is not None:
+            self._passage_chars = passage_chars
+        if first_passage_chars is not None:
+            self._first_passage_chars = first_passage_chars
+
+    async def search(self, question: str, corpora: list[str], top_k: int | None = None) -> tuple[list[dict], bool]:
+        """Retrieval exactly as answers use it (routing, corpus balance), without generation."""
+        corpora, routed = route_corpora(question, [c for c in corpora if c != "GLOBAL_MULTI_CORPUS_RAG"])
+        vector = await self._embedding.embed_query(question)
+        return await self._search(question, vector, corpora, top_k), routed
+
     async def answer(self, request: AnswerRequest) -> dict:
         started = time.perf_counter()
         language = request.language
@@ -286,24 +310,25 @@ class DemoAnswerService:
                 "limitations": limitations, "warnings": warnings,
                 "corpora_used": sorted({labels[label]["corpus_id"] for label in used})}
 
-    async def _search(self, question: str, vector: list[float], corpora: list[str]) -> list[dict]:
+    async def _search(self, question: str, vector: list[float], corpora: list[str], top_k: int | None = None) -> list[dict]:
         """Hybrid search; a global search takes the best passages of each corpus.
 
         A single global ranking let long penal OCR pages crowd out constitutional
         articles (validation set, global mode: hit@4 0.7 → 1.0, MRR@4 0.55 → 0.68).
         """
+        limit = top_k or self._top_k
         if corpora:
             return await self._repository.hybrid_search(
-                question, vector, corpora, candidates=self._candidates, top_k=self._top_k
+                question, vector, corpora, candidates=self._candidates, top_k=limit
             )
-        per_corpus = max(1, -(-self._top_k // len(CORPORA)))
+        per_corpus = max(1, -(-limit // len(CORPORA)))
         merged: list[dict] = []
         for corpus in CORPORA:
             merged.extend(await self._repository.hybrid_search(
                 question, vector, [corpus], candidates=self._candidates, top_k=per_corpus
             ))
         merged.sort(key=lambda p: -p["rrf_score"])
-        return merged[: self._top_k]
+        return merged[:limit]
 
     async def _translate_to_creole(self, answer: str) -> str | None:
         """Second pass when the model answered in French to a Creole question.

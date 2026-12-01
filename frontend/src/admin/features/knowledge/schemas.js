@@ -25,7 +25,7 @@ export const ingestionSchema = z.object({
 
 export const retrievalSchema = z.object({
   query: z.string().trim().min(3, 'Saisissez une question.'),
-  language: z.string().min(1, 'Choisissez une langue.'),
+  corpus: z.enum(['GLOBAL_MULTI_CORPUS_RAG', 'CONSTITUTIONAL_RAG', 'PENAL_RAG'], { error: 'Choisissez un corpus.' }),
   topK: z.number({ error: 'Indiquez un nombre.' }).int('Nombre entier attendu.').min(1, 'Minimum 1.').max(20, 'Maximum 20.'),
 })
 

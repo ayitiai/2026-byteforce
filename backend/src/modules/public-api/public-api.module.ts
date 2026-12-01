@@ -38,6 +38,6 @@ import { createAIEngineClient } from './ai-engine/ai-engine-client.factory';
       },
     },
   ],
-  exports: [PublicApiService],
+  exports: [PublicApiService, AI_ENGINE_CLIENT],
 })
 export class PublicApiModule {}

@@ -21,7 +21,6 @@ export const deploymentSchema = z.object({
 })
 
 export const evaluationSchema = z.object({
-  name: z.string().trim().min(2, 'Indiquez un nom.'),
-  modelId: z.string().min(1, 'Choisissez un modèle.'),
-  datasetId: z.string().min(1, 'Choisissez un jeu d’évaluation.'),
+  name: z.string().trim().min(2, 'Indiquez un nom.').max(100, '100 caractères au maximum.'),
+  kind: z.enum(['retrieval', 'answers'], { error: 'Choisissez un type de benchmark.' }),
 })

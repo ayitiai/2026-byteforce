@@ -24,6 +24,31 @@ Validation errors return 400; throttling may return 429; unexpected errors use a
 
 `POST /api/v1/analyze`, `/api/v1/explain`, and `/api/v1/answers` require `Authorization: Bearer <Supabase access token>`. A missing/invalid token returns 401 before request processing. AI-backed requests return 503 for an authenticated caller while the AI Engine is unconfigured or unavailable. The optional private HTTP adapter requires both `AI_ENGINE_BASE_URL` and `AI_ENGINE_SERVICE_TOKEN`; it does not provide the AI model or retrieval system. Public search, article lookup and corpus discovery remain unauthenticated.
 
-Frontend Control Center `/api/v1/admin/*`, voice sessions and conversation persistence are not implemented.
+Voice sessions and conversation persistence are not implemented.
+
+## Admin (Control Center) routes
+
+All `/api/v1/admin/*` routes require a Supabase bearer token, a role in `app_metadata.role`, and the listed permission in `app_metadata.permissions` (explicit list; the role alone does not grant permissions). Every call is written to `admin_audit_log`.
+
+**Implemented:**
+- `users`, `users/{id}`, `audit-logs`: admin, AAL2.
+- `corpora`, `legal-sources`, `metrics/overview`, `metrics/analytics`, `activity`.
+
+**RAG and LLM administration.** These routes are delegated to the private AI Engine (`/internal/v1/admin/rag/*`, service token, fixed path allow-list). They exist in demo mode only. When the engine is unavailable they return 503, and no result is ever simulated.
+
+| Route | Roles | Permission | Notes |
+|---|---|---|---|
+| `GET models`, `GET models/{id}` | admin, ai_engineer, data_manager | `models:read` | LLMs installed in the local Ollama (active one marked), embedding and speech models |
+| `GET settings/ai` | admin, ai_engineer | `settings:read` | `llmModel`, `temperature`, `topK`, `firstPassageChars`, `passageChars`; `abstainWithoutSources` is always `true` |
+| `PATCH settings/ai` | admin, **AAL2** | `settings:write` | Validated (installed LLM only, bounded values, unknown fields rejected). Applied live; reset on engine restart. Audited with the changed field names. |
+| `POST retrieval/test` | admin, ai_engineer, data_manager | `rag:run` | `{query, corpus?, topK?}` → passages, as the answer engine would retrieve them (no generation). 30/min. |
+| `GET evaluations` | admin, ai_engineer, data_manager | `models:read` | Benchmark history (in memory, last 20) with progress and real metrics. Missing metrics are `null`. |
+| `POST evaluations` | admin, ai_engineer, **AAL2** | `evaluation:run` | `{name, kind: "retrieval" \| "answers"}` → 202 with the running job. 409 if a run is in progress; 5/min. |
+
+**Benchmarks** run on the team-labelled questions (`ai-engine/app/demo/evaluation.py`). They are indicators for comparing LLMs and settings, not a legal quality measure.
+- `retrieval` (no LLM, seconds): source recall and MRR.
+- `answers` (active LLM, about 1–2 min per question on CPU): expected article cited, citation precision, correct abstention, average latency.
+
+The remaining Control Center routes (training, deployments, datasets, documents, ingestion runs, reviews, sessions, other settings sections) are **not implemented**. The interface shows the server's 404 message for them.
 
 `/auth`, `/users` and `/legal-cases` are protected with Supabase Auth bearer tokens. `POST /legal-cases/{id}/analyses` checks dossier ownership and returns 503 without persistence until a real processor is configured. `GET /db-check` has been removed. `/` is a liveness response only; no public database diagnostic is exposed.

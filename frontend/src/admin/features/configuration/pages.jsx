@@ -1,16 +1,18 @@
 import { useT } from '../../../lib/i18n.js'
-import { useResourceItem } from '../../core/hooks.js'
+import { useResourceItem, useResourceList } from '../../core/hooks.js'
+import { modelsApi } from '../ai/api.js'
 import ListPage from '../../ui/ListPage.jsx'
 import { PageHeader, Panel, QueryBoundary, StatusBadge } from '../../ui/primitives.jsx'
 import SchemaForm from '../../ui/SchemaForm.jsx'
 import { integrationsApi, settingsApi } from './api.js'
 import { aiSchema, generalSchema, notificationsSchema, privacySchema, retentionSchema } from './schemas.js'
 
-function SettingsPage({ section, title, description, schema, fields }) {
+function SettingsPage({ section, title, description, schema, fields, notice }) {
   const query = useResourceItem(settingsApi, section)
   return (
     <div className="max-w-xl">
       <PageHeader title={title} description={description} />
+      {notice}
       <QueryBoundary query={query}>
         {(values) => (
           <Panel>
@@ -44,20 +46,33 @@ export const GeneralSettings = () => (
   />
 )
 
-export const AiConfiguration = () => (
-  <SettingsPage
-    section="ai"
-    title="Configuration IA"
-    description="Paramètres appliqués par le service de réponses."
-    schema={aiSchema}
-    fields={[
-      { name: 'defaultLanguage', label: 'Langue par défaut', type: 'select', options: [['fr', 'Français'], ['ht', 'Kreyòl ayisyen']] },
-      { name: 'temperature', label: 'Température', type: 'number', step: '0.1' },
-      { name: 'topK', label: 'Passages retrouvés', type: 'number' },
-      { name: 'abstainWithoutSources', label: 'Refuser de répondre sans source', type: 'switch' },
-    ]}
-  />
-)
+// Live settings of the answer engine (kept in memory by the AI Engine: they
+// return to the server defaults when it restarts). Only installed LLMs can be chosen.
+export function AiConfiguration() {
+  const t = useT()
+  const models = useResourceList(modelsApi, { pageSize: 50 })
+  const llms = (models.data?.items ?? []).filter((model) => model.task === 'rag').map((model) => [model.name, model.name])
+  return (
+    <SettingsPage
+      section="ai"
+      title="Configuration IA"
+      description="Réglages appliqués immédiatement par le moteur de réponses. Mesurez l’effet d’un changement avec un benchmark (Évaluation IA)."
+      notice={
+        <p className="mb-4 rounded-xl bg-surface-2 p-3 text-sm text-fg-muted">
+          {t('L’abstention sans source est toujours active et ne peut pas être désactivée. Ces réglages reviennent aux valeurs du serveur à son redémarrage.')}
+        </p>
+      }
+      schema={aiSchema}
+      fields={[
+        { name: 'llmModel', label: 'Modèle de langage (LLM)', type: 'select', options: llms },
+        { name: 'temperature', label: 'Température', type: 'number', step: '0.1' },
+        { name: 'topK', label: 'Passages fournis au modèle', type: 'number' },
+        { name: 'firstPassageChars', label: 'Longueur max. du meilleur passage (caractères)', type: 'number' },
+        { name: 'passageChars', label: 'Longueur max. des autres passages (caractères)', type: 'number' },
+      ]}
+    />
+  )
+}
 
 export const Notifications = () => (
   <SettingsPage

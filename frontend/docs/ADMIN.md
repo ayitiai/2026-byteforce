@@ -89,7 +89,20 @@ La matrice de référence est dans [src/admin/core/permissions.js](../src/admin/
 
 ## 5. Contrat d'API attendu
 
-Toutes les routes sont sous `/api/v1/admin`. Ce contrat est **proposé** à partir des besoins de l'interface : aucune de ces routes n'existe encore, et il doit être validé avec l'équipe backend.
+Toutes les routes sont sous `/api/v1/admin`. Ce contrat a été **proposé** à partir des besoins de l'interface, et il doit être validé avec l'équipe backend.
+
+**Routes implémentées par le backend** (détail et permissions : `backend/docs/API_REFERENCE.md`) :
+- `users` (lecture) ;
+- `corpora`, `legal-sources`, `metrics/*`, `activity`, `audit-logs` ;
+- **pilotage du RAG et des LLM** :
+  - `models` (lecture) ;
+  - `settings/ai` (lecture, `PATCH` admin avec double authentification) ;
+  - `retrieval/test` ;
+  - `evaluations` (liste et `POST` de benchmarks réels).
+
+Les autres routes du tableau ci-dessous n'existent pas encore : l'interface affiche alors le message 404 du serveur.
+
+**Permissions explicites.** L'API exige la permission dans `app_metadata.permissions` (liste explicite) en plus du rôle dans `app_metadata.role`. Un compte qui n'a que le rôle voit le menu, mais reçoit 403 de l'API.
 
 ### Conventions
 

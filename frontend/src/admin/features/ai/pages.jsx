@@ -1,4 +1,4 @@
-import { ArrowLeft, FlaskConical, Play, Plus, Rocket, RotateCcw, Square } from 'lucide-react'
+import { ArrowLeft, FlaskConical, Play, Rocket, RotateCcw, Square } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useT } from '../../../lib/i18n.js'
@@ -13,7 +13,7 @@ import { statusOptions } from '../../ui/status.js'
 import { useDatasetOptions } from '../knowledge/hooks.js'
 import { deploymentsApi, evaluationsApi, experimentsApi, modelsApi, modelVersionsApi, trainingJobsApi } from './api.js'
 import { useModelOptions } from './hooks.js'
-import { deploymentSchema, evaluationSchema, registerModelSchema, trainingJobSchema } from './schemas.js'
+import { deploymentSchema, evaluationSchema, trainingJobSchema } from './schemas.js'
 
 const VERSION_COLUMNS = [
   { key: 'version', label: 'Version' },
@@ -22,34 +22,23 @@ const VERSION_COLUMNS = [
   { key: 'createdAt', label: 'Créée le', render: (row) => formatDate(row.createdAt) },
 ]
 
+const MODEL_TASKS = { rag: 'Génération avec recherche', embeddings: 'Embeddings', transcription: 'Transcription vocale' }
+
+// Models installed on the AI Engine (LLMs pulled in the local Ollama, embedding and
+// speech models). New LLMs are installed on the server, not from this page; the
+// active LLM is chosen in Configuration IA.
 export function Models() {
+  const t = useT()
   return (
     <ListPage
       title="Modèles IA"
-      description="Registre des modèles et de leur version active."
+      description="Modèles installés sur le moteur IA. Le LLM actif se choisit dans Configuration IA."
       resource={modelsApi}
-      rowTo={(row) => `/admin/ai/models/${row.id}`}
-      actions={
-        <FormDialogButton
-          label="Enregistrer un modèle"
-          icon={Plus}
-          permission="models:write"
-          schema={registerModelSchema}
-          defaultValues={{ name: '', task: '', baseModel: '' }}
-          fields={[
-            { name: 'name', label: 'Nom' },
-            { name: 'task', label: 'Tâche', type: 'select', options: [['generation', 'Génération'], ['rag', 'Génération avec recherche'], ['embeddings', 'Embeddings']] },
-            { name: 'baseModel', label: 'Modèle de base', hint: 'Identifiant Hugging Face ou MLflow.' },
-          ]}
-          run={(values) => modelsApi.create(values)}
-          invalidate={modelsApi}
-          success="Modèle enregistré."
-        />
-      }
       columns={[
         { key: 'name', label: 'Nom' },
-        { key: 'task', label: 'Tâche' },
-        { key: 'activeVersion', label: 'Version active' },
+        { key: 'task', label: 'Tâche', render: (row) => t(MODEL_TASKS[row.task] ?? row.task) },
+        { key: 'activeVersion', label: 'Version' },
+        { key: 'loaded', label: 'En mémoire', render: (row) => (row.loaded === undefined ? '—' : t(row.loaded ? 'Oui' : 'Non')) },
         { key: 'status', label: 'Statut', render: (row) => <StatusBadge status={row.status} /> },
       ]}
     />
@@ -284,37 +273,48 @@ export function Deployment() {
   )
 }
 
+const EVALUATION_KINDS = [
+  ['retrieval', 'Recherche seule (rapide, sans LLM)'],
+  ['answers', 'Réponses complètes du LLM actif (lent : 1 à 2 min par question)'],
+]
+const percent = (value) => (value === null || value === undefined ? '—' : `${Math.round(value * 100)} %`)
+
+// Real benchmarks run by the AI Engine on the team-labelled questions; the list
+// refreshes while a run is in progress. Compare LLMs and settings by changing
+// them in Configuration IA, then launching a new benchmark.
 export function Evaluation() {
-  const models = useModelOptions()
-  const datasets = useDatasetOptions()
+  const t = useT()
   return (
     <ListPage
       title="Évaluation IA"
-      description="Benchmarks : rappel des sources, précision des citations et abstention."
+      description="Benchmarks réels du pipeline RAG sur les questions annotées par l’équipe : indicateurs pour comparer modèles et réglages, pas une validation juridique."
       resource={evaluationsApi}
+      refreshMs={5000}
       actions={
         <FormDialogButton
           label="Lancer un benchmark"
           icon={FlaskConical}
           permission="evaluation:run"
           schema={evaluationSchema}
-          defaultValues={{ name: '', modelId: '', datasetId: '' }}
+          defaultValues={{ name: '', kind: 'retrieval' }}
           fields={[
             { name: 'name', label: 'Nom' },
-            { name: 'modelId', label: 'Modèle', type: 'select', options: models },
-            { name: 'datasetId', label: 'Jeu d’évaluation', type: 'select', options: datasets },
+            { name: 'kind', label: 'Type', type: 'select', options: EVALUATION_KINDS },
           ]}
           run={(values) => evaluationsApi.create(values)}
           invalidate={evaluationsApi}
-          success="Benchmark envoyé au serveur."
+          success="Benchmark lancé sur le serveur."
         />
       }
       columns={[
         { key: 'name', label: 'Benchmark' },
+        { key: 'kind', label: 'Type', render: (row) => t(row.kind === 'answers' ? 'Réponses LLM' : 'Recherche') },
         { key: 'model', label: 'Modèle' },
-        { key: 'sourceRecall', label: 'Rappel des sources' },
-        { key: 'citationPrecision', label: 'Précision des citations' },
-        { key: 'abstention', label: 'Abstention correcte' },
+        { key: 'progress', label: 'Progression', render: (row) => (row.progress ? `${row.progress.done} / ${row.progress.total}` : '—') },
+        { key: 'sourceRecall', label: 'Rappel des sources', render: (row) => percent(row.sourceRecall) },
+        { key: 'citationPrecision', label: 'Précision des citations', render: (row) => percent(row.citationPrecision) },
+        { key: 'abstention', label: 'Abstention correcte', render: (row) => percent(row.abstention) },
+        { key: 'avgLatencySeconds', label: 'Temps moyen', render: (row) => (row.avgLatencySeconds == null ? '—' : `${row.avgLatencySeconds} s`) },
         { key: 'status', label: 'Statut', render: (row) => <StatusBadge status={row.status} /> },
       ]}
     />
