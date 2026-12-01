@@ -140,3 +140,30 @@ This is cleaner for credential scope, but it moves the retrieval logic (RRF, exp
 5. **Service-role key:** none is needed today. If role administration is automated, confine it to NestJS behind admin RBAC and AAL2.
 
 To refresh the hosted database facts without writing: `backend/scripts/verify-postgres-readonly.mjs` (read-only transaction), with `NODE_TLS_REJECT_UNAUTHORIZED` unset.
+
+## 9. Addendum — remote migrations applied (2026-12-01)
+
+**Authorization.** The project owner explicitly authorized applying the migrations. The database password had been rotated beforehand (B-7 closed).
+
+**Pre-checks (read-only).** These facts differed from the 2026-11-29 report:
+- `vector` 0.8.2 was already installed, but in schema **`public`**. Migration `1794879000000` refuses that location.
+- `public.migrations` existed and was empty. RLS was off, and `anon`/`authenticated` had full grants on it (Supabase default privileges).
+- No column or object depended on `vector`, and the extension is relocatable.
+
+**Actions** (strict TLS, `NODE_TLS_REJECT_UNAUTHORIZED` unset):
+1. `ALTER EXTENSION vector SET SCHEMA extensions`, in its own transaction, after an owner decision.
+2. `typeorm migration:run -t all -d dist/database/data-source.js`: the 10 migrations ran in one transaction.
+
+**Verified afterwards (read-only):**
+- All 10 migrations are recorded.
+- `vector` 0.8.2 is in `extensions`.
+- The 12 `public` tables have RLS enabled and no policies.
+- **No** table grants remain for `anon`, `authenticated` or `PUBLIC`.
+- All tables are empty: no corpus loaded, no roles seeded.
+
+**Blockers:** B-1 and B-2 are **closed**. B-3 to B-6 remain open.
+
+**Residual findings (not changed; follow-up migration recommended):**
+- `anon`/`authenticated` keep `USAGE` on sequence `public.migrations_id_seq`, created before the revocations. Low risk (no Data API path to it), but it should be revoked.
+- **Supabase default privileges grant `anon`/`authenticated` full rights on every *new* table, sequence and function in `public`.** Every future migration must therefore revoke explicitly, as the current ones do for tables. Alternatively, a reviewed migration can `ALTER DEFAULT PRIVILEGES … REVOKE` for the `postgres` role in `public`.
+- The migrations' `down()` methods re-grant API roles and must not be run.
