@@ -1,0 +1,33 @@
+unrouted fr-const-president [] [None, '134', '1004', '146'] None
+routed fr-const-president [] [None, '134', '1004', '146'] None
+balanced fr-const-president [] ['147', '135', '509', None] 2
+unrouted fr-const-capital [] ['1056', '1056', '25', '904'] None
+routed fr-const-capital [] ['1056', '1056', '25', '904'] None
+balanced fr-const-capital [] ['1056', '8', '1-1', '1056'] 3
+unrouted fr-const-explicit [] ['135', '135', '941', '130-3'] 1
+routed fr-const-explicit ['CONSTITUTIONAL_RAG'] ['135', '285-1', '108', '98-3'] 1
+balanced fr-const-explicit ['CONSTITUTIONAL_RAG'] ['135', '285-1', '108', '98-3'] 1
+unrouted fr-penal-legality [] ['3', '1056', '173-2', None] 1
+routed fr-penal-legality ['PENAL_RAG'] ['3', '160', '1056', '51'] 1
+balanced fr-penal-legality ['PENAL_RAG'] ['3', '160', '1056', '51'] 1
+unrouted fr-penal-strict [] ['7', '1056', '17', '4'] 4
+routed fr-penal-strict ['PENAL_RAG'] ['7', '1056', '17', '4'] 4
+balanced fr-penal-strict ['PENAL_RAG'] ['7', '1056', '17', '4'] 4
+unrouted fr-penal-computer [] [None, None, '391', '588'] 4
+routed fr-penal-computer ['PENAL_RAG'] [None, None, '391', '588'] 4
+balanced fr-penal-computer ['PENAL_RAG'] [None, None, '391', '588'] 4
+unrouted fr-penal-explicit [] ['588', '563', None, '941'] 1
+routed fr-penal-explicit ['PENAL_RAG'] ['588', '563', None, '941'] 1
+balanced fr-penal-explicit ['PENAL_RAG'] ['588', '563', None, '941'] 1
+unrouted fr-global-president [] ['135', '147', '91', '70'] 1
+routed fr-global-president [] ['135', '147', '91', '70'] 1
+balanced fr-global-president [] ['135', '147', '409', '7'] 1
+unrouted ht-const-president [] [None, '134', '1004', '146'] None
+routed ht-const-president [] [None, '134', '1004', '146'] None
+balanced ht-const-president [] ['147', '135', '509', None] 2
+unrouted ht-penal-legality [] ['3', '1056', '209', None] 1
+routed ht-penal-legality ['PENAL_RAG'] ['3', '1056', '209', None] 1
+balanced ht-penal-legality ['PENAL_RAG'] ['3', '1056', '209', None] 1
+{"mode": "unrouted", "n": 10, "hit_at_4": 0.7, "hit_at_1": 0.5, "mrr_at_4": 0.55}
+{"mode": "routed", "n": 10, "hit_at_4": 0.7, "hit_at_1": 0.5, "mrr_at_4": 0.55}
+{"mode": "balanced", "n": 10, "hit_at_4": 1.0, "hit_at_1": 0.5, "mrr_at_4": 0.683}

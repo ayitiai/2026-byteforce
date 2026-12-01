@@ -1,0 +1,28 @@
+{
+ "status": "partial",
+ "answer": "Les sources disponibles ne permettent pas de répondre de manière fiable à cette question. Aucune réponse n'a été inventée. Reformulez la question ou consultez un professionnel du droit.",
+ "jurisdictions": [
+  "HT"
+ ],
+ "citations": [],
+ "limitations": [
+  "La question vise le droit d'un autre pays ; le corpus de démonstration ne couvre que le droit haïtien."
+ ],
+ "warnings": [
+  {
+   "type": "demo_unverified",
+   "message": "Mode démonstration : corpus non vérifié juridiquement (texte extrait automatiquement, parfois par OCR non relu). Réponse générée par un modèle local ; ce n'est pas un avis juridique."
+  }
+ ],
+ "engine": "rag",
+ "language": "fr",
+ "code": "insufficient_evidence",
+ "corpora_used": [],
+ "search_mode": "global",
+ "processing": {
+  "retrieval_mode": "hybrid_e5_fts_rrf_demo",
+  "retrieved_documents": 0
+ },
+ "_seconds": 0.0,
+ "_label": "final_france"
+}

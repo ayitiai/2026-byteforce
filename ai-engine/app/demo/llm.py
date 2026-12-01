@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import json
+import logging
 
 import httpx
+
+logger = logging.getLogger(__name__)
 
 
 class LLMUnavailable(RuntimeError):
@@ -12,10 +15,12 @@ class LLMUnavailable(RuntimeError):
 
 
 class OllamaClient:
-    def __init__(self, base_url: str, model: str, timeout_seconds: int) -> None:
+    def __init__(self, base_url: str, model: str, timeout_seconds: int, keep_alive: str = "30m") -> None:
         self._base_url = base_url
         self._model = model
         self._timeout = timeout_seconds
+        # Keeps the model resident between questions (Ollama unloads it after 5 min by default).
+        self._keep_alive = keep_alive
 
     @property
     def model(self) -> str:
@@ -27,6 +32,7 @@ class OllamaClient:
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
             "format": schema,
             "stream": False,
+            "keep_alive": self._keep_alive,
             "options": {"temperature": 0.1, "num_ctx": 4096, "num_predict": max_tokens},
         }
         try:
@@ -41,9 +47,26 @@ class OllamaClient:
             content = body["message"]["content"]
         except (KeyError, ValueError, TypeError) as exc:
             raise LLMUnavailable("Local LLM returned an unexpected payload") from exc
+        logger.info(
+            "ollama_call load_ms=%.0f prompt_tokens=%s prompt_ms=%.0f output_tokens=%s output_ms=%.0f",
+            body.get("load_duration", 0) / 1e6, body.get("prompt_eval_count"), body.get("prompt_eval_duration", 0) / 1e6,
+            body.get("eval_count"), body.get("eval_duration", 0) / 1e6,
+        )
         if body.get("done_reason") == "length":
             raise LLMUnavailable("Local LLM output was truncated (max tokens reached)")
         try:
             return json.loads(content)
         except ValueError as exc:
             raise LLMUnavailable("Local LLM returned malformed JSON") from exc
+
+    async def warm_up(self) -> bool:
+        """Loads the model into memory so the first jury question does not pay the load time."""
+        try:
+            async with httpx.AsyncClient(timeout=self._timeout) as client:
+                response = await client.post(
+                    f"{self._base_url}/api/generate",
+                    json={"model": self._model, "prompt": "", "keep_alive": self._keep_alive},
+                )
+        except httpx.HTTPError:
+            return False
+        return response.status_code == 200

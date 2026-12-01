@@ -1,72 +1,122 @@
 # JuriPredict — démonstration locale (hackathon)
 
-Cette démonstration fait tourner tout le système **sur un seul poste**. Le corpus n'est **pas vérifié juridiquement** et chaque réponse le signale. Rien n'est déployé en production.
+Cette démonstration fait tourner tout le système **sur un seul poste**. Le corpus n'est **pas vérifié juridiquement**, et chaque réponse le signale. Rien n'est déployé en production.
 
 | Composant | Rôle | Adresse |
 |---|---|---|
-| PostgreSQL 17 + pgvector (Docker, conteneur `juripredict-demo-pg`) | Index de démo, schéma `demo` séparé | `127.0.0.1:55433` |
-| Ollama + `qwen2.5:3b` | Génération des réponses, en local | `127.0.0.1:11434` |
+| PostgreSQL 17 + pgvector (Docker, conteneur `juripredict-demo-pg`) | Index de démo, dans un schéma `demo` séparé | `127.0.0.1:55433` |
+| Ollama + `qwen2.5:3b` | Génération des réponses, en local, sur CPU | `127.0.0.1:11434` |
 | Moteur IA FastAPI (privé) | Recherche hybride, génération, transcription Whisper | `127.0.0.1:8000` |
-| API NestJS (publique) | Authentification Supabase, vérification des citations | `localhost:3000` |
+| API NestJS (publique) | Authentification Supabase, vérification des citations | `127.0.0.1:3000` |
 | Frontend React | Interface de démonstration | `http://localhost:5174` |
 
-Le statut de gouvernance AI.3F reste `AI_3F_BLOCKED_APPROVAL`. Le schéma `demo` interdit, par contraintes `CHECK`, tout statut « revu » ou « vérifié ».
+Le statut de gouvernance AI.3F reste `AI_3F_BLOCKED_APPROVAL`. Le schéma `demo` interdit, par des contraintes `CHECK`, tout statut « revu » ou « vérifié ».
+
+**Documents liés :**
+- `JURY_DEMONSTRATION_SCRIPT.md` : déroulé minuté ;
+- `JURY_QA.md` : questions probables du jury ;
+- `TECHNICAL_ARCHITECTURE.md` : schémas ;
+- `../docs/hackathon/02_STABILIZATION_REPORT.md` : mesures et état de préparation.
 
 ## 1. Prérequis (déjà installés sur le poste de démo)
 
-- Docker Desktop, Ollama avec le modèle `qwen2.5:3b`, Tesseract (installé pour l'OCR, inutile pendant la démo).
-- Environnement Python du moteur IA (`ai-engine/.venv`, versions dans `ai-engine/requirements-demo.txt`) ; modèle E5-small en cache local et Whisper « small » dans le dossier indiqué par `AI_ENGINE_WHISPER_MODEL` (téléchargement : `bash demo/download-whisper.sh`).
-- Fichier `.env.demo` à la racine du dépôt (non versionné : mot de passe de la base locale, jeton de service du moteur IA).
-- Un compte Supabase existant pour se connecter dans l'interface (`/api/v1/answers` exige l'authentification).
+- **Outils :** Docker Desktop, Ollama avec le modèle `qwen2.5:3b`, Tesseract (utilisé pour l'OCR, inutile pendant la démo).
+- **Moteur IA :** environnement Python `ai-engine/.venv` (versions dans `ai-engine/requirements-demo.txt`).
+  - Modèle E5-small en cache local.
+  - Whisper « small » dans le dossier indiqué par `AI_ENGINE_WHISPER_MODEL` (téléchargement : `bash demo/download-whisper.sh`).
+- **Fichier `.env.demo`** à la racine du dépôt. Il n'est pas versionné : il contient le mot de passe de la base locale et le jeton de service du moteur IA.
+- **Un compte Supabase existant**, pour se connecter dans l'interface : `/api/v1/answers` exige l'authentification. Un visiteur non connecté reçoit un message 401 explicite.
 
 ## 2. Démarrage (Git Bash, un terminal par commande)
 
 ```bash
-bash demo/start-infra.sh       # démarre la base de démo et vérifie Ollama + le modèle
-bash demo/start-ai-engine.sh   # moteur IA privé (attendre « Application startup complete »)
-bash demo/start-backend.sh     # API NestJS (attendre « Nest application successfully started »)
+bash demo/start-infra.sh       # base de démo, puis vérification d'Ollama et du modèle
+bash demo/start-ai-engine.sh   # moteur IA privé ; attendre « demo_warm_up done » (~25 s)
+bash demo/start-backend.sh     # API NestJS ; attendre « Nest application successfully started »
 bash demo/start-frontend.sh    # interface sur http://localhost:5174
+bash demo/check-demo.sh        # contrôle final, sans rien modifier : tout doit être [OK]
 ```
 
-Ouvrir `http://localhost:5174/assistant`, se connecter, choisir le mode **Pro**.
+Au démarrage, le moteur IA charge E5 et Qwen en arrière-plan. La première question ne paie donc pas ce temps : 34 s d'embedding évités. Qwen reste en mémoire 30 minutes après chaque question (`AI_ENGINE_OLLAMA_KEEP_ALIVE`).
+
+Ensuite :
+1. ouvrir `http://localhost:5174/assistant` ;
+2. se connecter ;
+3. choisir le mode **Pro**.
+
+**Répétition :** poser une fois chaque question du scénario 15 minutes avant de passer. Ollama garde en cache le prompt de la dernière question : une question identique, reposée juste après, répond en **environ 30 s au lieu de 85–90 s**.
 
 ## 3. Scénario de démonstration
 
-1. **Question juridique (français).** « Quelles sont les conditions pour être élu Président de la République ? » avec le corpus Constitution.
-   - Attendu : réponse fondée sur l'article 135, avec citations numérotées.
-   - Bandeau « Mode démonstration : corpus non vérifié juridiquement ».
-   - Durée : **environ 1 à 2,5 minutes** (modèle sur CPU).
-2. **Citations traçables.** Ouvrir une source : document, article, page PDF, extrait, statut « à vérifier », lien vers le PDF officiel de la DGB pour la Constitution.
-3. **Code pénal.** « Comment la loi pénale doit-elle être interprétée ? » (article 4).
-4. **Abstention.** « Quelle est la procédure de divorce par consentement mutuel en France ? » : le système doit dire qu'il ne peut pas répondre de façon fiable, sans inventer.
-5. **Question vocale.** Cliquer sur le micro, poser la question à voix haute, arrêter. Le texte transcrit localement par Whisper apparaît dans le champ ; l'envoyer.
+Le déroulé minuté est dans `JURY_DEMONSTRATION_SCRIPT.md`.
+
+1. **Question constitutionnelle.** « Quelles sont les conditions constitutionnelles pour être élu Président de la République d'Haïti ? »
+   - Attendu : réponse fondée sur l'article 135, avec citation numérotée.
+   - Avertissements attendus :
+     - bandeau « Mode démonstration » ;
+     - « article 135 dans sa version de 1987, modifié par la loi constitutionnelle de 2011 ».
+   - Durée mesurée : **85–90 s** pour une première fois, **31 s** pour une question répétée.
+2. **Citations traçables.** Ouvrir la source : document, article, page PDF, extrait, statut « à vérifier », lien vers le PDF de la DGB.
+3. **Code pénal.** « Quelle est la peine prévue pour le vol ? »
+   - La réponse commence par « Selon le Code pénal de 2020 (décret publié mais non en vigueur…) ».
+   - Elle porte l'avertissement `not_in_force`.
+   - Durée mesurée : 72 s.
+4. **Hors corpus.** « Quelles sont les conditions légales du divorce en France ? » : abstention **immédiate**, sans contenu inventé.
+5. **Question vocale.** Cliquer sur le micro, poser la question, arrêter. Le texte transcrit localement par Whisper apparaît dans le champ, en environ 5 s pour 4 s d'audio. Il faut ensuite l'envoyer.
 6. **Lecture audio.** Sur la réponse, bouton « Lire à voix haute » (synthèse vocale du navigateur).
 
-## 4. Limites à annoncer honnêtement
+**À éviter devant le jury :**
+- les suggestions d'accueil « contrat selon le droit civil » et « procédure judiciaire », hors corpus ;
+- le créole en ouverture : à présenter seulement comme fonctionnalité expérimentale (environ 135 s).
+
+## 4. Comportements de fiabilité (déterministes, hors du modèle)
+
+| Situation | Comportement |
+|---|---|
+| Question visant un autre pays (France, Canada, États-Unis…) | Abstention sans appel au modèle |
+| Question qui nomme un seul corpus (« constitution… », « pénal, peine, vol, crime… ») | Recherche limitée à ce corpus |
+| Recherche globale | Meilleurs passages **de chaque** corpus, pour éviter que les longues pages OCR du Code pénal masquent la Constitution |
+| Source du Code pénal citée | Phrase d'introduction « décret publié mais non en vigueur », plus l'avertissement `not_in_force` |
+| Article constitutionnel cité parmi ceux modifiés en 2011/2012 | Avertissement `amended_article`. La liste vient de l'OCR du *Moniteur* n° 96, non relue par un juriste. |
+| Article mentionné mais absent des passages cités | Avertissement `unsupported_reference`, statut « partiel » |
+| Modèle sans source exploitable | Abstention (`insufficient_evidence`) |
+
+## 5. Limites à annoncer honnêtement
 
 - **Corpus non vérifié :**
-  - la Constitution de 1987 vient d'une couche texte OCR dégradée ; l'amendement de 2011 n'est pas indexé ;
-  - le Code pénal de 2020 vient d'un OCR automatique non relu, et son applicabilité n'est pas vérifiée : le registre du corpus mentionne une révision de 2025 et un report d'entrée en vigueur.
-- **Attribution des articles du Code pénal :** elle est déduite de la mise en page (colonnes). 142 passages restent « article non identifié ».
+  - **Constitution :** texte original de 1987, issu d'une couche texte OCR dégradée. L'amendement de 2011 (publié en 2012) n'est pas indexé.
+  - **Code pénal :** décret de 2020 **publié mais non en vigueur** au 1er décembre 2026, selon les sources consultées. Il a été révisé par un décret adopté le 24 juin 2025, absent du corpus. L'entrée en vigueur des codes révisés est annoncée pour le 1er janvier 2027. Le texte vient d'un OCR automatique non relu.
+- **Attribution des articles du Code pénal :** elle est déduite de la mise en page (colonnes). 150 passages restent « article non identifié ».
 - **Petit modèle local (3 milliards de paramètres) :**
-  - il peut paraphraser imparfaitement ou ajouter des éléments issus d'autres passages cités ;
-  - un article mentionné sans être cité est signalé par un avertissement.
+  - il peut paraphraser imparfaitement ;
+  - il recopie les erreurs OCR du texte, par exemple « fiaitien » pour « haïtien ».
 - **Créole haïtien :**
-  - la question est traduite en français par le modèle pour la recherche ;
-  - la qualité des réponses en créole et de la transcription vocale en créole **n'a pas été validée** par un locuteur natif.
-- **Lecture audio :** elle utilise la voix du navigateur, sans voix créole dédiée.
-- **Pas de streaming :** la réponse s'affiche quand elle est complète.
+  - la question est traduite en français pour la recherche ;
+  - la réponse mélange souvent créole et texte d'article en français : l'avertissement « réponse présentée en français » s'affiche alors ;
+  - qualité non validée par un locuteur natif.
+- **Pas de streaming :** la réponse s'affiche une fois complète. Pendant l'attente, l'interface montre la phase en cours et le temps écoulé.
 - **Reranker bge désactivé :** il prend environ 60 s par question sur ce CPU.
 
-## 5. Arrêt
+## 6. Réglages (variables de `.env.demo`, toutes facultatives)
 
-Fermer les quatre terminaux (Ctrl+C), puis `docker stop juripredict-demo-pg`. L'index est conservé dans le volume Docker `juripredict-demo-pgdata`.
+| Variable | Défaut | Effet |
+|---|---|---|
+| `AI_ENGINE_OLLAMA_KEEP_ALIVE` | `30m` | Durée de maintien de Qwen en mémoire |
+| `AI_ENGINE_DEMO_TOP_K` | `4` | Passages fournis au modèle |
+| `AI_ENGINE_DEMO_FIRST_PASSAGE_CHARS` | `1200` | Longueur maximale du meilleur passage (l'article 135 fait 1 174 caractères) |
+| `AI_ENGINE_DEMO_PASSAGE_CHARS` | `600` | Longueur maximale des autres passages |
 
-## 6. Reconstruire l'index
+## 7. Arrêt
+
+Fermer les quatre terminaux (Ctrl+C), puis lancer `docker stop juripredict-demo-pg`. L'index est conservé dans le volume Docker `juripredict-demo-pgdata`.
+
+## 8. Reconstruire l'index
 
 ```bash
 set -a; . ./.env.demo; set +a; cd ai-engine
 .venv/Scripts/python.exe scripts/build_demo_index.py constitution-haiti-1987 penal-code-2020:layout
 ```
 
-Les artefacts OCR utilisés sont dans `ai-engine/data/document-artifacts/penal-code-2020/run-20261130-ocr*/` ; les PDF sources sont vérifiés par SHA-256 avant toute indexation.
+Les PDF sources sont vérifiés par SHA-256 avant toute indexation. Les artefacts OCR utilisés sont dans `ai-engine/data/document-artifacts/penal-code-2020/run-20261130-ocr*/`.
+
+**Évaluation de la recherche** (sans le modèle) : `scripts/validate_demo_rag.py` et `scripts/eval_global_retrieval.py`.

@@ -1066,4 +1066,7 @@ export const HT = {
   'Formule': 'Plan',
   'Compte': 'Kont',
   'Référentiel statique du frontend; aucune API de gestion des rôles n’est exposée.': 'Lis wòl sa a fiks nan frontend lan; pa gen API pou jere wòl yo.',
+  'Rédaction de la réponse à partir des articles retrouvés…': 'N ap ekri repons lan apati atik nou jwenn yo…',
+  'Le modèle local rédige toujours la réponse ; cela peut prendre une à deux minutes.': 'Modèl lokal la toujou ap ekri repons lan ; sa ka pran youn a de minit.',
+  '{seconds} s': '{seconds} segonn',
 }

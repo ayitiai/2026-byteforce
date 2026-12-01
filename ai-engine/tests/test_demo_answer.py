@@ -2,7 +2,7 @@ import asyncio
 import unittest
 
 from app.contracts.internal import AnswerRequest
-from app.demo.answer import DEMO_WARNING, DemoAnswerService
+from app.demo.answer import DEMO_WARNING, NOT_IN_FORCE_WARNING, DemoAnswerService
 from app.demo.llm import LLMUnavailable
 
 
@@ -27,7 +27,9 @@ class FakeRepository:
 
     async def hybrid_search(self, question, vector, corpora, *, candidates, top_k):
         self.question = question
-        return self.rows[:top_k]
+        self.searched = [*getattr(self, "searched", []), list(corpora)]
+        rows = [r for r in self.rows if not corpora or r["corpus_id"] in corpora]
+        return rows[:top_k]
 
 
 class FakeLLM:
@@ -138,6 +140,62 @@ class DemoAnswerTests(unittest.TestCase):
         self.assertEqual(embedding.text, "Quel âge faut-il pour voter ?")
         self.assertEqual(result["language"], "ht")
         self.assertIn("créole haïtien", svc._llm.calls[1])
+
+
+class LegalStatusWarningTests(unittest.TestCase):
+    def test_penal_code_answers_carry_the_not_in_force_warning(self):
+        rows = [passage("p", "12", corpus="PENAL_RAG")]
+        result = run(service(rows, {"answer": "Le décret de 2020 prévoyait une peine [S1].", "used_sources": ["S1"], "insufficient_evidence": False}))
+        self.assertIn(NOT_IN_FORCE_WARNING, result["warnings"])
+        self.assertTrue(result["answer"].startswith("Selon le Code pénal de 2020 (décret publié mais non en vigueur"))
+        self.assertTrue(result["answer"].endswith("prévoyait une peine [1]."))
+
+    def test_amended_constitution_articles_are_flagged(self):
+        rows = [passage("a", "135"), passage("b", "32-1")]
+        result = run(service(rows, {"answer": "Conditions [S1, S2].", "used_sources": ["S1", "S2"], "insufficient_evidence": False}))
+        amended = [w for w in result["warnings"] if w["type"] == "amended_article"]
+        self.assertEqual(len(amended), 1)
+        self.assertIn("32-1, 135", amended[0]["message"])
+
+    def test_unamended_articles_get_no_status_warning(self):
+        result = run(service([passage("a", "1")], {"answer": "Haïti est une république [S1].", "used_sources": ["S1"], "insufficient_evidence": False}))
+        types = {w["type"] for w in result["warnings"]}
+        self.assertNotIn("amended_article", types)
+        self.assertNotIn("not_in_force", types)
+
+
+
+class GlobalSearchBalanceTests(unittest.TestCase):
+    def test_global_search_keeps_the_best_passages_of_each_corpus(self):
+        rows = [passage(f"p{i}", str(i), corpus="PENAL_RAG") for i in range(4)] + [passage("c1", "135")]
+        for row, score in zip(rows, (0.05, 0.04, 0.03, 0.02, 0.01)):
+            row["rrf_score"] = score
+        svc = service(rows, {"answer": "Réponse [S1].", "used_sources": ["S1"], "insufficient_evidence": False})
+        run(svc, question="Qui peut être élu ?")
+        self.assertEqual(svc._repository.searched, [["CONSTITUTIONAL_RAG"], ["PENAL_RAG"]])
+        prompt = svc._llm.calls[0]
+        self.assertIn("Article 135", prompt)
+        self.assertNotIn("Article 2", prompt)
+
+
+class CorpusRoutingTests(unittest.TestCase):
+    def test_questions_naming_one_corpus_are_routed(self):
+        from app.demo.answer import route_corpora
+        cases = {
+            "Quelles sont les conditions constitutionnelles pour être élu Président ?": ["CONSTITUTIONAL_RAG"],
+            "Kisa konstitisyon an di sou prezidan an ?": ["CONSTITUTIONAL_RAG"],
+            "Quelle est la peine prévue pour le vol ?": ["PENAL_RAG"],
+            "Ki pinisyon pou yon krim ?": ["PENAL_RAG"],
+        }
+        for question, expected in cases.items():
+            self.assertEqual(route_corpora(question, []), (expected, True), question)
+
+    def test_ambiguous_questions_and_explicit_choices_are_left_alone(self):
+        from app.demo.answer import route_corpora
+        self.assertEqual(route_corpora("La Constitution encadre-t-elle le droit pénal ?", []), ([], False))
+        self.assertEqual(route_corpora("Qui nomme le Premier ministre ?", []), ([], False))
+        self.assertEqual(route_corpora("Quelle peine ?", ["CONSTITUTIONAL_RAG"]), (["CONSTITUTIONAL_RAG"], False))
+        self.assertEqual(route_corpora("La volonté du peuple", []), ([], False))
 
 
 if __name__ == "__main__":

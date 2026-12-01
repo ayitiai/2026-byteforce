@@ -1,0 +1,56 @@
+{
+ "status": "success",
+ "answer": "Yon moun pou vin Prezidan Repiblik Ayiti dapre Konstitisyon an kondisyon yo seb ap liye: 1) Etre fiaitien d'Origine et n'avoir jamais renoncé à sa Nationalité; 2) Etre âgé de trente-cinq (35) ans accomplis au jour des élections; 3) Jouir de ses Droits Civils et Politiques et n'avoir jamais été condamné à une peine afflictive et infamante pour crime de droit commun; 4) Etre propriétaire en Bai ti d'un immeuble au moins et avoir dans le Pays une résidence habituelle; 5) Résider dans le Pays depuis cinq (5) années consécutives avant la da e des élections; 6) Avoir reçu décharge de sa gestion si on a été comptable de deniers publics.",
+ "jurisdictions": [
+  "HT"
+ ],
+ "citations": [
+  {
+   "source_id": "8e45f333-7cad-4b3c-9acb-62793fa3f9c4",
+   "relevance_score": 0.927
+  },
+  {
+   "source_id": "4d608cdb-69c2-48ee-9d96-8f767bf7f93b",
+   "relevance_score": 0.876
+  },
+  {
+   "source_id": "a34b7a78-44d8-457c-8ddf-45fa009c5388",
+   "relevance_score": 0.484
+  },
+  {
+   "source_id": "d7b2e7dd-2cd4-483f-a3f5-cdf3ecac1613",
+   "relevance_score": 0.484
+  }
+ ],
+ "limitations": [
+  "Corpus de démonstration non vérifié juridiquement ; les textes peuvent contenir des erreurs d'extraction ou d'OCR.",
+  "Vérifiez toujours le texte officiel publié au Moniteur avant toute utilisation.",
+  "Texte original de 1987 issu de la couche texte du PDF (qualité OCR dégradée). La loi constitutionnelle de 2011 (Moniteur n° 96 du 19 juin 2012) n'est pas indexée : plusieurs articles, dont 134 et 135, ont été modifiés. Applicabilité non vérifiée."
+ ],
+ "warnings": [
+  {
+   "type": "demo_unverified",
+   "message": "Mode démonstration : corpus non vérifié juridiquement (texte extrait automatiquement, parfois par OCR non relu). Réponse générée par un modèle local ; ce n'est pas un avis juridique."
+  },
+  {
+   "type": "language_fallback",
+   "message": "La réponse n'a pas pu être traduite en créole de façon fiable ; elle est présentée en français."
+  },
+  {
+   "type": "amended_article",
+   "message": "Constitution : l'article ou les articles 98-3, 135 cités sont dans leur version de 1987. Ils figurent parmi les dispositions modifiées par la loi constitutionnelle de 2011 (Moniteur n° 96 du 19 juin 2012), non indexée dans la démonstration. Le texte en vigueur peut être différent."
+  }
+ ],
+ "engine": "rag",
+ "language": "ht",
+ "corpora_used": [
+  "CONSTITUTIONAL_RAG"
+ ],
+ "search_mode": "targeted",
+ "processing": {
+  "retrieval_mode": "hybrid_e5_fts_rrf_demo",
+  "retrieved_documents": 4
+ },
+ "_seconds": 135.1,
+ "_label": "after-ht"
+}
