@@ -358,6 +358,17 @@ Le backend ajoute les champs dont l’adaptateur du fournisseur a besoin (`clien
 
 Si `provider` n’a pas d’adaptateur enregistre, l’interface affiche une erreur explicite. Pour garder l’historique coherent, l’agent vocal doit utiliser le meme corpus et les memes regles de citation que `POST /api/v1/answers`. Il doit aussi recevoir `conversation_id` pour reprendre le contexte d’une conversation ecrite.
 
+**c) Dictee par le serveur : `POST /api/v1/voice/transcribe?language=fr|ht`** (ajout du 1er decembre 2026, mode demo local). Avec `VITE_VOICE_TRANSCRIPTION=server`, le bouton micro du compositeur enregistre l’audio dans le navigateur (`MediaRecorder`), l’envoie a l’arret et place le texte transcrit dans le brouillon (hook `useServerDictation`). La transcription est faite par Whisper en local sur le serveur : l’audio n’est envoye ni a l’editeur du navigateur ni a un service externe, et il n’est pas conserve.
+
+- Requete : corps binaire audio (`Content-Type: audio/webm`, `audio/ogg`, `audio/wav`, `audio/mpeg` ou `audio/mp4`), 10 Mo au maximum, enregistrement limite a 60 s cote frontend, jeton Supabase obligatoire.
+- Reponse : `{ "text": "…", "language": "fr", "duration_seconds": 4.2, "processing_seconds": 3.1, "model": "faster-whisper-small" }`.
+- Erreurs : `401` non authentifie, `415` format audio refuse, `413` audio trop long, `400` langue autre que `fr`/`ht`, `503` service non configure (hors mode demo) ou modele absent.
+- Sans cette variable (valeur par defaut `browser`), la dictee reste celle du navigateur (Web Speech API).
+
+Variables ajoutees (lues dans `src/services/runtimeOptions.js`) : `VITE_VOICE_TRANSCRIPTION` (`browser` | `server`) et `VITE_ANSWER_TIMEOUT_MS` (delai de `POST /api/v1/answers`, 30 s par defaut, minimum 10 s ; la demo locale utilise 300 s car le modele tourne sur CPU).
+
+En mode demo, `POST /api/v1/answers` peut aussi renvoyer une **abstention** : `status: "partial"`, `code: "insufficient_evidence"`, `citations: []` et un texte qui dit qu’aucune reponse fiable n’a ete produite. Les citations de demo ont toujours `verified: false`, `verification_status: "unverified"` et `legal_status: "to_be_verified"`.
+
 ### 4.6 Control Center (`/api/v1/admin/*`)
 
 L'interface d'administration consomme une API propre, encore à construire. Le contrat proposé, les exigences de sécurité (validation du JWT, rôle dans `app_metadata`, `aal2`, audit) et la matrice des permissions sont dans [docs/ADMIN.md](docs/ADMIN.md).

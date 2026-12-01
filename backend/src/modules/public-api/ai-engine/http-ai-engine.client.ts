@@ -8,6 +8,7 @@ import type {
   AIEngineClient,
   AIExplainRequest,
   AIExplainResponse,
+  AITranscription,
 } from './ai-answer.contract';
 
 @Injectable()
@@ -41,7 +42,23 @@ export class HttpAIEngineClient implements AIEngineClient {
     );
   }
 
-  private async post<T>(path: string, body: unknown, timeoutMs: number, callerSignal?: AbortSignal): Promise<T> {
+  transcribe(audio: Buffer, contentType: string, language: 'fr' | 'ht', signal?: AbortSignal): Promise<AITranscription> {
+    return this.post<AITranscription>(
+      `/internal/v1/transcribe?language=${language}`,
+      audio,
+      this.analysisTimeoutMs,
+      signal,
+      contentType,
+    );
+  }
+
+  private async post<T>(
+    path: string,
+    body: unknown,
+    timeoutMs: number,
+    callerSignal?: AbortSignal,
+    rawContentType?: string,
+  ): Promise<T> {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
     const abortFromCaller = () => controller.abort();
@@ -53,10 +70,10 @@ export class HttpAIEngineClient implements AIEngineClient {
         redirect: 'manual',
         headers: {
           authorization: `Bearer ${this.serviceToken}`,
-          'content-type': 'application/json',
+          'content-type': rawContentType ?? 'application/json',
           'x-request-id': randomUUID(),
         },
-        body: JSON.stringify(body),
+        body: rawContentType ? new Uint8Array(body as Buffer) : JSON.stringify(body),
         signal: controller.signal,
       });
       if (response.status === 429 || response.status >= 500) {

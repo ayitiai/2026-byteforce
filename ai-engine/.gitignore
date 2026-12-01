@@ -4,3 +4,6 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 artifacts/
+
+# OCR per-page resume cache (duplicates extracted-pages.jsonl)
+data/document-artifacts/**/pages/

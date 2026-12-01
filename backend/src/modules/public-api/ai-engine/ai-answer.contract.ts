@@ -81,6 +81,16 @@ export interface AIEngineClient {
   answer(request: AIAnswerRequest, signal?: AbortSignal): Promise<AIAnswerResponse>;
   analyze(request: AIAnalysisRequest, signal?: AbortSignal): Promise<AIAnalysisResponse>;
   explain(request: AIExplainRequest, signal?: AbortSignal): Promise<AIExplainResponse>;
+  /** Local speech-to-text (demo). Optional: clients without it report the service as unavailable. */
+  transcribe?(audio: Buffer, contentType: string, language: 'fr' | 'ht', signal?: AbortSignal): Promise<AITranscription>;
+}
+
+export interface AITranscription {
+  text: string;
+  language: string;
+  duration_seconds: number;
+  processing_seconds: number;
+  model: string;
 }
 
 export const AI_ENGINE_CLIENT = Symbol('AI_ENGINE_CLIENT');

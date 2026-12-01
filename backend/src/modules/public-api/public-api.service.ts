@@ -1,4 +1,14 @@
-import { Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+  Optional,
+  PayloadTooLargeException,
+  ServiceUnavailableException,
+  UnsupportedMediaTypeException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { LegalSourceChunk } from '../legal-source/entities/legal-source-chunk.entity';
@@ -6,7 +16,7 @@ import { LegalSourceChunkRepository } from '../legal-source/repository/legal-sou
 import { LegalSource } from '../legal-source/entities/legal-source.entity';
 import { LegalJurisdiction } from '../legal-case/enums/legal-jurisdiction.enum';
 import { SearchRequestDto } from './dto/search-request.dto';
-import { AI_ENGINE_CLIENT, type AIAnalysisResponse, type AIAnswerCitation, type AIAnswerRequest, type AIAnswerResponse, type AIEngineClient, type AIExplainResponse } from './ai-engine/ai-answer.contract';
+import { AI_ENGINE_CLIENT, type AIAnalysisResponse, type AIAnswerCitation, type AIAnswerRequest, type AIAnswerResponse, type AIEngineClient, type AIExplainResponse, type AITranscription } from './ai-engine/ai-answer.contract';
 import { AnalyzeRequestDto } from './dto/analyze-request.dto';
 import { ExplainRequestDto } from './dto/explain-request.dto';
 import { AnswerRequestDto } from './dto/answer-request.dto';
@@ -21,6 +31,21 @@ import { AnswerRequestDto } from './dto/answer-request.dto';
  * searchable; it is no longer reported as verification.
  */
 export const PUBLIC_VERIFICATION = { verified: false, verification_status: 'unverified' } as const;
+
+/**
+ * Hackathon demo mode (local only, never in production): answers are grounded
+ * in the separate `demo` schema of a local *_test database, whose CHECK
+ * constraints forbid any reviewed or verified status.
+ */
+export const PUBLIC_API_DEMO_MODE = 'PUBLIC_API_DEMO_MODE';
+
+export const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
+const AUDIO_TYPES = /^audio\/(webm|ogg|wav|x-wav|mpeg|mp4)(\s*;.*)?$/i;
+
+const DEMO_CORPORA = [
+  { id: 'CONSTITUTIONAL_RAG', label: 'Constitution', description: 'Constitution haïtienne de 1987 (démonstration, non vérifiée)', document_type: 'constitution' },
+  { id: 'PENAL_RAG', label: 'Code pénal', description: 'Code pénal haïtien de 2020 (démonstration, OCR non relu)', document_type: 'code' },
+] as const;
 
 export interface PublicArticle {
   id: string;
@@ -50,10 +75,13 @@ export class PublicApiService {
     private readonly sources: Repository<LegalSource>,
     @Inject(AI_ENGINE_CLIENT)
     private readonly aiEngine: AIEngineClient,
+    @Optional() @Inject(PUBLIC_API_DEMO_MODE)
+    private readonly demoMode: boolean = false,
   ) {}
 
   /** Return corpus availability from sources that are actually searchable. */
   async listCorpora() {
+    if (this.demoMode) return this.listDemoCorpora();
     const rows = await this.sources.createQueryBuilder('source')
       .leftJoin('source.chunks', 'chunk')
       .select('source.sourceType', 'source_type')
@@ -194,10 +222,14 @@ export class PublicApiService {
       throw new InternalServerErrorException('AI Engine returned an invalid answer response');
     }
     const citations = result.sources?.length ? result.sources : result.citations;
-    if (request.engine !== 'pretrained' && result.status !== 'error' && citations.length === 0) {
+    // An explicit abstention (no answer was produced) is not an ungrounded answer.
+    const abstention = result.status === 'partial' && result.code === 'insufficient_evidence';
+    if (request.engine !== 'pretrained' && result.status !== 'error' && citations.length === 0 && !abstention) {
       throw new InternalServerErrorException('AI Engine returned an ungrounded legal answer');
     }
-    const verified = await this.verifyCitations(citations, request.jurisdictions);
+    const verified = this.demoMode
+      ? await this.verifyDemoCitations(citations)
+      : await this.verifyCitations(citations, request.jurisdictions);
     return { ...result, citations: verified, sources: result.sources ? verified : undefined };
   }
 
@@ -243,6 +275,115 @@ export class PublicApiService {
         quote_type: 'direct',
         // Existence and legacy eligibility are checked above; that is not a
         // legal verification, and claim support is not checked yet (D-12).
+        ...PUBLIC_VERIFICATION,
+        relevance_score: Number.isFinite(citation.relevance_score) ? citation.relevance_score : undefined,
+      };
+    });
+  }
+
+  /** Local speech-to-text, available only in demo mode. Audio is not stored. */
+  async transcribe(audio: Buffer, contentType: string, language: string): Promise<AITranscription> {
+    if (!this.demoMode || !this.aiEngine.transcribe) {
+      throw new ServiceUnavailableException({
+        code: 'speech_unavailable',
+        message: 'La transcription vocale n’est pas configurée sur le serveur.',
+      });
+    }
+    if (language !== 'fr' && language !== 'ht') throw new BadRequestException('language must be fr or ht');
+    if (!AUDIO_TYPES.test(contentType)) throw new UnsupportedMediaTypeException('Unsupported audio format');
+    if (audio.length === 0) throw new BadRequestException('Empty audio');
+    if (audio.length > MAX_AUDIO_BYTES) throw new PayloadTooLargeException('Audio is too large');
+    const result = await this.aiEngine.transcribe(audio, contentType, language);
+    if (!result || typeof result.text !== 'string') {
+      throw new InternalServerErrorException('AI Engine returned an invalid transcription');
+    }
+    return result;
+  }
+
+  private async listDemoCorpora() {
+    const rows: Array<{ corpus_id: string; sources: number; chunks: number; indexed_at: Date | null }> = await this.chunks.query(
+      `SELECT s.corpus_id, count(DISTINCT s.id)::int AS sources, count(c.id)::int AS chunks, max(s.indexed_at) AS indexed_at
+         FROM demo.source s LEFT JOIN demo.chunk c ON c.source_id = s.id GROUP BY s.corpus_id`,
+    );
+    const byId = new Map(rows.map((row) => [row.corpus_id, row]));
+    const corpora = DEMO_CORPORA.map((corpus) => {
+      const row = byId.get(corpus.id);
+      return {
+        ...corpus,
+        jurisdiction: 'HT',
+        status: row && row.chunks > 0 ? 'available' as const : 'empty' as const,
+        source_count: row?.sources ?? 0,
+        document_count: row?.sources ?? 0,
+        indexed_chunk_count: row?.chunks ?? 0,
+        last_synced_at: row?.indexed_at ?? null,
+        ...PUBLIC_VERIFICATION,
+      };
+    });
+    const available = corpora.filter((corpus) => corpus.status === 'available');
+    return {
+      globalAvailable: available.length > 0,
+      demo: true,
+      corpora: [
+        ...corpora,
+        {
+          id: 'GLOBAL_MULTI_CORPUS_RAG',
+          label: 'Tous les textes',
+          description: 'Recherche dans tous les corpus de démonstration (non vérifiés)',
+          jurisdiction: 'HT',
+          status: available.length ? 'available' as const : 'empty' as const,
+          source_count: available.reduce((sum, corpus) => sum + corpus.source_count, 0),
+          document_count: available.reduce((sum, corpus) => sum + corpus.document_count, 0),
+          indexed_chunk_count: available.reduce((sum, corpus) => sum + corpus.indexed_chunk_count, 0),
+          last_synced_at: null,
+          ...PUBLIC_VERIFICATION,
+        },
+      ],
+    };
+  }
+
+  /** Demo citations must resolve to stored demo passages; they are never reported as verified. */
+  private async verifyDemoCitations(citations: AIAnswerCitation[]): Promise<AIAnswerCitation[]> {
+    if (citations.length === 0) return [];
+    const ids = [...new Set(citations.map((citation) => citation.source_id))];
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    if (ids.some((id) => typeof id !== 'string' || !uuid.test(id))) {
+      throw new InternalServerErrorException('AI Engine returned an invalid citation id');
+    }
+    const rows: Array<{
+      id: string; source_id: string; article_label: string; text_normalized: string; page_start: number;
+      structure_context: string[]; title: string; corpus_id: string; document_type: string;
+      document_version: string; official_url: string | null; indexed_at: Date;
+    }> = await this.chunks.query(
+      `SELECT c.id::text, s.id::text AS source_id, c.article_label, c.text_normalized, c.page_start, c.structure_context,
+              s.title, s.corpus_id, s.document_type, s.document_version, s.official_url, s.indexed_at
+         FROM demo.chunk c JOIN demo.source s ON s.id = c.source_id
+        WHERE c.id = ANY($1::uuid[]) AND s.jurisdiction = 'HT'`,
+      [ids],
+    );
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    if (byId.size !== ids.length) {
+      throw new InternalServerErrorException('AI Engine cited a passage that is not in the demo corpus');
+    }
+    return citations.map((citation) => {
+      const row = byId.get(citation.source_id ?? '');
+      if (!row) throw new InternalServerErrorException('AI Engine returned an unknown citation');
+      const safeUrl = row.official_url && /^https:\/\//i.test(row.official_url) ? row.official_url : undefined;
+      return {
+        document: row.title,
+        article: row.article_label,
+        source_id: row.id,
+        document_id: row.source_id,
+        corpus_id: row.corpus_id,
+        document_type: row.document_type,
+        jurisdiction: 'HT',
+        version: row.document_version,
+        chapter: row.structure_context.at(-1),
+        page: row.page_start,
+        indexed_at: new Date(row.indexed_at).toISOString(),
+        source_url: safeUrl,
+        excerpt: row.text_normalized,
+        quote_type: 'direct',
+        legal_status: 'to_be_verified',
         ...PUBLIC_VERIFICATION,
         relevance_score: Number.isFinite(citation.relevance_score) ? citation.relevance_score : undefined,
       };

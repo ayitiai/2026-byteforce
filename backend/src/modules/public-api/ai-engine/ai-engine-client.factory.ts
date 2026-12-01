@@ -12,12 +12,17 @@ export interface AIEngineClientConfiguration {
   allowLocalhost: boolean;
   answerTimeoutMs?: number;
   analysisTimeoutMs?: number;
+  /** Local demo with a CPU-bound LLM only; never honoured in production. */
+  demoMode?: boolean;
 }
 
-function timeout(value: number | undefined, fallback: number, name: string): number {
+const MAX_TIMEOUT_MS = 120_000;
+const DEMO_MAX_TIMEOUT_MS = 300_000;
+
+function timeout(value: number | undefined, fallback: number, name: string, max: number): number {
   const resolved = value ?? fallback;
-  if (!Number.isFinite(resolved) || resolved < 100 || resolved > 120_000) {
-    throw new Error(`${name} must be between 100 and 120000 milliseconds`);
+  if (!Number.isFinite(resolved) || resolved < 100 || resolved > max) {
+    throw new Error(`${name} must be between 100 and ${max} milliseconds`);
   }
   return resolved;
 }
@@ -42,10 +47,11 @@ export function createAIEngineClient(options: AIEngineClientConfiguration): AIEn
     production: options.production,
     allowLocalhost: options.allowLocalhost,
   }).toString().replace(/\/$/, '');
+  const max = options.demoMode && !options.production ? DEMO_MAX_TIMEOUT_MS : MAX_TIMEOUT_MS;
   return new HttpAIEngineClient(
     baseUrl,
     options.serviceToken,
-    timeout(options.answerTimeoutMs, 15_000, 'AI_ENGINE_ANSWER_TIMEOUT_MS'),
-    timeout(options.analysisTimeoutMs, 30_000, 'AI_ENGINE_ANALYSIS_TIMEOUT_MS'),
+    timeout(options.answerTimeoutMs, 15_000, 'AI_ENGINE_ANSWER_TIMEOUT_MS', max),
+    timeout(options.analysisTimeoutMs, 30_000, 'AI_ENGINE_ANALYSIS_TIMEOUT_MS', max),
   );
 }

@@ -1,4 +1,5 @@
 import { USE_MOCKS } from './config.js'
+import { ANSWER_TIMEOUT_MS } from './runtimeOptions.js'
 import { ApiError, apiRequest } from './http.js'
 import { mockAnswer } from './mocks.js'
 
@@ -137,6 +138,7 @@ export async function requestAnswer({
     method: 'POST',
     body,
     signal,
+    timeout: ANSWER_TIMEOUT_MS,
     notFoundMessage: 'Le service de réponses n’est pas configuré sur le serveur.',
   })
   return toAnswer(result, context)

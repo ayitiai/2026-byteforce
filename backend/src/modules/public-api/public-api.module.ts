@@ -6,7 +6,7 @@ import { LegalSourceChunk } from '../legal-source/entities/legal-source-chunk.en
 import { LegalSource } from '../legal-source/entities/legal-source.entity';
 import { AuthModule } from '../auth/auth.module';
 import { PublicApiController } from './public-api.controller';
-import { PublicApiService } from './public-api.service';
+import { PUBLIC_API_DEMO_MODE, PublicApiService } from './public-api.service';
 import { AI_ENGINE_CLIENT } from './ai-engine/ai-answer.contract';
 import { createAIEngineClient } from './ai-engine/ai-engine-client.factory';
 
@@ -15,6 +15,11 @@ import { createAIEngineClient } from './ai-engine/ai-engine-client.factory';
   controllers: [PublicApiController],
   providers: [
     PublicApiService,
+    {
+      provide: PUBLIC_API_DEMO_MODE,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => config.get<boolean>('configuration.aiEngine.demoMode', false) === true,
+    },
     {
       provide: AI_ENGINE_CLIENT,
       inject: [ConfigService],
@@ -28,6 +33,7 @@ import { createAIEngineClient } from './ai-engine/ai-engine-client.factory';
           allowLocalhost: config.get<boolean>('configuration.aiEngine.allowLocalhost', false),
           answerTimeoutMs: Number(config.get<string | number>('configuration.aiEngine.answerTimeoutMs', 15_000)),
           analysisTimeoutMs: Number(config.get<string | number>('configuration.aiEngine.analysisTimeoutMs', 30_000)),
+          demoMode: config.get<boolean>('configuration.aiEngine.demoMode', false) === true,
         });
       },
     },

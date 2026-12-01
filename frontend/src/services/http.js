@@ -109,11 +109,15 @@ export async function apiRequest(path, {
     controller.abort()
   }, timeout)
   const isForm = typeof FormData !== 'undefined' && body instanceof FormData
+  // Binary uploads (e.g. recorded audio) are sent as-is with their own MIME type.
+  const isBlob = typeof Blob !== 'undefined' && body instanceof Blob
 
   try {
     const headers = {
       Accept: 'application/json',
-      ...(body !== undefined && !isForm ? { 'Content-Type': 'application/json' } : {}),
+      ...(body !== undefined && !isForm
+        ? { 'Content-Type': isBlob ? body.type || 'application/octet-stream' : 'application/json' }
+        : {}),
       ...(auth ? await authorizationHeader() : {}),
     }
     const response = await fetch(`${API_BASE_URL}${path}`, {
@@ -121,7 +125,7 @@ export async function apiRequest(path, {
       headers,
       signal: controller.signal,
       redirect: 'error',
-      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
+      body: body === undefined ? undefined : isForm || isBlob ? body : JSON.stringify(body),
     })
     if (!response.ok) throw await toHttpError(response, { notFoundMessage })
     if (response.status === 204) return null
