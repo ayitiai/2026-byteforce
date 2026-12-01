@@ -2,6 +2,8 @@ import { ArrowUp, AudioLines, FileText, Image as ImageIcon, Mic, MicOff, Papercl
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { cx } from '../../lib/cx.js'
 import { useDictation } from '../../hooks/useDictation.js'
+import { useServerDictation } from '../../hooks/useServerDictation.js'
+import { VOICE_TRANSCRIPTION } from '../../services/runtimeOptions.js'
 import { answerLanguage } from '../../lib/engines.js'
 import { useT } from '../../lib/i18n.js'
 import { usePreferences } from '../../stores/preferences.store.js'
@@ -47,12 +49,14 @@ export default function Composer({ draft, onDraftChange, attachments, onAttachme
   const language = answerLanguage(usePreferences((state) => state.responseLanguage))
   const canSend = !pending && (draft.trim().length > 0 || attachments.length > 0)
   const dictationBaseRef = useRef('')
-  const dictation = useDictation({
-    onTranscript: (text) => {
-      const base = dictationBaseRef.current.trimEnd()
-      onDraftChange(`${base}${base ? ' ' : ''}${text.trimStart()}`)
-    },
-  })
+  const onTranscript = (text) => {
+    const base = dictationBaseRef.current.trimEnd()
+    onDraftChange(`${base}${base ? ' ' : ''}${text.trimStart()}`)
+  }
+  // Both hooks are always called (rules of hooks); the configured engine is used.
+  const browserDictation = useDictation({ onTranscript })
+  const serverDictation = useServerDictation({ onTranscript })
+  const dictation = VOICE_TRANSCRIPTION === 'server' ? serverDictation : browserDictation
 
   function toggleDictation() {
     if (dictation.listening) {
@@ -173,8 +177,16 @@ export default function Composer({ draft, onDraftChange, attachments, onAttachme
             {t('Écoute…')}
           </span>
         )}
+        {dictation.transcribing && (
+          <span className="mr-1 flex items-center gap-1.5 text-xs font-medium text-fg-muted" aria-hidden="true">
+            <span className="size-2 animate-pulse rounded-full bg-primary" />
+            {t('Transcription…')}
+          </span>
+        )}
         <span className="sr-only" aria-live="polite">
-          {dictation.listening ? t('Dictée en cours. Parlez, puis arrêtez la dictée.') : ''}
+          {dictation.listening
+            ? t('Dictée en cours. Parlez, puis arrêtez la dictée.')
+            : dictation.transcribing ? t('Transcription de votre message en cours.') : ''}
         </span>
         {dictation.supported && (
           <IconButton

@@ -1,0 +1,27 @@
+{
+  "manifest_version": "juripredict-ocr-run/v1",
+  "document_id": "penal-code-2020",
+  "input_pdf": "haiti-penal-code-supplied-copy.pdf",
+  "source_sha256": "0a29240986269f0a370585b416755d613811b3e90e6386ad4e89a6c562c893fe",
+  "page_count": 214,
+  "extraction_method": "tesseract_ocr_fra",
+  "tesseract_version": "5.4.0.20240606",
+  "tesseract_language": "fra",
+  "dpi": 300,
+  "started_at": "2026-11-30T21:43:05.613261+00:00",
+  "finished_at": "2026-11-30T22:16:55.603291+00:00",
+  "mean_page_confidence": 88.6,
+  "pages_below_70_confidence": [
+    207,
+    208,
+    209,
+    210,
+    211,
+    212,
+    213,
+    214
+  ],
+  "ocr_review_status": "unreviewed",
+  "legal_verification": "not_verified",
+  "notice": "Automatic OCR. Not reviewed by a human. Not an authentic or verified legal text."
+}

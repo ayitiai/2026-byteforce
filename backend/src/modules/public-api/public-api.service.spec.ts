@@ -199,4 +199,63 @@ describe('PublicApiService', () => {
       .rejects.toBeInstanceOf(InternalServerErrorException);
     expect(queryBuilder.getMany).not.toHaveBeenCalled();
   });
+
+  describe('hackathon demo mode (unverified local corpus)', () => {
+    const demoChunk = {
+      id: 'd6f6c3c4-2da9-43ba-bbde-4c3dafadd5da', source_id: 'c3941d6e-2afe-4e77-97d2-2d2a8248b76d',
+      article_label: 'Article 135', text_normalized: 'Pour être élu Président…', page_start: 31,
+      structure_context: ['TITRE V'], title: 'Constitution 1987', corpus_id: 'CONSTITUTIONAL_RAG',
+      document_type: 'constitution', document_version: 'demo', official_url: 'https://example.test/c.pdf',
+      indexed_at: new Date('2026-12-01T00:00:00Z'),
+    };
+    const demoChunks = { createQueryBuilder: jest.fn(() => queryBuilder), query: jest.fn() };
+    const engine = (result: object) => ({ answer: jest.fn().mockResolvedValue(result), analyze: jest.fn(), explain: jest.fn() });
+
+    it('accepts an explicit abstention without citations', async () => {
+      const demo = new PublicApiService(search as never, demoChunks as never, sources as never, engine({
+        status: 'partial', code: 'insufficient_evidence', answer: 'Aucune réponse fiable.', jurisdictions: ['HT'], limitations: [], citations: [],
+      }) as never, true);
+      await expect(demo.answer({ question: 'q', jurisdictions: ['HT'], language: 'fr' })).resolves.toMatchObject({ citations: [] });
+    });
+
+    it('still rejects a non-abstaining answer without citations', async () => {
+      const demo = new PublicApiService(search as never, demoChunks as never, sources as never, engine({
+        status: 'success', answer: 'Réponse', jurisdictions: ['HT'], limitations: [], citations: [],
+      }) as never, true);
+      await expect(demo.answer({ question: 'q', jurisdictions: ['HT'], language: 'fr' })).rejects.toBeInstanceOf(InternalServerErrorException);
+    });
+
+    it('resolves demo citations from the demo schema and never marks them verified', async () => {
+      demoChunks.query.mockResolvedValueOnce([demoChunk]);
+      const demo = new PublicApiService(search as never, demoChunks as never, sources as never, engine({
+        status: 'success', answer: 'Réponse [1]', jurisdictions: ['HT'], limitations: [],
+        citations: [{ source_id: demoChunk.id, relevance_score: 0.5, verified: true, verification_status: 'verified' }],
+      }) as never, true);
+      const response = await demo.answer({ question: 'q', jurisdictions: ['HT'], language: 'fr' });
+      expect(response.citations[0]).toMatchObject({
+        document: 'Constitution 1987', article: 'Article 135', page: 31, verified: false,
+        verification_status: 'unverified', legal_status: 'to_be_verified',
+      });
+      expect(demoChunks.query.mock.calls[0][0]).toContain('FROM demo.chunk');
+    });
+
+    it('rejects a demo citation that is not in the demo corpus', async () => {
+      demoChunks.query.mockResolvedValueOnce([]);
+      const demo = new PublicApiService(search as never, demoChunks as never, sources as never, engine({
+        status: 'success', answer: 'Réponse', jurisdictions: ['HT'], limitations: [], citations: [{ source_id: demoChunk.id }],
+      }) as never, true);
+      await expect(demo.answer({ question: 'q', jurisdictions: ['HT'], language: 'fr' })).rejects.toBeInstanceOf(InternalServerErrorException);
+    });
+
+    it('refuses transcription outside demo mode and for unsupported audio', async () => {
+      const transcribe = jest.fn().mockResolvedValue({ text: 'bonjour', language: 'fr', duration_seconds: 1, processing_seconds: 1, model: 'm' });
+      const client = { answer: jest.fn(), analyze: jest.fn(), explain: jest.fn(), transcribe };
+      const off = new PublicApiService(search as never, demoChunks as never, sources as never, client as never, false);
+      await expect(off.transcribe(Buffer.from('a'), 'audio/webm', 'fr')).rejects.toBeInstanceOf(ServiceUnavailableException);
+      const on = new PublicApiService(search as never, demoChunks as never, sources as never, client as never, true);
+      await expect(on.transcribe(Buffer.from('a'), 'text/plain', 'fr')).rejects.toThrow('Unsupported audio format');
+      await expect(on.transcribe(Buffer.from('a'), 'audio/webm;codecs=opus', 'de')).rejects.toThrow('language must be fr or ht');
+      await expect(on.transcribe(Buffer.from('a'), 'audio/webm;codecs=opus', 'ht')).resolves.toMatchObject({ text: 'bonjour' });
+    });
+  });
 });

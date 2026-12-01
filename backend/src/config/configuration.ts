@@ -40,6 +40,8 @@ export default registerAs('configuration', () => {
       serviceToken: getEnv('AI_ENGINE_SERVICE_TOKEN'),
       answerTimeoutMs: Number(getEnv('AI_ENGINE_ANSWER_TIMEOUT_MS', '15000')),
       analysisTimeoutMs: Number(getEnv('AI_ENGINE_ANALYSIS_TIMEOUT_MS', '30000')),
+      // Hackathon demo over an unverified local corpus. Never enabled in production.
+      demoMode: getEnv('AI_ENGINE_DEMO_MODE', '') === 'unverified_local_demo' && process.env.NODE_ENV !== 'production',
     },
   };
 });

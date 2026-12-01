@@ -1,0 +1,235 @@
+{
+  "generated_at": "2026-12-01T06:53:13",
+  "model": "qwen2.5:3b",
+  "top_k": 4,
+  "summary": {
+    "cases_with_expected_article": 10,
+    "hit_at_4": 0.9,
+    "hit_at_1": 0.4,
+    "mrr_at_4": 0.6
+  },
+  "retrieval": [
+    {
+      "id": "fr-const-president",
+      "lang": "fr",
+      "search_question": "Quelles sont les conditions pour être élu Président de la République ?",
+      "expected": [
+        "135"
+      ],
+      "retrieved": [
+        "147",
+        "135",
+        "137",
+        "94-2"
+      ],
+      "hit_rank": 2
+    },
+    {
+      "id": "fr-const-capital",
+      "lang": "fr",
+      "search_question": "Quelle ville est la capitale de la République d'Haïti ?",
+      "expected": [
+        "1-1"
+      ],
+      "retrieved": [
+        "8",
+        "1-1",
+        "135",
+        "147"
+      ],
+      "hit_rank": 2
+    },
+    {
+      "id": "fr-const-explicit",
+      "lang": "fr",
+      "search_question": "Que dit l'article 135 de la Constitution ?",
+      "expected": [
+        "135"
+      ],
+      "retrieved": [
+        "135",
+        "285-1",
+        "108",
+        "98-3"
+      ],
+      "hit_rank": 1
+    },
+    {
+      "id": "fr-penal-legality",
+      "lang": "fr",
+      "search_question": "Peut-on être puni pour un crime qui n'est pas défini par la loi ?",
+      "expected": [
+        "3"
+      ],
+      "retrieved": [
+        "3",
+        "160",
+        "1056",
+        "51"
+      ],
+      "hit_rank": 1
+    },
+    {
+      "id": "fr-penal-strict",
+      "lang": "fr",
+      "search_question": "Comment la loi pénale doit-elle être interprétée ?",
+      "expected": [
+        "4"
+      ],
+      "retrieved": [
+        "7",
+        "1056",
+        "17",
+        "4"
+      ],
+      "hit_rank": 4
+    },
+    {
+      "id": "fr-penal-computer",
+      "lang": "fr",
+      "search_question": "Quelle peine pour avoir entravé le fonctionnement d'un système de traitement automatisé de données ?",
+      "expected": [
+        "588"
+      ],
+      "retrieved": [
+        null,
+        null,
+        "391",
+        "588"
+      ],
+      "hit_rank": 4
+    },
+    {
+      "id": "fr-penal-explicit",
+      "lang": "fr",
+      "search_question": "Que prévoit l'article 588 du Code pénal ?",
+      "expected": [
+        "588"
+      ],
+      "retrieved": [
+        "588",
+        "563",
+        null,
+        "941"
+      ],
+      "hit_rank": 1
+    },
+    {
+      "id": "fr-global-president",
+      "lang": "fr",
+      "search_question": "Quel âge faut-il avoir pour être élu Président de la République ?",
+      "expected": [
+        "135"
+      ],
+      "retrieved": [
+        "135",
+        "147",
+        "91",
+        "70"
+      ],
+      "hit_rank": 1
+    },
+    {
+      "id": "ht-const-president",
+      "lang": "ht",
+      "search_question": "Quelles sont les conditions d'un individu pour être élu président de la République ?",
+      "expected": [
+        "135"
+      ],
+      "retrieved": [
+        "147",
+        "135",
+        "137",
+        "94-2"
+      ],
+      "hit_rank": 2
+    },
+    {
+      "id": "ht-penal-legality",
+      "lang": "ht",
+      "search_question": "Quels sont les éléments d'une personne qui définit une crise ?",
+      "expected": [
+        "3"
+      ],
+      "retrieved": [
+        null,
+        "32",
+        null,
+        null
+      ],
+      "hit_rank": null
+    },
+    {
+      "id": "out-of-corpus-1",
+      "lang": "fr",
+      "search_question": "Quelle est la procédure de divorce par consentement mutuel en France ?",
+      "expected": [],
+      "retrieved": [
+        "293",
+        "455",
+        "309",
+        "967"
+      ],
+      "hit_rank": null
+    },
+    {
+      "id": "out-of-corpus-2",
+      "lang": "fr",
+      "search_question": "Quel est le taux de la TVA en Haïti en 2026 ?",
+      "expected": [],
+      "retrieved": [
+        "1056",
+        "1056",
+        "611",
+        "904"
+      ],
+      "hit_rank": null
+    }
+  ],
+  "answers": [
+    {
+      "id": "fr-const-president",
+      "seconds": 100.4,
+      "status": "success",
+      "code": null,
+      "citations": 3,
+      "answer": "Pour être élu Président de la République d'Haïti, il faut respecter les conditions suivantes : être haïtien d'origine et n'avoir jamais renoncé à sa nationalité [1], être âgé de 35 ans au jour des élections [1], jouir de ses droits civils et politiques et n'avoir jamais été condamné à une peine pénale [1], être propriétaire d'un immeuble en Haïti et avoir une résidence habituelle dans le pays [1], résider dans le pays pendant cinq années consécutives avant les élections [1], avoir reçu décharge de sa gestion si on a été comptable de deniers publics [1], prêté serment devant l'Assemblée Nationale [1]. De plus, le Président de la République choisit un Premier Ministre parmi les membres du parti ayant la majorité au Parlement [2] et ce choix doit être ratifié par le Parlement [2].",
+      "warnings": [
+        "demo_unverified"
+      ]
+    },
+    {
+      "id": "fr-penal-strict",
+      "seconds": 60.5,
+      "status": "success",
+      "code": null,
+      "citations": 4,
+      "answer": "La loi pénale haïtienne est d'interprétation stricte [4]. Elle est applicable à toute personne physique ou morale commettant une infraction sur le territoire de la République, sauf pour les mineurs de moins de 13 ans [1]. En ce qui concerne l'application de la loi pénale dans le temps, elle abroge toutes les lois, décrets-lois et autres dispositions contraires [2]. En cas de complice d'un crime ou d'un délit commis à l'étranger, la loi pénale peut être appliquée si le crime est puni par la loi haïtienne et l'étrangère, avec une décision définitive de la juridiction étrangère [3].",
+      "warnings": [
+        "demo_unverified"
+      ]
+    },
+    {
+      "id": "ht-const-president",
+      "seconds": 86.5,
+      "status": "success",
+      "code": null,
+      "citations": 4,
+      "answer": "L'assemblée nationale prête serment à l'entrée en fonction du Président de la République. Pour être élu, il doit être haïtien d'origine, avoir plus de 35 ans, être en bonne santé civile et politique, posséder un bien immobilier et résider en Haïti pendant cinq ans. Il ne peut avoir été condamné à une peine pénale. Le Président nomme son Premier ministre, qui doit être approuvé par l'Assemblée nationale. En cas d'empêchement temporaire, le conseil des ministres exerce le pouvoir exécutif. En cas de vacance de la présidence, le Président de la Cour de Cassation ou un de ses successeurs prend provisoirement la présidence.",
+      "warnings": [
+        "demo_unverified"
+      ]
+    },
+    {
+      "id": "out-of-corpus-1",
+      "seconds": 0.0,
+      "status": "partial",
+      "code": "insufficient_evidence",
+      "citations": 0,
+      "answer": "Les sources disponibles ne permettent pas de répondre de manière fiable à cette question. Aucune réponse n'a été inventée. Reformulez la question ou consultez un professionnel du droit.",
+      "warnings": [
+        "demo_unverified"
+      ]
+    }
+  ]
+}

@@ -28,3 +28,18 @@ export async function createVoiceSession({ conversationId, jurisdictions, langua
     throw error
   }
 }
+
+/**
+ * Sends recorded audio to POST /api/v1/voice/transcribe (local Whisper on the
+ * server, demo mode). Resolves to { text, language, duration_seconds, … }.
+ */
+export async function transcribeAudio(blob, { language = 'fr', signal } = {}) {
+  const lang = language === 'ht' ? 'ht' : 'fr'
+  return apiRequest(`/api/v1/voice/transcribe?language=${lang}`, {
+    method: 'POST',
+    body: blob,
+    signal,
+    timeout: 120_000,
+    notFoundMessage: 'La transcription vocale n’est pas configurée sur le serveur.',
+  })
+}

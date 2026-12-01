@@ -85,6 +85,12 @@ def find_article_markers(normalized_lines: list[str]) -> list[ArticleMarker]:
     return markers
 
 
+def find_unparsed_header_lines(normalized_lines: list[str], markers: list[ArticleMarker]) -> list[int]:
+    """Indexes of lines that look like article headers but could not be parsed safely."""
+    marker_lines = {marker.line_index for marker in markers}
+    return [i for i, line in enumerate(normalized_lines) if i not in marker_lines and _HEADER_LIKE.match(line)]
+
+
 def analyze_article_markers(text: str, *, expected_main_range: tuple[int, int] | None = None) -> dict:
     """Report article-segmentation quality for human review; never modifies text."""
     lines = normalize_lines(text)

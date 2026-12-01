@@ -7,6 +7,11 @@ from app.core.config import Settings
 from app.embedding.runtime import EmbeddingRuntime
 from app.retrieval.service import RetrievalService
 from app.retrieval.postgres import PostgresRetrievalRepository
+from app.demo.config import DemoSettings
+from app.demo.answer import DemoAnswerService
+from app.demo.llm import OllamaClient
+from app.demo.retrieval import DemoRetrievalRepository
+from app.demo.speech import LocalTranscriber
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -18,6 +23,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             yield
         finally:
             await app.state.retrieval_repository.close()
+            if app.state.demo_repository is not None:
+                await app.state.demo_repository.close()
 
     app = FastAPI(title="JuriPredict Private AI Engine", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.settings = configured
@@ -26,6 +33,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.retrieval_service = RetrievalService(
         app.state.embedding_runtime, app.state.retrieval_repository, configured
     )
+    # Hackathon demo mode: off unless AI_ENGINE_DEMO_MODE=unverified_local_demo.
+    demo = DemoSettings.from_env()
+    app.state.demo_settings = demo
+    app.state.demo_repository = DemoRetrievalRepository(demo.database_url) if demo.enabled else None
+    app.state.demo_answer_service = DemoAnswerService(
+        app.state.embedding_runtime,
+        app.state.demo_repository,
+        OllamaClient(demo.ollama_base_url, demo.ollama_model, demo.ollama_timeout_seconds),
+        candidates=demo.candidates,
+        top_k=demo.top_k,
+    ) if demo.enabled else None
+    app.state.transcriber = LocalTranscriber() if demo.enabled else None
     app.include_router(router)
 
     @app.middleware("http")
