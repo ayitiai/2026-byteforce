@@ -15,7 +15,7 @@ Le statut de gouvernance AI.3F reste `AI_3F_BLOCKED_APPROVAL`. Le schéma `demo`
 ## 1. Prérequis (déjà installés sur le poste de démo)
 
 - Docker Desktop, Ollama avec le modèle `qwen2.5:3b`, Tesseract (installé pour l'OCR, inutile pendant la démo).
-- Environnement Python du moteur IA (`ai-engine/.venv`) avec sentence-transformers, faster-whisper ; modèles E5-small et Whisper « small » en cache local.
+- Environnement Python du moteur IA (`ai-engine/.venv`, versions dans `ai-engine/requirements-demo.txt`) ; modèle E5-small en cache local et Whisper « small » dans le dossier indiqué par `AI_ENGINE_WHISPER_MODEL` (téléchargement : `bash demo/download-whisper.sh`).
 - Fichier `.env.demo` à la racine du dépôt (non versionné : mot de passe de la base locale, jeton de service du moteur IA).
 - Un compte Supabase existant pour se connecter dans l'interface (`/api/v1/answers` exige l'authentification).
 

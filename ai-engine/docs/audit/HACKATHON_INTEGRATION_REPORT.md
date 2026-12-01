@@ -123,7 +123,7 @@ Remaining gaps:
 
 | Function | Status |
 |---|---|
-| Dictation, server mode | Implemented end to end: `MediaRecorder` → `POST /api/v1/voice/transcribe` (authenticated, 20/min, audio/*, 10 MB) → FastAPI → faster-whisper `small`, int8, CPU, local files only. **Blocked by the network:** at commit time `model.bin` is 56 MB of about 484 MB (connection drops, ≈4 KB/s at times); `demo/download-whisper.sh` resumes it. Until the model is complete the endpoint returns 503 and the UI shows an error toast. |
+| Dictation, server mode | **Working** (2026-12-01). `MediaRecorder` → `POST /api/v1/voice/transcribe` (authenticated, 20/min, audio/*, 10 MB) → FastAPI → faster-whisper `small` (int8, CPU, local files only; `model.bin` SHA-256 verified against Hugging Face). A 4 s clip is transcribed in about 6–7 s. faster-whisper's own decoder is incompatible with PyAV 19 (`metadata_errors`); `app/demo/speech.py` decodes audio itself. Versions are pinned in `requirements-demo.txt`. |
 | Dictation, browser mode | Existing Web Speech API fallback (`VITE_VOICE_TRANSCRIPTION=browser`). Audio goes to the browser vendor. |
 | Audio playback | Existing browser `speechSynthesis` "read aloud". French voices depend on the OS/browser; no Haitian Creole voice. |
 | Haitian Creole speech | **Not validated.** Whisper lists `ht`, but no Creole audio was tested; the Windows machine only has English system voices. |
@@ -141,12 +141,12 @@ Remaining gaps:
 
 Not executed:
 - full UI journey with a signed-in Supabase user (requires the owner's account);
-- Whisper transcription (model incomplete);
+- Whisper transcription quality with real French or Creole speech (only a synthetic English clip was available; mechanics verified);
 - Playwright e2e.
 
 ## 8. Remaining blockers and risks
 
-1. **Whisper model download** (network). Run `bash demo/download-whisper.sh` on a working connection.
+1. **Voice quality not measured**: test French and Creole dictation with real voices before the demo.
 2. **Latency:** 1–2 minutes per answer on this CPU. There is no streaming; the UI waits up to 300 s.
 3. **Answer quality of a 3B model.** It can add items from other cited passages, paraphrase imperfectly, and its Creole is weak.
 4. **Corpus is unverified.** OCR is not reviewed, article attribution of the penal code comes from page layout, and applicability (2011 amendment, 2025 penal revision) is not established.

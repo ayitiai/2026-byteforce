@@ -1,0 +1,13 @@
+# Hackathon demo extras (local, unverified demo mode). Installed on top of
+# requirements-embedding.txt. Versions verified working on 2026-12-01.
+-r requirements-embedding.txt
+faster-whisper==1.2.1
+ctranslate2==4.9.1
+# PyAV 15+ removed av.open(metadata_errors=...), still used by faster-whisper's
+# own decoder; app/demo/speech.py decodes audio itself, so av 19 works.
+av==19.0.2
+requests==2.32.5
+httpx==0.28.1
+# OCR of scanned legal PDFs (also needs the Tesseract binary + "fra" model).
+pytesseract==0.3.13
+pypdfium2==4.30.0

@@ -18,8 +18,36 @@ MAX_AUDIO_BYTES = 10 * 1024 * 1024
 SUPPORTED_LANGUAGES = {"fr", "ht"}
 
 
+SAMPLE_RATE = 16_000
+
+
 class SpeechUnavailable(RuntimeError):
     pass
+
+
+def decode_audio(audio: bytes):
+    """Decode any container/codec PyAV supports into 16 kHz mono float32.
+
+    faster-whisper's own decoder passes ``metadata_errors`` to ``av.open``,
+    which PyAV 15+ no longer accepts; this equivalent avoids that argument.
+    """
+    import av
+    import numpy as np
+
+    resampler = av.audio.resampler.AudioResampler(format="s16", layout="mono", rate=SAMPLE_RATE)
+    chunks = []
+    try:
+        with av.open(io.BytesIO(audio), mode="r") as container:
+            for frame in container.decode(audio=0):
+                for resampled in resampler.resample(frame):
+                    chunks.append(resampled.to_ndarray().reshape(-1))
+            for resampled in resampler.resample(None):  # flush
+                chunks.append(resampled.to_ndarray().reshape(-1))
+    except (av.error.FFmpegError, ValueError, IndexError) as exc:
+        raise ValueError("Audio could not be decoded") from exc
+    if not chunks:
+        raise ValueError("Audio contains no samples")
+    return np.concatenate(chunks).astype(np.float32) / 32768.0
 
 
 class LocalTranscriber:
@@ -30,7 +58,10 @@ class LocalTranscriber:
 
     @property
     def model_name(self) -> str:
-        return f"faster-whisper-{self._model_size}"
+        # AI_ENGINE_WHISPER_MODEL may be a size ("small") or a local model folder.
+        name = os.path.basename(os.path.normpath(self._model_size))
+        name = name or self._model_size
+        return f"faster-{name}" if name.startswith("whisper") else f"faster-whisper-{name}"
 
     def _load(self):
         if self._model is not None:
@@ -53,11 +84,12 @@ class LocalTranscriber:
     def _transcribe_sync(self, audio: bytes, language: str) -> dict:
         model = self._load()
         started = time.perf_counter()
+        samples = decode_audio(audio)  # ValueError for undecodable audio
         try:
-            segments, info = model.transcribe(io.BytesIO(audio), language=language, beam_size=1, vad_filter=True)
+            segments, info = model.transcribe(samples, language=language, beam_size=1, vad_filter=True)
             text = " ".join(segment.text.strip() for segment in segments).strip()
-        except Exception as exc:  # undecodable audio, codec errors
-            raise ValueError("Audio could not be decoded") from exc
+        except Exception as exc:  # engine failure, not a client error
+            raise SpeechUnavailable("Transcription failed") from exc
         return {
             "text": text,
             "language": language,
