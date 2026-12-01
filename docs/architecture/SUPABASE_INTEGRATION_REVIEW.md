@@ -167,3 +167,17 @@ To refresh the hosted database facts without writing: `backend/scripts/verify-po
 - `anon`/`authenticated` keep `USAGE` on sequence `public.migrations_id_seq`, created before the revocations. Low risk (no Data API path to it), but it should be revoked.
 - **Supabase default privileges grant `anon`/`authenticated` full rights on every *new* table, sequence and function in `public`.** Every future migration must therefore revoke explicitly, as the current ones do for tables. Alternatively, a reviewed migration can `ALTER DEFAULT PRIVILEGES … REVOKE` for the `postgres` role in `public`.
 - The migrations' `down()` methods re-grant API roles and must not be run.
+
+**Follow-up migration prepared, not applied remotely:** `backend/src/migrations/1794880000000-RevokeResidualApiRoleGrants.ts`.
+- **What it does:**
+  - revokes all API-role (`PUBLIC`, `anon`, `authenticated`) rights on existing `public` sequences and functions;
+  - revokes the schema-level default privileges for `anon`/`authenticated` on future tables, sequences and functions of the migration role;
+  - leaves tables, rows, RLS and policies untouched;
+  - its `down()` refuses to roll back.
+- **Tested on the isolated local PostgreSQL 17 database**, after emulating Supabase's default privileges:
+  - all 11 migrations applied;
+  - no API-role grants on tables, sequences or functions;
+  - a table and sequence created afterwards receive none;
+  - a function created afterwards still receives `EXECUTE` for `PUBLIC` (global PostgreSQL default, documented in the migration);
+  - schema verification passed with 0 errors;
+  - backend unit tests: 211/211.

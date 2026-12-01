@@ -204,6 +204,7 @@ async function verifySchema(db) {
     'AdminAccountLifecycleAndAudit1794877000000',
     'EnforceBackendOnlyDataAccess1794878000000',
     'LegalChunkEmbeddings1794879000000',
+    'RevokeResidualApiRoleGrants1794880000000',
   ];
   const tablesExpected = [
     'user', 'user-role', 'roles', 'legal_case', 'legal_case_revision',
