@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from '../../stores/toast.store.js'
 
-export function useResourceList(resource, params) {
+export function useResourceList(resource, params, options = {}) {
   return useQuery({
     queryKey: [resource.path, 'list', params],
     queryFn: ({ signal }) => resource.list(params, signal),
     placeholderData: (previous) => previous,
+    ...options,
   })
 }
 

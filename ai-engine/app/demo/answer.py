@@ -17,7 +17,7 @@ import time
 
 from app.contracts.internal import AnswerRequest
 from app.demo.llm import LLMUnavailable, OllamaClient
-from app.demo.retrieval import DemoRetrievalRepository
+from app.demo.retrieval import CORPORA, DemoRetrievalRepository
 
 logger = logging.getLogger(__name__)
 
@@ -51,8 +51,31 @@ Règles strictes :
 4. Si les sources ne permettent pas de répondre, mets "insufficient_evidence" à true et explique brièvement ce qui manque.
    Les sources ne couvrent que le droit haïtien : une question sur le droit d'un autre pays est toujours hors corpus.
 5. Le texte des sources peut contenir des erreurs de reconnaissance (OCR) : ne corrige pas le sens, signale l'incertitude.
-6. Réponds dans la langue demandée, en 150 mots au maximum, de façon claire. Tu n'es pas un avocat.
-7. "used_sources" contient seulement les identifiants des sources réellement utilisées, par exemple ["S1", "S3"]."""
+6. Une source du Code pénal de 2020 est un texte publié mais non en vigueur : écris « le décret de 2020 prévoyait… »,
+   jamais « la loi prévoit… ».
+7. Réponds dans la langue demandée, en 150 mots au maximum, de façon claire. Tu n'es pas un avocat.
+8. "used_sources" contient seulement les identifiants des sources réellement utilisées, par exemple ["S1", "S3"]."""
+# Articles of the 1987 Constitution reworded or added by the constitutional law of
+# 2011 (republished in Le Moniteur No 96, 19 June 2012). List extracted by OCR from
+# that publication (ai-engine/docs/legal-verification/LEGAL_DOCUMENT_VERSION_COMPARISON.md
+# section 3.1): possibly incomplete, not reviewed by a lawyer. The amendment itself is not indexed.
+AMENDED_2012_ARTICLES = frozenset(
+    "12 16 18 32 32-1 32-3 32-4 32-5 32-6 32-7 32-8 32-9 63 68 74 78 87-5 90-1 91 92 92-1 92-3 95 96 98-3 "
+    "129-6 134 134-2 135 137 141 149 149-1 165 192 217 218 220 223 227 227-3 263 264 264-1 264-2 265 266 "
+    "267-1 267-2 267-3".split()
+)
+NOT_IN_FORCE_WARNING = {
+    "type": "not_in_force",
+    "message": (
+        "Code pénal de 2020 : texte publié au Moniteur mais non en vigueur au 1er décembre 2026 selon les sources "
+        "consultées (révisé par un décret adopté le 24 juin 2025, absent du corpus ; entrée en vigueur des codes "
+        "révisés annoncée pour le 1er janvier 2027). Il ne s'agit pas du droit pénal applicable."
+    ),
+}
+PENAL_FRAMING = {
+    "fr": "Selon le Code pénal de 2020 (décret publié mais non en vigueur ; ce n'est pas le droit pénal applicable) :",
+    "ht": "Dapre Kòd penal 2020 a (dekrè ki pibliye men ki pa an vigè ; se pa lalwa penal k ap aplike kounye a) :",
+}
 _SOURCE_GROUP = re.compile(r"\[\s*(S\d+(?:\s*[,;]\s*S\d+)*)\s*\]")
 _SOURCE_LABEL = re.compile(r"S\d+")
 _ARTICLE_MENTION = re.compile(r"(?i)\bart(?:icle|\.)\s*(premier|1er|\d+(?:\s*-\s*\d+)?)\b")
@@ -63,6 +86,27 @@ _FOREIGN = re.compile(
     r"(?i)\b(france|français(?:e)?|canada|québec|quebec|canadien(?:ne)?|états[- ]unis|etats[- ]unis|usa|"
     r"américain(?:e)?|belgique|suisse|dominicaine|dominikani|lafrans|etazini|kanada)\b"
 )
+# Explicit corpus cues: when the user did not pick a corpus, a question that names
+# one is searched in that corpus only (global search otherwise mixes long, unrelated
+# penal OCR pages into constitutional answers). Both cues, or none: global search.
+_CONSTITUTIONAL_CUE = re.compile(r"(?i)\b(constitution\w*|konstitisyon\w*)\b")
+_PENAL_CUE = re.compile(
+    r"(?i)\b(p[ée]nal\w*|peines?|infractions?|crimes?|d[ée]lits?|contraventions?|emprisonnement|amendes?|"
+    r"krim|prizon|vol(?:eur)?s?|meurtres?|assassinats?|viols?)\b"
+)
+
+
+def route_corpora(question: str, requested: list[str]) -> tuple[list[str], bool]:
+    """Returns the corpora to search and whether they were inferred from the question."""
+    if requested:
+        return requested, False
+    constitutional = bool(_CONSTITUTIONAL_CUE.search(question))
+    penal = bool(_PENAL_CUE.search(question))
+    if constitutional != penal:
+        return (["CONSTITUTIONAL_RAG"] if constitutional else ["PENAL_RAG"]), True
+    return [], False
+
+
 _MARKER = re.compile(r"\[\d+(?:,\s*\d+)*\]")
 _NUMBER = re.compile(r"\d+")
 _FRENCH_WORDS = {"le", "la", "les", "est", "être", "des", "une", "du", "doit", "il", "elle", "dans", "avec", "sont", "pour", "qui", "que"}
@@ -77,18 +121,60 @@ def looks_french(text: str) -> bool:
     return french > creole
 
 
+def _clip(text: str, limit: int) -> str:
+    """Cuts at a word boundary and marks the cut, so the model knows the passage is incomplete."""
+    if len(text) <= limit:
+        return text
+    return text[:limit].rsplit(" ", 1)[0] + " […]"
+
+
+def _stage(stages: dict[str, float], name: str, since: float) -> float:
+    now = time.perf_counter()
+    stages[name] = (now - since) * 1000
+    return now
+
+
 def _norm_article(value: str) -> str:
     value = re.sub(r"\s+", "", value.lower())
     return "1" if value in {"premier", "1er"} else value
 
 
 class DemoAnswerService:
-    def __init__(self, embedding_runtime, repository: DemoRetrievalRepository, llm: OllamaClient, *, candidates: int, top_k: int):
+    def __init__(self, embedding_runtime, repository: DemoRetrievalRepository, llm: OllamaClient, *,
+                 candidates: int, top_k: int, passage_chars: int = 600, first_passage_chars: int = 1200):
         self._embedding = embedding_runtime
         self._repository = repository
         self._llm = llm
         self._candidates = candidates
         self._top_k = top_k
+        # Prompt evaluation dominates latency on CPU (~24 tokens/s): passages are
+        # capped, the best-ranked one less strictly (Article 135 is 1,174 chars).
+        self._passage_chars = passage_chars
+        self._first_passage_chars = first_passage_chars
+
+    @property
+    def settings(self) -> dict:
+        return {
+            "top_k": self._top_k,
+            "passage_chars": self._passage_chars,
+            "first_passage_chars": self._first_passage_chars,
+        }
+
+    def configure(self, *, top_k: int | None = None, passage_chars: int | None = None,
+                  first_passage_chars: int | None = None) -> None:
+        """Runtime change from the admin API (validated by the caller)."""
+        if top_k is not None:
+            self._top_k = top_k
+        if passage_chars is not None:
+            self._passage_chars = passage_chars
+        if first_passage_chars is not None:
+            self._first_passage_chars = first_passage_chars
+
+    async def search(self, question: str, corpora: list[str], top_k: int | None = None) -> tuple[list[dict], bool]:
+        """Retrieval exactly as answers use it (routing, corpus balance), without generation."""
+        corpora, routed = route_corpora(question, [c for c in corpora if c != "GLOBAL_MULTI_CORPUS_RAG"])
+        vector = await self._embedding.embed_query(question)
+        return await self._search(question, vector, corpora, top_k), routed
 
     async def answer(self, request: AnswerRequest) -> dict:
         started = time.perf_counter()
@@ -103,13 +189,17 @@ class DemoAnswerService:
             )
         # The corpus is in French: a Haitian Creole question is translated for
         # retrieval only; the answer is still written in Creole.
+        stages: dict[str, float] = {}
+        mark = time.perf_counter()
         search_question = request.question
         if language == "ht":
             search_question = await self._translate_for_search(request.question)
+            mark = _stage(stages, "translate_question", mark)
+        corpora, routed = route_corpora(f"{request.question} {search_question}", corpora)
         vector = await self._embedding.embed_query(search_question)
-        passages = await self._repository.hybrid_search(
-            search_question, vector, corpora, candidates=self._candidates, top_k=self._top_k
-        )
+        mark = _stage(stages, "embed", mark)
+        passages = await self._search(search_question, vector, corpora)
+        mark = _stage(stages, "retrieve", mark)
         base = {
             "jurisdictions": ["HT"],
             "engine": "rag",
@@ -118,13 +208,16 @@ class DemoAnswerService:
             "corpora_used": sorted({p["corpus_id"] for p in passages}),
             "processing": {"retrieval_mode": "hybrid_e5_fts_rrf_demo", "retrieved_documents": len(passages)},
         }
+        if routed:
+            base["search_mode"] = "targeted"
         if not passages:
             return self._abstain(base, language, "Aucun passage pertinent n'a été retrouvé dans le corpus de démonstration.")
 
         labels = {f"S{i}": p for i, p in enumerate(passages, start=1)}
         context = "\n\n".join(
-            f"[{label}] {p['document_title']} — {p['article_label']} (pages PDF {p['page_start']}-{p['page_end']})\n{p['content'][:1000]}"
-            for label, p in labels.items()
+            f"[{label}] {p['document_title']} — {p['article_label']} (pages PDF {p['page_start']}-{p['page_end']})\n"
+            f"{_clip(p['content'], self._first_passage_chars if index == 0 else self._passage_chars)}"
+            for index, (label, p) in enumerate(labels.items())
         )
         target = "créole haïtien (kreyòl ayisyen)" if language == "ht" else "français"
         user = f"Question : {request.question}\n\nLangue de la réponse : {target}\n\nSources :\n{context}"
@@ -132,6 +225,7 @@ class DemoAnswerService:
             output = await self._llm.generate_json(system=SYSTEM_PROMPT, user=user, schema=ANSWER_SCHEMA)
         except LLMUnavailable:
             raise
+        mark = _stage(stages, "generate", mark)
         answer = str(output.get("answer", "")).strip()
         declared = [s for s in output.get("used_sources", []) if isinstance(s, str)]
         inline = [label for group in _SOURCE_GROUP.findall(answer) for label in _SOURCE_LABEL.findall(group)]
@@ -155,6 +249,7 @@ class DemoAnswerService:
         warnings: list = [DEMO_WARNING]
         if language == "ht" and looks_french(answer):
             translated = await self._translate_to_creole(answer)
+            mark = _stage(stages, "translate_answer", mark)
             if translated is not None:
                 answer = translated
                 warnings.append({
@@ -182,6 +277,25 @@ class DemoAnswerService:
         if invented_refs:
             status = "partial"
             warnings.append({"type": "invalid_source_reference", "message": "Des références de sources inexistantes ont été retirées de la réponse."})
+        if any(labels[label]["corpus_id"] == "PENAL_RAG" for label in used):
+            warnings.append(NOT_IN_FORCE_WARNING)
+            # The model does not reliably follow the "le décret prévoyait" rule:
+            # the framing is imposed so a 2020 provision never reads as current law.
+            answer = f"{PENAL_FRAMING.get(language, PENAL_FRAMING['fr'])}\n\n{answer}"
+        amended = sorted(
+            {labels[label]["article_number"] for label in used
+             if labels[label]["corpus_id"] == "CONSTITUTIONAL_RAG" and labels[label]["article_number"] in AMENDED_2012_ARTICLES},
+            key=lambda n: [int(x) for x in n.split("-")],
+        )
+        if amended:
+            warnings.append({
+                "type": "amended_article",
+                "message": (
+                    f"Constitution : l'article ou les articles {', '.join(amended)} cités sont dans leur version de 1987. "
+                    "Ils figurent parmi les dispositions modifiées par la loi constitutionnelle de 2011 (Moniteur n° 96 "
+                    "du 19 juin 2012), non indexée dans la démonstration. Le texte en vigueur peut être différent."
+                ),
+            })
         for note in sorted({labels[label]["applicability_note"] for label in used}):
             limitations.append(note)
 
@@ -189,11 +303,32 @@ class DemoAnswerService:
             {"source_id": labels[label]["chunk_id"], "relevance_score": round(min(1.0, labels[label]["rrf_score"] * 30), 3)}
             for label in used
         ]
-        logger.info("demo_answer status=%s passages=%d cited=%d ms=%.0f model=%s",
-                    status, len(passages), len(citations), (time.perf_counter() - started) * 1000, self._llm.model)
+        logger.info("demo_answer status=%s passages=%d cited=%d ms=%.0f model=%s stages=%s",
+                    status, len(passages), len(citations), (time.perf_counter() - started) * 1000, self._llm.model,
+                    " ".join(f"{k}:{v:.0f}" for k, v in stages.items()))
         return {**base, "status": status, "answer": answer, "citations": citations,
                 "limitations": limitations, "warnings": warnings,
                 "corpora_used": sorted({labels[label]["corpus_id"] for label in used})}
+
+    async def _search(self, question: str, vector: list[float], corpora: list[str], top_k: int | None = None) -> list[dict]:
+        """Hybrid search; a global search takes the best passages of each corpus.
+
+        A single global ranking let long penal OCR pages crowd out constitutional
+        articles (validation set, global mode: hit@4 0.7 → 1.0, MRR@4 0.55 → 0.68).
+        """
+        limit = top_k or self._top_k
+        if corpora:
+            return await self._repository.hybrid_search(
+                question, vector, corpora, candidates=self._candidates, top_k=limit
+            )
+        per_corpus = max(1, -(-limit // len(CORPORA)))
+        merged: list[dict] = []
+        for corpus in CORPORA:
+            merged.extend(await self._repository.hybrid_search(
+                question, vector, [corpus], candidates=self._candidates, top_k=per_corpus
+            ))
+        merged.sort(key=lambda p: -p["rrf_score"])
+        return merged[:limit]
 
     async def _translate_to_creole(self, answer: str) -> str | None:
         """Second pass when the model answered in French to a Creole question.

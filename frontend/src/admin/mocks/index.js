@@ -25,10 +25,9 @@ const DATA = {
     renewsAt: day(-30 - i),
   })),
   models: [
-    { id: 'm-rag-fr', name: 'Modèle de réponse (français) — démo', task: 'Génération avec recherche', baseModel: 'À renseigner', activeVersion: '0.3.0', status: 'deployed' },
-    { id: 'm-rag-ht', name: 'Modèle de réponse (kreyòl) — démo', task: 'Génération avec recherche', baseModel: 'À renseigner', activeVersion: '0.2.1', status: 'deployed' },
-    { id: 'm-pre', name: 'Modèle pré-entraîné — démo', task: 'Génération', baseModel: 'À renseigner', activeVersion: '0.1.0', status: 'draft' },
-    { id: 'm-emb', name: 'Modèle d’embeddings — démo', task: 'Embeddings', baseModel: 'À renseigner', activeVersion: '1.0.0', status: 'deployed' },
+    { id: 'llm:modele-demo:3b', name: 'modele-demo:3b', task: 'rag', activeVersion: 'démo', status: 'active', loaded: true },
+    { id: 'llm:modele-demo:1.5b', name: 'modele-demo:1.5b', task: 'rag', activeVersion: 'démo', status: 'configured', loaded: false },
+    { id: 'embedding', name: 'Modèle d’embeddings — démo', task: 'embeddings', activeVersion: 'démo', status: 'active' },
   ],
   'model-versions': ['m-rag-fr', 'm-rag-ht', 'm-pre', 'm-emb'].flatMap((modelId, m) =>
     times(3, (i) => ({
@@ -70,10 +69,14 @@ const DATA = {
   evaluations: times(6, (i) => ({
     id: `ev-${i + 1}`,
     name: `Benchmark démo ${i + 1}`,
-    model: pick(['Réponse FR', 'Réponse HT'], i),
-    sourceRecall: (0.65 + (i % 3) * 0.06).toFixed(2),
-    citationPrecision: (0.7 + (i % 4) * 0.05).toFixed(2),
-    abstention: (0.8 + (i % 2) * 0.05).toFixed(2),
+    kind: pick(['retrieval', 'answers'], i),
+    model: pick(['modele-demo:3b', 'modele-demo:1.5b'], i),
+    progress: { done: 6, total: 6 },
+    sourceRecall: 0.65 + (i % 3) * 0.06,
+    citationPrecision: 0.7 + (i % 4) * 0.05,
+    abstention: 0.8 + (i % 2) * 0.05,
+    avgLatencySeconds: 60 + i * 5,
+    errors: 0,
     status: pick(['completed', 'completed', 'running'], i),
     runAt: day(i * 3),
   })),
@@ -228,7 +231,7 @@ const SINGLES = {
   },
   settings: {
     general: { platformName: 'JuriPredict AI', supportEmail: 'support@exemple.org', maintenanceMode: false },
-    ai: { defaultLanguage: 'fr', temperature: 0.2, topK: 5, abstainWithoutSources: true },
+    ai: { llmModel: 'modele-demo:3b', temperature: 0.1, topK: 4, firstPassageChars: 1200, passageChars: 600, abstainWithoutSources: true },
     notifications: { failedJobs: true, pendingReviews: true, securityEvents: true },
     privacy: { anonymizeLogs: true, storeConversations: false, allowTrainingOnConversations: false },
     retention: { conversationsDays: 90, auditLogsDays: 365, uploadsDays: 30 },

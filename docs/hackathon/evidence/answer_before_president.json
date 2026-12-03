@@ -1,0 +1,40 @@
+{
+ "status": "success",
+ "answer": "Pour être élu Président de la République d'Haïti, il faut : a) Etre haïtien d'origine et n'avoir jamais renoncé à sa nationalité; b) Être âgé de 35 ans au jour des élections; c) Jouir de ses droits civils et politiques et n'avoir jamais été condamné à une peine afflictive et infamante pour crime de droit commun; d) Être propriétaire en Haïti d'un immeuble et avoir une résidence habituelle dans le pays; e) Résider dans le pays pendant cinq années consécutives avant les élections; f) Avoir reçu décharge de sa gestion si on a été comptable de deniers publics. En outre, il est nécessaire de prêter serment devant l'Assemblée Nationale respectant la Constitution et les Lois de la République.",
+ "jurisdictions": [
+  "HT"
+ ],
+ "citations": [
+  {
+   "source_id": "8e45f333-7cad-4b3c-9acb-62793fa3f9c4",
+   "relevance_score": 0.484
+  }
+ ],
+ "limitations": [
+  "Corpus de démonstration non vérifié juridiquement ; les textes peuvent contenir des erreurs d'extraction ou d'OCR.",
+  "Vérifiez toujours le texte officiel publié au Moniteur avant toute utilisation.",
+  "Texte original de 1987 issu de la couche texte du PDF (qualité OCR dégradée). La loi constitutionnelle de 2011 (Moniteur n° 96 du 19 juin 2012) n'est pas indexée : plusieurs articles, dont 134 et 135, ont été modifiés. Applicabilité non vérifiée."
+ ],
+ "warnings": [
+  {
+   "type": "demo_unverified",
+   "message": "Mode démonstration : corpus non vérifié juridiquement (texte extrait automatiquement, parfois par OCR non relu). Réponse générée par un modèle local ; ce n'est pas un avis juridique."
+  },
+  {
+   "type": "amended_article",
+   "message": "Constitution : l'article ou les articles 135 cités sont dans leur version de 1987. Ils figurent parmi les dispositions modifiées par la loi constitutionnelle de 2011 (Moniteur n° 96 du 19 juin 2012), non indexée dans la démonstration. Le texte en vigueur peut être différent."
+  }
+ ],
+ "engine": "rag",
+ "language": "fr",
+ "corpora_used": [
+  "CONSTITUTIONAL_RAG"
+ ],
+ "search_mode": "global",
+ "processing": {
+  "retrieval_mode": "hybrid_e5_fts_rrf_demo",
+  "retrieved_documents": 4
+ },
+ "_seconds": 137.5,
+ "_label": "before-1000"
+}

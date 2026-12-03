@@ -69,16 +69,31 @@ function ChatHeaderActions({ conversation, ephemeral }) {
   )
 }
 
+// A local model can take one to two minutes: the indicator shows the elapsed time
+// and says why, so a long wait does not look like a frozen page. The counter is
+// hidden from screen readers; only the phase message is announced.
 function PendingIndicator() {
   const t = useT()
+  const [seconds, setSeconds] = useState(0)
+  useEffect(() => {
+    const started = Date.now()
+    const timer = setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000)
+    return () => clearInterval(timer)
+  }, [])
+  const phase = seconds < 5
+    ? t('En attente de la réponse du service…')
+    : seconds < 20
+      ? t('Rédaction de la réponse à partir des articles retrouvés…')
+      : t('Le modèle local rédige toujours la réponse ; cela peut prendre une à deux minutes.')
   return (
-    <div role="status" className="flex animate-fade-in items-center gap-3 text-sm text-fg-muted">
+    <div className="flex animate-fade-in items-center gap-3 text-sm text-fg-muted">
       <span className="flex gap-1" aria-hidden="true">
         {[0, 150, 300].map((delay) => (
           <span key={delay} className="size-1.5 animate-pulse rounded-full bg-primary" style={{ animationDelay: `${delay}ms` }} />
         ))}
       </span>
-      {t('En attente de la réponse du service…')}
+      <span role="status">{phase}</span>
+      {seconds >= 5 && <span aria-hidden="true" className="tabular-nums">{t('{seconds} s', { seconds })}</span>}
     </div>
   )
 }

@@ -83,7 +83,13 @@ export interface AIEngineClient {
   explain(request: AIExplainRequest, signal?: AbortSignal): Promise<AIExplainResponse>;
   /** Local speech-to-text (demo). Optional: clients without it report the service as unavailable. */
   transcribe?(audio: Buffer, contentType: string, language: 'fr' | 'ht', signal?: AbortSignal): Promise<AITranscription>;
+  /** Private RAG administration (demo engine). Optional: clients without it report the service as unavailable. */
+  adminRag?<T>(method: 'GET' | 'POST' | 'PATCH', path: AdminRagPath, body?: unknown): Promise<T>;
 }
+
+/** The only AI Engine admin paths the API may call (no caller-controlled path). */
+export const ADMIN_RAG_PATHS = ['models', 'settings', 'retrieval-test', 'evaluations'] as const;
+export type AdminRagPath = (typeof ADMIN_RAG_PATHS)[number];
 
 export interface AITranscription {
   text: string;

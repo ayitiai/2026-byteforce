@@ -43,8 +43,8 @@ export const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
 const AUDIO_TYPES = /^audio\/(webm|ogg|wav|x-wav|mpeg|mp4)(\s*;.*)?$/i;
 
 const DEMO_CORPORA = [
-  { id: 'CONSTITUTIONAL_RAG', label: 'Constitution', description: 'Constitution haïtienne de 1987 (démonstration, non vérifiée)', document_type: 'constitution' },
-  { id: 'PENAL_RAG', label: 'Code pénal', description: 'Code pénal haïtien de 2020 (démonstration, OCR non relu)', document_type: 'code' },
+  { id: 'CONSTITUTIONAL_RAG', label: 'Constitution', description: 'Constitution haïtienne de 1987, texte original sans l\'amendement de 2011 (démonstration, non vérifiée)', document_type: 'constitution' },
+  { id: 'PENAL_RAG', label: 'Code pénal', description: 'Code pénal haïtien de 2020 : texte publié, non en vigueur (démonstration, OCR non relu)', document_type: 'code' },
 ] as const;
 
 export interface PublicArticle {

@@ -46,8 +46,9 @@ SOURCES = {
         "official_url": "https://budget.gouv.ht/storage/app/uploads/public/5f4/5d6/08d/5f45d608db0a3669745147.pdf",
         "extraction_method": "embedded_text_layer",
         "applicability_note": (
-            "Texte de 1987 issu de la couche texte du PDF (qualité OCR dégradée). L'amendement de 2011 "
-            "n'est pas indexé : certaines dispositions peuvent avoir été modifiées. Applicabilité non vérifiée."
+            "Texte original de 1987 issu de la couche texte du PDF (qualité OCR dégradée). La loi constitutionnelle "
+            "de 2011 (Moniteur n° 96 du 19 juin 2012) n'est pas indexée : plusieurs articles, dont 134 et 135, ont été "
+            "modifiés. Applicabilité non vérifiée."
         ),
     },
     "penal-code-2020": {
@@ -66,9 +67,10 @@ SOURCES = {
         "segmentation": "page",
         "layout_pages": ROOT / "data/document-artifacts/penal-code-2020/run-20261130-ocr-layout/extracted-pages.jsonl",
         "applicability_note": (
-            "Texte obtenu par OCR automatique non relu ; authenticité de la copie non établie. Le registre du "
-            "corpus signale une révision adoptée en 2025 et un report d'entrée en vigueur, non vérifiés. "
-            "Applicabilité non vérifiée."
+            "Décret de 2020 publié au Moniteur mais non en vigueur au 1er décembre 2026 selon les sources consultées "
+            "(révisé par un décret adopté le 24 juin 2025, absent du corpus ; entrée en vigueur des codes révisés "
+            "annoncée pour le 1er janvier 2027). Référence historique, pas le droit pénal applicable. Texte obtenu par "
+            "OCR automatique non relu, copie non comparée à l'original."
         ),
     },
 }

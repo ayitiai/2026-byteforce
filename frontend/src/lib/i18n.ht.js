@@ -1066,4 +1066,13 @@ export const HT = {
   'Formule': 'Plan',
   'Compte': 'Kont',
   'Référentiel statique du frontend; aucune API de gestion des rôles n’est exposée.': 'Lis wòl sa a fiks nan frontend lan; pa gen API pou jere wòl yo.',
+  'Rédaction de la réponse à partir des articles retrouvés…': 'N ap ekri repons lan apati atik nou jwenn yo…',
+  'Le modèle local rédige toujours la réponse ; cela peut prendre une à deux minutes.': 'Modèl lokal la toujou ap ekri repons lan ; sa ka pran youn a de minit.',
+  '{seconds} s': '{seconds} segonn',
+  'Benchmarks réels du pipeline RAG sur les questions annotées par l’équipe : indicateurs pour comparer modèles et réglages, pas une validation juridique.': 'Vrè benchmark pipeline RAG la sou kesyon ekip la make yo : endikatè pou konpare modèl ak reglaj, se pa yon validasyon jiridik.',
+  'L’abstention sans source est toujours active et ne peut pas être désactivée. Ces réglages reviennent aux valeurs du serveur à son redémarrage.': 'Refi reponn san sous toujou aktive, yo pa ka dezaktive l. Reglaj sa yo retounen sou valè sèvè a lè li redemare.',
+  'Modèles installés sur le moteur IA. Le LLM actif se choisit dans Configuration IA.': 'Modèl ki enstale sou motè IA a. Ou chwazi LLM aktif la nan Konfigirasyon IA.',
+  'Passages que le moteur de réponses retrouverait pour une question (routage et équilibrage entre corpus compris), sans génération.': 'Pasaj motè repons lan ta jwenn pou yon kesyon (ak oryantasyon ak ekilib ant kòpis yo), san li pa ekri repons.',
+  'Réglages appliqués immédiatement par le moteur de réponses. Mesurez l’effet d’un changement avec un benchmark (Évaluation IA).': 'Reglaj motè repons lan aplike touswit. Mezire efè yon chanjman ak yon benchmark (Evalyasyon IA).',
+  'pages PDF': 'paj PDF',
 }

@@ -34,6 +34,13 @@ async function bootstrap() {
     const document = SwaggerModule.createDocument(app, swaggerConfig);
     SwaggerModule.setup('api-docs', app, document);
   }
-  await app.listen(process.env.PORT ?? 3000);
+  // HOST (optional) restricts the listening interface, e.g. 127.0.0.1 for a local
+  // demo on a shared network; unset keeps the platform default (all interfaces).
+  const host = process.env.HOST?.trim();
+  if (host) {
+    await app.listen(process.env.PORT ?? 3000, host);
+  } else {
+    await app.listen(process.env.PORT ?? 3000);
+  }
 }
 void bootstrap();

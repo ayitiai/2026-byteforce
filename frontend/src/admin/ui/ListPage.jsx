@@ -10,12 +10,13 @@ import { ErrorPanel, LoadingRows, PageHeader } from './primitives.jsx'
 const PAGE_SIZE = 10
 
 /** Paginated, searchable and filterable collection; the base of the list pages. */
-export default function ListPage({ title, description, resource, columns, filters = [], baseParams, actions, rowTo, rowActions, notice, embedded }) {
+export default function ListPage({ title, description, resource, columns, filters = [], baseParams, actions, rowTo, rowActions, notice, embedded, refreshMs }) {
   const t = useT()
   const [search, setSearch] = useState('')
   const [values, setValues] = useState({})
   const [page, setPage] = useState(1)
-  const query = useResourceList(resource, { ...baseParams, ...values, search, page, pageSize: PAGE_SIZE })
+  // refreshMs: periodic reload for long-running server tasks (state always comes from the API).
+  const query = useResourceList(resource, { ...baseParams, ...values, search, page, pageSize: PAGE_SIZE }, refreshMs ? { refetchInterval: refreshMs } : {})
   const pageCount = Math.max(1, Math.ceil((query.data?.total ?? 0) / PAGE_SIZE))
 
   function setFilter(key, value) {

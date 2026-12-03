@@ -1,4 +1,4 @@
-import { BadGatewayException, Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { BadGatewayException, BadRequestException, ConflictException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type {
   AIAnalysisRequest,
@@ -9,7 +9,17 @@ import type {
   AIExplainRequest,
   AIExplainResponse,
   AITranscription,
+  AdminRagPath,
 } from './ai-answer.contract';
+import { ADMIN_RAG_PATHS } from './ai-answer.contract';
+
+const ADMIN_TIMEOUT_MS = 30_000;
+// French messages for the validation codes returned by the AI Engine admin routes.
+const ADMIN_ERROR_MESSAGES: Record<string, string> = {
+  llm_model_not_installed: 'Ce modèle n’est pas installé sur le moteur IA.',
+  first_passage_shorter_than_others: 'Le premier passage doit être au moins aussi long que les autres.',
+  evaluation_already_running: 'Une évaluation est déjà en cours. Attendez sa fin avant d’en lancer une autre.',
+};
 
 @Injectable()
 export class HttpAIEngineClient implements AIEngineClient {
@@ -50,6 +60,42 @@ export class HttpAIEngineClient implements AIEngineClient {
       signal,
       contentType,
     );
+  }
+
+  async adminRag<T>(method: 'GET' | 'POST' | 'PATCH', path: AdminRagPath, body?: unknown): Promise<T> {
+    if (!ADMIN_RAG_PATHS.includes(path)) throw new BadRequestException('Opération d’administration inconnue.');
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), ADMIN_TIMEOUT_MS);
+    try {
+      const response = await fetch(`${this.baseUrl}/internal/v1/admin/rag/${path}`, {
+        method,
+        redirect: 'manual',
+        headers: {
+          authorization: `Bearer ${this.serviceToken}`,
+          'content-type': 'application/json',
+          'x-request-id': randomUUID(),
+        },
+        ...(method !== 'GET' && body !== undefined ? { body: JSON.stringify(body) } : {}),
+        signal: controller.signal,
+      });
+      if (response.ok) return await response.json() as T;
+      const code = await response.json().then((payload: { detail?: { code?: string } }) => payload?.detail?.code).catch(() => undefined);
+      const message = code ? ADMIN_ERROR_MESSAGES[code] : undefined;
+      if (response.status === 409) throw new ConflictException({ code, message: message ?? 'Opération déjà en cours.' });
+      if (response.status === 422 || response.status === 400) {
+        throw new BadRequestException({ code, message: message ?? 'Valeurs refusées par le moteur IA.' });
+      }
+      if (response.status === 429 || response.status >= 500) {
+        throw new ServiceUnavailableException({ code: 'ai_engine_unavailable', message: 'Le moteur IA est momentanément indisponible.' });
+      }
+      throw new BadGatewayException({ code: 'ai_engine_bad_response', message: 'Le moteur IA n’a pas pu traiter cette demande.' });
+    } catch (error) {
+      if (error instanceof ConflictException || error instanceof BadRequestException
+        || error instanceof ServiceUnavailableException || error instanceof BadGatewayException) throw error;
+      throw new ServiceUnavailableException({ code: 'ai_engine_unavailable', message: 'Le moteur IA est momentanément indisponible.' });
+    } finally {
+      clearTimeout(timeout);
+    }
   }
 
   private async post<T>(

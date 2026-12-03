@@ -16,6 +16,9 @@ class DemoSettings:
     ollama_timeout_seconds: int
     top_k: int
     candidates: int
+    passage_chars: int
+    first_passage_chars: int
+    ollama_keep_alive: str
 
     @classmethod
     def from_env(cls) -> "DemoSettings":
@@ -31,4 +34,7 @@ class DemoSettings:
             ollama_timeout_seconds=int(os.getenv("AI_ENGINE_OLLAMA_TIMEOUT_SECONDS", "240")),
             top_k=int(os.getenv("AI_ENGINE_DEMO_TOP_K", "4")),
             candidates=int(os.getenv("AI_ENGINE_DEMO_CANDIDATES", "20")),
+            passage_chars=int(os.getenv("AI_ENGINE_DEMO_PASSAGE_CHARS", "600")),
+            first_passage_chars=int(os.getenv("AI_ENGINE_DEMO_FIRST_PASSAGE_CHARS", "1200")),
+            ollama_keep_alive=os.getenv("AI_ENGINE_OLLAMA_KEEP_ALIVE", "30m"),
         )

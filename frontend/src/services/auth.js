@@ -26,6 +26,8 @@ async function getClient() {
 const MESSAGES = [
   [/invalid login credentials/i, 'Courriel ou mot de passe incorrect.'],
   [/email not confirmed/i, 'Confirmez d’abord votre adresse à l’aide du lien reçu par courriel.'],
+  // Checked before the generic "already exists": a duplicate MFA factor is not a duplicate account.
+  [/factor|friendly name/i, 'La double authentification n’a pas pu être préparée. Rechargez la page pour recommencer.'],
   [/already registered|already exists/i, 'Un compte existe déjà avec ce courriel. Connectez-vous plutôt.'],
   [/password should be at least/i, 'Le mot de passe est trop court.'],
   [/rate limit|too many/i, 'Trop de tentatives. Patientez quelques minutes avant de réessayer.'],
@@ -155,10 +157,35 @@ export async function getMfaStatus() {
   return { verified: data.currentLevel === 'aal2', enrolled: data.nextLevel === 'aal2' }
 }
 
-/** Starts a TOTP enrollment; returns the factor id and the QR code to scan. */
-export async function enrollTotp() {
+let pendingEnrollment = null
+
+/**
+ * Starts a TOTP enrollment; returns the factor id and the QR code to scan.
+ * Concurrent calls (React StrictMode runs effects twice in development) share
+ * one enrollment instead of racing into a duplicate-factor error.
+ */
+export function enrollTotp() {
+  pendingEnrollment ??= startTotpEnrollment().finally(() => {
+    pendingEnrollment = null
+  })
+  return pendingEnrollment
+}
+
+async function startTotpEnrollment() {
   const supabase = await getClient()
-  const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp' })
+  // An unverified factor left by an abandoned attempt blocks a new enrollment.
+  // Only unverified TOTP factors are removed; a verified factor is never touched.
+  const { data: factors, error: listError } = await supabase.auth.mfa.listFactors()
+  if (listError) throw toFrenchError(listError)
+  const stale = (factors?.all ?? []).filter((factor) => factor.factor_type === 'totp' && factor.status === 'unverified')
+  for (const factor of stale) {
+    const { error } = await supabase.auth.mfa.unenroll({ factorId: factor.id })
+    if (error) throw toFrenchError(error)
+  }
+  const { data, error } = await supabase.auth.mfa.enroll({
+    factorType: 'totp',
+    friendlyName: `JuriPredict ${new Date().toISOString()}`,
+  })
   if (error) throw toFrenchError(error)
   return { factorId: data.id, qrCode: data.totp.qr_code }
 }

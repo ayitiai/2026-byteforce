@@ -7,14 +7,16 @@ const auth = {
   getSession: vi.fn(),
   updateUser: vi.fn(),
 }
+const mfa = { listFactors: vi.fn(), unenroll: vi.fn(), enroll: vi.fn() }
 
 vi.mock('./config.js', () => ({ SUPABASE_URL: 'https://projet.supabase.co', SUPABASE_ANON_KEY: 'cle-publique' }))
-vi.mock('@supabase/supabase-js', () => ({ createClient: vi.fn(() => ({ auth })) }))
+vi.mock('@supabase/supabase-js', () => ({ createClient: vi.fn(() => ({ auth: { ...auth, mfa } })) }))
 
-const { completeSignIn, signInWithGoogle, signInWithPassword, signUpWithPassword } = await import('./auth.js')
+const { completeSignIn, enrollTotp, signInWithGoogle, signInWithPassword, signUpWithPassword } = await import('./auth.js')
 
 beforeEach(() => {
   Object.values(auth).forEach((fn) => fn.mockReset())
+  Object.values(mfa).forEach((fn) => fn.mockReset())
   sessionStorage.clear()
 })
 
@@ -51,5 +53,35 @@ describe('auth service (Supabase)', () => {
   it('translates provider errors into French', async () => {
     auth.signInWithPassword.mockResolvedValue({ data: {}, error: { message: 'Invalid login credentials' } })
     await expect(signInWithPassword({ email: 'a@b.org', password: 'x' })).rejects.toThrow('Courriel ou mot de passe incorrect.')
+  })
+
+  it('removes an abandoned unverified TOTP factor, keeps verified ones, then enrolls', async () => {
+    mfa.listFactors.mockResolvedValue({
+      data: { all: [
+        { id: 'old', factor_type: 'totp', status: 'unverified' },
+        { id: 'kept', factor_type: 'totp', status: 'verified' },
+      ] },
+      error: null,
+    })
+    mfa.unenroll.mockResolvedValue({ error: null })
+    mfa.enroll.mockResolvedValue({ data: { id: 'new', totp: { qr_code: 'data:image/svg+xml,qr' } }, error: null })
+    await expect(enrollTotp()).resolves.toEqual({ factorId: 'new', qrCode: 'data:image/svg+xml,qr' })
+    expect(mfa.unenroll).toHaveBeenCalledTimes(1)
+    expect(mfa.unenroll).toHaveBeenCalledWith({ factorId: 'old' })
+    expect(mfa.enroll).toHaveBeenCalledWith(expect.objectContaining({ factorType: 'totp', friendlyName: expect.stringMatching(/^JuriPredict /) }))
+  })
+
+  it('shares one enrollment between concurrent calls (StrictMode double effect)', async () => {
+    mfa.listFactors.mockResolvedValue({ data: { all: [] }, error: null })
+    mfa.enroll.mockResolvedValue({ data: { id: 'f1', totp: { qr_code: 'qr' } }, error: null })
+    const [first, second] = await Promise.all([enrollTotp(), enrollTotp()])
+    expect(first).toEqual(second)
+    expect(mfa.enroll).toHaveBeenCalledTimes(1)
+  })
+
+  it('never reports a duplicate MFA factor as an existing account', async () => {
+    mfa.listFactors.mockResolvedValue({ data: { all: [] }, error: null })
+    mfa.enroll.mockResolvedValue({ data: null, error: { message: 'A factor with the friendly name "" for this user already exists' } })
+    await expect(enrollTotp()).rejects.toThrow('La double authentification n’a pas pu être préparée. Rechargez la page pour recommencer.')
   })
 })

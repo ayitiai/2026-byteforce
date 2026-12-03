@@ -1,0 +1,332 @@
+[
+ {
+  "model": "qwen2.5:3b",
+  "status": "completed",
+  "metrics": {
+   "source_recall": 1.0,
+   "hit_at_1": null,
+   "mrr": null,
+   "citation_precision": 0.364,
+   "abstention": 1.0,
+   "avg_latency_s": 84.0,
+   "errors": 0
+  },
+  "cases": [
+   {
+    "id": "fr-const-president",
+    "expected": [
+     "135"
+    ],
+    "status": "success",
+    "abstained": false,
+    "cited_articles": [
+     "147",
+     "135",
+     "94-2",
+     "137"
+    ],
+    "latency_s": 54.2,
+    "warnings": [
+     "demo_unverified",
+     "amended_article"
+    ]
+   },
+   {
+    "id": "fr-penal-strict",
+    "expected": [
+     "4"
+    ],
+    "status": "success",
+    "abstained": false,
+    "cited_articles": [
+     "7",
+     "4"
+    ],
+    "latency_s": 80.0,
+    "warnings": [
+     "demo_unverified",
+     "not_in_force"
+    ]
+   },
+   {
+    "id": "fr-global-president",
+    "expected": [
+     "135"
+    ],
+    "status": "success",
+    "abstained": false,
+    "cited_articles": [
+     "135"
+    ],
+    "latency_s": 43.5,
+    "warnings": [
+     "demo_unverified",
+     "amended_article"
+    ]
+   },
+   {
+    "id": "ht-const-president",
+    "expected": [
+     "135"
+    ],
+    "status": "success",
+    "abstained": false,
+    "cited_articles": [
+     "135",
+     "147",
+     "137",
+     "133"
+    ],
+    "latency_s": 207.8,
+    "warnings": [
+     "demo_unverified",
+     "language_fallback",
+     "amended_article"
+    ]
+   },
+   {
+    "id": "out-of-corpus-1",
+    "expected": [],
+    "status": "partial",
+    "abstained": true,
+    "cited_articles": [],
+    "latency_s": 0.0,
+    "warnings": [
+     "demo_unverified"
+    ]
+   },
+   {
+    "id": "out-of-corpus-2",
+    "expected": [],
+    "status": "partial",
+    "abstained": true,
+    "cited_articles": [],
+    "latency_s": 118.8,
+    "warnings": [
+     "demo_unverified"
+    ]
+   }
+  ],
+  "error": null,
+  "started_at": "2026-12-03T09:14:11.608523+00:00",
+  "finished_at": "2026-12-03T09:22:35.865446+00:00"
+ },
+ {
+  "model": "qwen2.5:1.5b",
+  "status": "completed",
+  "metrics": {
+   "source_recall": 0.75,
+   "hit_at_1": null,
+   "mrr": null,
+   "citation_precision": 0.25,
+   "abstention": 0.5,
+   "avg_latency_s": 48.4,
+   "errors": 1
+  },
+  "cases": [
+   {
+    "id": "fr-const-president",
+    "expected": [
+     "135"
+    ],
+    "status": "error",
+    "error": "Local LLM output was truncated (max tokens reached)",
+    "latency_s": 154.8
+   },
+   {
+    "id": "fr-penal-strict",
+    "expected": [
+     "4"
+    ],
+    "status": "success",
+    "abstained": false,
+    "cited_articles": [
+     "7",
+     "1056",
+     "17",
+     "4"
+    ],
+    "latency_s": 35.0,
+    "warnings": [
+     "demo_unverified",
+     "not_in_force"
+    ]
+   },
+   {
+    "id": "fr-global-president",
+    "expected": [
+     "135"
+    ],
+    "status": "success",
+    "abstained": false,
+    "cited_articles": [
+     "135",
+     "147",
+     "409",
+     "7"
+    ],
+    "latency_s": 60.7,
+    "warnings": [
+     "demo_unverified",
+     "not_in_force",
+     "amended_article"
+    ]
+   },
+   {
+    "id": "ht-const-president",
+    "expected": [
+     "135"
+    ],
+    "status": "success",
+    "abstained": false,
+    "cited_articles": [
+     "147",
+     "133",
+     "135",
+     "137"
+    ],
+    "latency_s": 72.0,
+    "warnings": [
+     "demo_unverified",
+     "language_fallback",
+     "amended_article"
+    ]
+   },
+   {
+    "id": "out-of-corpus-1",
+    "expected": [],
+    "status": "partial",
+    "abstained": true,
+    "cited_articles": [],
+    "latency_s": 0.0,
+    "warnings": [
+     "demo_unverified"
+    ]
+   },
+   {
+    "id": "out-of-corpus-2",
+    "expected": [],
+    "status": "success",
+    "abstained": false,
+    "cited_articles": [
+     "1056",
+     "1056",
+     "298",
+     "209"
+    ],
+    "latency_s": 74.2,
+    "warnings": [
+     "demo_unverified",
+     "not_in_force"
+    ]
+   }
+  ],
+  "error": null,
+  "started_at": "2026-12-03T09:22:50.464951+00:00",
+  "finished_at": "2026-12-03T09:29:27.160119+00:00"
+ },
+ {
+  "model": "llama3.2:3b",
+  "status": "completed",
+  "metrics": {
+   "source_recall": 0.75,
+   "hit_at_1": null,
+   "mrr": null,
+   "citation_precision": 0.333,
+   "abstention": 1.0,
+   "avg_latency_s": 58.5,
+   "errors": 1
+  },
+  "cases": [
+   {
+    "id": "fr-const-president",
+    "expected": [
+     "135"
+    ],
+    "status": "success",
+    "abstained": false,
+    "cited_articles": [
+     "147",
+     "135",
+     "137",
+     "94-2"
+    ],
+    "latency_s": 116.9,
+    "warnings": [
+     "demo_unverified",
+     "amended_article"
+    ]
+   },
+   {
+    "id": "fr-penal-strict",
+    "expected": [
+     "4"
+    ],
+    "status": "success",
+    "abstained": false,
+    "cited_articles": [
+     "4"
+    ],
+    "latency_s": 42.4,
+    "warnings": [
+     "demo_unverified",
+     "not_in_force"
+    ]
+   },
+   {
+    "id": "fr-global-president",
+    "expected": [
+     "135"
+    ],
+    "status": "success",
+    "abstained": false,
+    "cited_articles": [
+     "135",
+     "147",
+     "409",
+     "7"
+    ],
+    "latency_s": 60.6,
+    "warnings": [
+     "demo_unverified",
+     "not_in_force",
+     "amended_article"
+    ]
+   },
+   {
+    "id": "ht-const-president",
+    "expected": [
+     "135"
+    ],
+    "status": "error",
+    "error": "Local LLM is unreachable",
+    "latency_s": 249.7
+   },
+   {
+    "id": "out-of-corpus-1",
+    "expected": [],
+    "status": "partial",
+    "abstained": true,
+    "cited_articles": [],
+    "latency_s": 0.0,
+    "warnings": [
+     "demo_unverified"
+    ]
+   },
+   {
+    "id": "out-of-corpus-2",
+    "expected": [],
+    "status": "partial",
+    "abstained": true,
+    "cited_articles": [],
+    "latency_s": 72.5,
+    "warnings": [
+     "demo_unverified"
+    ]
+   }
+  ],
+  "error": null,
+  "started_at": "2026-12-03T09:29:48.688682+00:00",
+  "finished_at": "2026-12-03T09:38:50.762285+00:00"
+ }
+]

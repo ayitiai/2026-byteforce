@@ -1,0 +1,44 @@
+{
+ "status": "success",
+ "answer": "Le vol simple est puni d'un emprisonnement de 1 à 3 ans et d'une amende de 50 000 à 100 000 gourdes [1]. Si le vol est commis dans plusieurs dés circonstancés, la peine est de 5 à 7 ans d'emprisonnement et d'une amende de 100 000 à 150 000 gourdes [2].",
+ "jurisdictions": [
+  "HT"
+ ],
+ "citations": [
+  {
+   "source_id": "59b6039e-343d-40e8-97e9-911269e515ce",
+   "relevance_score": 0.92
+  },
+  {
+   "source_id": "d676e30a-5819-497d-9bba-ee7239ce99dc",
+   "relevance_score": 0.492
+  }
+ ],
+ "limitations": [
+  "Corpus de démonstration non vérifié juridiquement ; les textes peuvent contenir des erreurs d'extraction ou d'OCR.",
+  "Vérifiez toujours le texte officiel publié au Moniteur avant toute utilisation.",
+  "Décret de 2020 publié au Moniteur mais non en vigueur au 1er décembre 2026 selon les sources consultées (révisé par un décret adopté le 24 juin 2025, absent du corpus ; entrée en vigueur des codes révisés annoncée pour le 1er janvier 2027). Référence historique, pas le droit pénal applicable. Texte obtenu par OCR automatique non relu, copie non comparée à l'original."
+ ],
+ "warnings": [
+  {
+   "type": "demo_unverified",
+   "message": "Mode démonstration : corpus non vérifié juridiquement (texte extrait automatiquement, parfois par OCR non relu). Réponse générée par un modèle local ; ce n'est pas un avis juridique."
+  },
+  {
+   "type": "not_in_force",
+   "message": "Code pénal de 2020 : texte publié au Moniteur mais non en vigueur au 1er décembre 2026 selon les sources consultées (révisé par un décret adopté le 24 juin 2025, absent du corpus ; entrée en vigueur des codes révisés annoncée pour le 1er janvier 2027). Il ne s'agit pas du droit pénal applicable."
+  }
+ ],
+ "engine": "rag",
+ "language": "fr",
+ "corpora_used": [
+  "PENAL_RAG"
+ ],
+ "search_mode": "targeted",
+ "processing": {
+  "retrieval_mode": "hybrid_e5_fts_rrf_demo",
+  "retrieved_documents": 4
+ },
+ "_seconds": 72.5,
+ "_label": "after-vol"
+}

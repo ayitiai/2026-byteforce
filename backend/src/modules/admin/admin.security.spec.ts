@@ -8,6 +8,7 @@ import { PermissionsGuard } from '../../common/guard/permissions.guard';
 import { RolesGuard } from '../../common/guard/roles.guard';
 import { AdminController } from './admin.controller';
 import { AdminService } from './admin.service';
+import { AdminRagService } from './admin-rag.service';
 
 describe('AdminController authentication and authorization', () => {
   let app: INestApplication;
@@ -59,6 +60,7 @@ describe('AdminController authentication and authorization', () => {
       controllers: [AdminController],
       providers: [
         { provide: AdminService, useValue: adminService },
+        { provide: AdminRagService, useValue: {} },
         { provide: AuthService, useValue: authService },
         AuthGuard,
         RolesGuard,

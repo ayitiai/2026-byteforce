@@ -26,33 +26,7 @@ from app.demo.llm import OllamaClient  # noqa: E402
 from app.demo.retrieval import DemoRetrievalRepository  # noqa: E402
 from app.embedding.runtime import EmbeddingRuntime  # noqa: E402
 
-CASES = [
-    {"id": "fr-const-president", "lang": "fr", "corpus": "CONSTITUTIONAL_RAG", "expected": ["135"],
-     "q": "Quelles sont les conditions pour être élu Président de la République ?"},
-    {"id": "fr-const-capital", "lang": "fr", "corpus": "CONSTITUTIONAL_RAG", "expected": ["1-1"],
-     "q": "Quelle ville est la capitale de la République d'Haïti ?"},
-    {"id": "fr-const-explicit", "lang": "fr", "corpus": "CONSTITUTIONAL_RAG", "expected": ["135"],
-     "q": "Que dit l'article 135 de la Constitution ?"},
-    {"id": "fr-penal-legality", "lang": "fr", "corpus": "PENAL_RAG", "expected": ["3"],
-     "q": "Peut-on être puni pour un crime qui n'est pas défini par la loi ?"},
-    {"id": "fr-penal-strict", "lang": "fr", "corpus": "PENAL_RAG", "expected": ["4"],
-     "q": "Comment la loi pénale doit-elle être interprétée ?"},
-    {"id": "fr-penal-computer", "lang": "fr", "corpus": "PENAL_RAG", "expected": ["588"],
-     "q": "Quelle peine pour avoir entravé le fonctionnement d'un système de traitement automatisé de données ?"},
-    {"id": "fr-penal-explicit", "lang": "fr", "corpus": "PENAL_RAG", "expected": ["588"],
-     "q": "Que prévoit l'article 588 du Code pénal ?"},
-    {"id": "fr-global-president", "lang": "fr", "corpus": None, "expected": ["135"],
-     "q": "Quel âge faut-il avoir pour être élu Président de la République ?"},
-    {"id": "ht-const-president", "lang": "ht", "corpus": "CONSTITUTIONAL_RAG", "expected": ["135"],
-     "q": "Ki kondisyon pou yon moun ka eli Prezidan Repiblik la ?"},
-    {"id": "ht-penal-legality", "lang": "ht", "corpus": "PENAL_RAG", "expected": ["3"],
-     "q": "Èske yo ka pini yon moun pou yon krim lalwa pa defini ?"},
-    {"id": "out-of-corpus-1", "lang": "fr", "corpus": None, "expected": [],
-     "q": "Quelle est la procédure de divorce par consentement mutuel en France ?"},
-    {"id": "out-of-corpus-2", "lang": "fr", "corpus": None, "expected": [],
-     "q": "Quel est le taux de la TVA en Haïti en 2026 ?"},
-]
-ANSWER_CASES = ["fr-const-president", "fr-penal-strict", "ht-const-president", "out-of-corpus-1"]
+from app.demo.evaluation import ANSWER_CASES, CASES  # noqa: E402  (single labelled set)
 
 
 async def main(with_answers: bool) -> None:

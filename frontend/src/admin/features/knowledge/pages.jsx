@@ -14,6 +14,11 @@ import { useDatasetOptions } from './hooks.js'
 import { ACCEPTED_DOCUMENTS, datasetSchema, documentSchema, ingestionSchema, retrievalSchema, reviewSchema } from './schemas.js'
 
 const LANGUAGES = [['fr', 'Français'], ['ht', 'Kreyòl ayisyen']]
+const RETRIEVAL_CORPORA = [
+  ['GLOBAL_MULTI_CORPUS_RAG', 'Tous les textes'],
+  ['CONSTITUTIONAL_RAG', 'Constitution'],
+  ['PENAL_RAG', 'Code pénal'],
+]
 const LEGAL_TYPES = [
   ['constitution', 'Constitution'],
   ['code', 'Code'],
@@ -173,14 +178,14 @@ function RetrievalTest() {
   const t = useT()
   const [passages, setPassages] = useState(null)
   return (
-    <Panel title="Test de recherche" description="Vérifiez les passages retrouvés pour une question, sans génération de réponse.">
+    <Panel title="Test de recherche" description="Passages que le moteur de réponses retrouverait pour une question (routage et équilibrage entre corpus compris), sans génération.">
       <SchemaForm
         permission="rag:run"
         schema={retrievalSchema}
-        defaultValues={{ query: '', language: 'fr', topK: 5 }}
+        defaultValues={{ query: '', corpus: 'GLOBAL_MULTI_CORPUS_RAG', topK: 4 }}
         fields={[
           { name: 'query', label: 'Question' },
-          { name: 'language', label: 'Index', type: 'select', options: LANGUAGES },
+          { name: 'corpus', label: 'Corpus', type: 'select', options: RETRIEVAL_CORPORA },
           { name: 'topK', label: 'Nombre de passages', type: 'number' },
         ]}
         submitLabel="Tester"
@@ -191,7 +196,7 @@ function RetrievalTest() {
         <ol className="mt-4 space-y-2 text-sm">
           {passages.map((passage) => (
             <li key={passage.id} className="rounded-xl bg-surface-2 p-3">
-              <p className="font-medium text-fg">{passage.document} · {passage.article}</p>
+              <p className="font-medium text-fg">{passage.document} · {passage.article}{passage.pages ? ` · ${t('pages PDF')} ${passage.pages.join('–')}` : ''}</p>
               <p className="mt-1 text-fg-muted">{passage.excerpt}</p>
               <p className="mt-1 text-xs tabular-nums text-fg-subtle">{t('Score')} {passage.score}</p>
             </li>

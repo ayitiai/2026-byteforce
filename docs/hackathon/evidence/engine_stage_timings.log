@@ -1,0 +1,20 @@
+bi7ivlq7t INFO:app.demo.llm:ollama_call load_ms=14 prompt_tokens=1556 prompt_ms=65346 output_tokens=228 output_ms=37810
+bi7ivlq7t INFO:app.demo.answer:demo_answer status=success passages=4 cited=1 ms=137483 model=qwen2.5:3b stages=embed:33952 retrieve:249 generate:103282
+bi7ivlq7t INFO:app.demo.llm:ollama_call load_ms=16 prompt_tokens=1532 prompt_ms=54015 output_tokens=167 output_ms=30726
+bi7ivlq7t INFO:app.demo.answer:demo_answer status=success passages=4 cited=1 ms=203448 model=qwen2.5:3b stages=embed:15206 retrieve:168 generate:188073
+bi7ivlq7t INFO:app.demo.llm:ollama_call load_ms=9 prompt_tokens=1417 prompt_ms=45223 output_tokens=126 output_ms=24472
+bi7ivlq7t INFO:app.demo.answer:demo_answer status=success passages=4 cited=2 ms=70201 model=qwen2.5:3b stages=embed:169 retrieve:225 generate:69808
+bp1xbnzwi INFO:app.demo.warm_up:demo_warm_up done ms=23344 llm_ready=True
+bp1xbnzwi INFO:app.demo.llm:ollama_call load_ms=6 prompt_tokens=1573 prompt_ms=49617 output_tokens=259 output_ms=40389
+bp1xbnzwi INFO:app.demo.answer:demo_answer status=success passages=4 cited=1 ms=90256 model=qwen2.5:3b stages=embed:34 retrieve:129 generate:90092
+bp1xbnzwi INFO:app.demo.llm:ollama_call load_ms=8 prompt_tokens=1375 prompt_ms=44449 output_tokens=135 output_ms=27629
+bp1xbnzwi INFO:app.demo.answer:demo_answer status=success passages=4 cited=2 ms=72466 model=qwen2.5:3b stages=embed:32 retrieve:31 generate:72403
+bp1xbnzwi INFO:app.demo.llm:ollama_call load_ms=10 prompt_tokens=66 prompt_ms=2667 output_tokens=38 output_ms=4491
+bp1xbnzwi INFO:app.demo.llm:ollama_call load_ms=10 prompt_tokens=1416 prompt_ms=55206 output_tokens=240 output_ms=35779
+bp1xbnzwi INFO:app.demo.llm:ollama_call load_ms=14 prompt_tokens=288 prompt_ms=10687 output_tokens=207 output_ms=25567
+bp1xbnzwi INFO:app.demo.answer:demo_answer status=success passages=4 cited=4 ms=135028 model=qwen2.5:3b stages=translate_question:7229 embed:231 retrieve:178 generate:91047 translate_answer:36342
+b4y7t1nph INFO:app.demo.warm_up:demo_warm_up done ms=24264 llm_ready=True
+b4y7t1nph INFO:app.demo.llm:ollama_call load_ms=9 prompt_tokens=1573 prompt_ms=275 output_tokens=202 output_ms=30398
+b4y7t1nph INFO:app.demo.answer:demo_answer status=success passages=4 cited=1 ms=30992 model=qwen2.5:3b stages=embed:48 retrieve:170 generate:30773
+b4y7t1nph INFO:app.demo.llm:ollama_call load_ms=7 prompt_tokens=1465 prompt_ms=45130 output_tokens=253 output_ms=39384
+b4y7t1nph INFO:app.demo.answer:demo_answer status=success passages=4 cited=2 ms=84701 model=qwen2.5:3b stages=embed:36 retrieve:66 generate:84599
