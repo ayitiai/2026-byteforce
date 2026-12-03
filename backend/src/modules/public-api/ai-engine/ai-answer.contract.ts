@@ -83,6 +83,8 @@ export interface AIEngineClient {
   explain(request: AIExplainRequest, signal?: AbortSignal): Promise<AIExplainResponse>;
   /** Local speech-to-text (demo). Optional: clients without it report the service as unavailable. */
   transcribe?(audio: Buffer, contentType: string, language: 'fr' | 'ht', signal?: AbortSignal): Promise<AITranscription>;
+  /** Analysis of a user-supplied document against the corpus. Optional: clients without it report 503. */
+  analyzeDocument?(request: AIDocumentAnalysisRequest): Promise<AIAnswerResponse>;
   /** Streaming answer (SSE from the private engine). Optional: clients without it cannot stream. */
   answerStream?(request: AIAnswerRequest, signal: AbortSignal): AsyncGenerator<AIStreamEvent>;
   /** Private RAG administration (demo engine). Optional: clients without it report the service as unavailable. */
@@ -101,6 +103,14 @@ export type AIStreamEvent =
   | { event: 'complete'; data: AIAnswerResponse }
   | { event: 'error'; data: { code: string; message: string } }
   | { event: 'heartbeat'; data: Record<string, never> };
+
+/** A document sent to the private engine (in memory only, never stored). */
+export interface AIDocumentAnalysisRequest {
+  question: string;
+  language: 'fr' | 'ht';
+  filename: string;
+  content_base64: string;
+}
 
 /** The only AI Engine admin paths the API may call (no caller-controlled path). */
 export const ADMIN_RAG_PATHS = ['models', 'settings', 'retrieval-test', 'evaluations'] as const;

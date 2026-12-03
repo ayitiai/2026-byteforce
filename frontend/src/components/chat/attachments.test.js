@@ -29,15 +29,15 @@ describe('toAttachments', () => {
     expect(useToasts.getState().toasts).toHaveLength(0)
   })
 
-  it('creates a local preview for images only', () => {
-    const [image, document] = toAttachments([
+  it('accepts only documents that can be analysed (no images)', () => {
+    const accepted = toAttachments([
       file('photo.png', 4096, 'image/png'),
       file('notes.txt', 512, 'text/plain'),
     ])
 
-    expect(image.previewUrl).toBe('blob:preview')
-    expect(URL.createObjectURL).toHaveBeenCalledTimes(1)
-    expect(document.previewUrl).toBeNull()
+    expect(accepted.map((item) => item.name)).toEqual(['notes.txt'])
+    expect(accepted[0].previewUrl).toBeNull()
+    expect(useToasts.getState().toasts[0]).toMatchObject({ title: 'Format non pris en charge' })
   })
 
   it('rejects unsupported formats with a warning toast', () => {

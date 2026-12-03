@@ -11,10 +11,22 @@ import type {
   AITranscription,
   AdminRagPath,
   AIStreamEvent,
+  AIDocumentAnalysisRequest,
 } from './ai-answer.contract';
 import { ADMIN_RAG_PATHS } from './ai-answer.contract';
 
 const ADMIN_TIMEOUT_MS = 30_000;
+// French messages for the document codes returned by the engine (422).
+const DOCUMENT_ERROR_MESSAGES: Record<string, string> = {
+  unsupported_document_type: 'Format non analysable. Formats acceptés : PDF, Word (.docx), TXT et Markdown.',
+  unreadable_document: 'Le document n’a pas pu être lu (fichier endommagé ou protégé).',
+  document_too_large: 'Le document dépasse la taille maximale de 10 Mo.',
+  too_many_pages: 'Le document dépasse 50 pages : envoyez seulement les pages utiles.',
+  no_text_found: 'Aucun texte n’a été trouvé dans le document.',
+  empty_document: 'Le document est vide.',
+  scanned_document_not_supported: 'Ce document numérisé ne peut pas être lu automatiquement.',
+  invalid_document_encoding: 'Le document n’a pas pu être transmis correctement.',
+};
 // French messages for the validation codes returned by the AI Engine admin routes.
 const ADMIN_ERROR_MESSAGES: Record<string, string> = {
   llm_model_not_installed: 'Ce modèle n’est pas installé sur le moteur IA.',
@@ -99,6 +111,41 @@ export class HttpAIEngineClient implements AIEngineClient {
       throw new BadGatewayException({ code: 'ai_engine_bad_response', message: 'Le moteur IA n’a pas pu traiter cette demande.' });
     }
     yield* parseSse(response.body);
+  }
+
+  async analyzeDocument(request: AIDocumentAnalysisRequest): Promise<AIAnswerResponse> {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), this.answerTimeoutMs);
+    try {
+      const response = await fetch(`${this.baseUrl}/internal/v1/documents/analyze`, {
+        method: 'POST',
+        redirect: 'manual',
+        headers: {
+          authorization: `Bearer ${this.serviceToken}`,
+          'content-type': 'application/json',
+          'x-request-id': randomUUID(),
+        },
+        body: JSON.stringify(request),
+        signal: controller.signal,
+      });
+      if (response.ok) return await response.json() as AIAnswerResponse;
+      if (response.status === 422) {
+        const code = await response.json().then((payload: { detail?: { code?: string } }) => payload?.detail?.code).catch(() => undefined);
+        throw new BadRequestException({
+          code: code ?? 'invalid_document',
+          message: (code && DOCUMENT_ERROR_MESSAGES[code]) ?? 'Le document n’a pas pu être analysé.',
+        });
+      }
+      if (response.status === 429 || response.status >= 500) {
+        throw new ServiceUnavailableException({ code: 'ai_engine_unavailable', message: 'Le moteur IA est momentanément indisponible. Aucune analyse n’a été produite.' });
+      }
+      throw new BadGatewayException({ code: 'ai_engine_bad_response', message: 'Le moteur IA n’a pas pu traiter ce document.' });
+    } catch (error) {
+      if (error instanceof BadRequestException || error instanceof ServiceUnavailableException || error instanceof BadGatewayException) throw error;
+      throw new ServiceUnavailableException({ code: 'ai_engine_unavailable', message: 'Le moteur IA est momentanément indisponible. Aucune analyse n’a été produite.' });
+    } finally {
+      clearTimeout(timeout);
+    }
   }
 
   async adminRag<T>(method: 'GET' | 'POST' | 'PATCH', path: AdminRagPath, body?: unknown): Promise<T> {
