@@ -1,0 +1,25 @@
+{
+ "question": "Quelle est la durée du mandat du Président de la République ?",
+ "language": "fr",
+ "marks_s": {
+  "start": 0.03,
+  "stage:retrieving": 0.07,
+  "stage:retrieved": 0.12,
+  "stage:generating": 0.13,
+  "first_token": 46.03,
+  "last_token": 61.47,
+  "stage:generated": 64.24,
+  "stage:validating_citations": 64.24,
+  "complete": 64.24
+ },
+ "token_events": 99,
+ "heartbeats": 3,
+ "provisional_chars": 318,
+ "final_status": "success",
+ "final_code": null,
+ "final_answer": "Le mandat du Président de la République d'Haïti ne peut être prolongé. Selon l'article 134-3 de la Constitution de 1987, le Président ne peut assumer un nouveau mandat qu'après un intervalle de cinq ans. Il ne peut donc pas briguer un troisième mandat, indiquant une durée maximale de cinq ans pour c",
+ "final_citations": 1,
+ "final_warnings": [
+  "demo_unverified"
+ ]
+}

@@ -6,6 +6,7 @@ from uuid import uuid4
 from fastapi import FastAPI
 from app.api.routes.internal import router
 from app.api.routes.internal_admin import router as admin_router
+from app.api.routes.internal_stream import router as stream_router
 from app.demo.evaluation import EvaluationRunner
 from app.core.config import Settings
 from app.embedding.runtime import EmbeddingRuntime
@@ -79,6 +80,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     ) if demo.enabled else None
     app.include_router(router)
     app.include_router(admin_router)
+    app.include_router(stream_router)
 
     @app.middleware("http")
     async def correlation_id(request, call_next):

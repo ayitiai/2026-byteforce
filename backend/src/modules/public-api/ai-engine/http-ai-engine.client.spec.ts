@@ -65,6 +65,50 @@ describe('HttpAIEngineClient', () => {
     expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 
+  describe('answerStream', () => {
+    const body = (chunks: string[]) => new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (const chunk of chunks) controller.enqueue(new TextEncoder().encode(chunk));
+        controller.close();
+      },
+    });
+    const collect = async (client: HttpAIEngineClient) => {
+      const events = [];
+      for await (const event of client.answerStream({ question: 'Q', jurisdictions: ['HT'], language: 'fr' }, new AbortController().signal)) {
+        events.push(event);
+      }
+      return events;
+    };
+
+    it('parses SSE events split across network chunks and keeps the service token', async () => {
+      global.fetch = jest.fn().mockResolvedValue({ status: 200, ok: true, body: body([
+        'event: start\ndata: {"request_id"', ':"r1"}\n\n: keep-alive\n\nevent: tok',
+        'en\ndata: {"text":"Le Président"}\n\nevent: complete\ndata: {"status":"success"}\n\n',
+        'event: debug\ndata: {"secret":1}\n\n',
+      ]) });
+      const client = new HttpAIEngineClient('https://ai.internal', 'service-secret');
+      expect(await collect(client)).toEqual([
+        { event: 'start', data: { request_id: 'r1' } },
+        { event: 'heartbeat', data: {} },
+        { event: 'token', data: { text: 'Le Président' } },
+        { event: 'complete', data: { status: 'success' } },
+      ]);
+      const [url, options] = (global.fetch as jest.Mock).mock.calls[0] as [string, RequestInit];
+      expect(url).toBe('https://ai.internal/internal/v1/answers/stream');
+      expect(options.headers).toMatchObject({ authorization: 'Bearer service-secret', accept: 'text/event-stream' });
+    });
+
+    it('maps a refused or unreachable engine to an exception before any event', async () => {
+      const client = new HttpAIEngineClient('https://ai.internal', 'service-secret');
+      global.fetch = jest.fn().mockResolvedValue({ status: 503, ok: false, body: null });
+      await expect(collect(client)).rejects.toBeInstanceOf(ServiceUnavailableException);
+      global.fetch = jest.fn().mockResolvedValue({ status: 401, ok: false, body: null });
+      await expect(collect(client)).rejects.toBeInstanceOf(BadGatewayException);
+      global.fetch = jest.fn().mockRejectedValue(new Error('ECONNREFUSED'));
+      await expect(collect(client)).rejects.toBeInstanceOf(ServiceUnavailableException);
+    });
+  });
+
   describe('adminRag', () => {
     it('calls only the fixed admin paths with service auth', async () => {
       global.fetch = jest.fn().mockResolvedValue({ status: 200, ok: true, json: async () => ({ top_k: 3 }) });

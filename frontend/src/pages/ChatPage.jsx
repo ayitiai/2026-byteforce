@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { releaseAttachments, toAttachments } from '../components/chat/attachments.js'
 import Composer from '../components/chat/Composer.jsx'
+import StreamingAnswer from '../components/chat/StreamingAnswer.jsx'
 import CorpusSelector from '../components/chat/CorpusSelector.jsx'
 import Message from '../components/chat/Message.jsx'
 import EngineSelector from '../components/chat/EngineSelector.jsx'
@@ -153,6 +154,7 @@ function ChatView({ conversationId }) {
   const [searchParams] = useSearchParams()
   const ephemeral = conversation ? Boolean(conversation.ephemeral) : searchParams.get('ephemere') === '1'
   const { pending, error, errorKind } = useChatState(conversationId)
+  const stream = useConversations((state) => (conversationId ? state.streams?.[conversationId] : undefined))
   // A skill can open the assistant with a prepared question.
   const [draft, setDraft] = useState(location.state?.prompt ?? '')
   const [attachments, setAttachments] = useState([])
@@ -269,7 +271,7 @@ function ChatView({ conversationId }) {
                 pending={pending}
               />
             ))}
-            {pending && <PendingIndicator />}
+            {pending && (stream ? <StreamingAnswer stream={stream} /> : <PendingIndicator />)}
             {error && !pending && (
               <ErrorNotice conversationId={conversationId} error={error} kind={errorKind} canRetry={lastMessage?.role === 'user'} />
             )}

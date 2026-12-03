@@ -42,6 +42,9 @@ export default registerAs('configuration', () => {
       analysisTimeoutMs: Number(getEnv('AI_ENGINE_ANALYSIS_TIMEOUT_MS', '30000')),
       // Hackathon demo over an unverified local corpus. Never enabled in production.
       demoMode: getEnv('AI_ENGINE_DEMO_MODE', '') === 'unverified_local_demo' && process.env.NODE_ENV !== 'production',
+      // Progressive answers (SSE). Off unless explicitly enabled; the classic
+      // /answers route is always available.
+      streamingEnabled: getEnv('AI_STREAMING_ENABLED', 'false') === 'true',
     },
   };
 });

@@ -26,6 +26,30 @@ Validation errors return 400; throttling may return 429; unexpected errors use a
 
 Voice sessions and conversation persistence are not implemented.
 
+## Progressive answers (streaming)
+
+`POST /api/v1/answers/stream` takes the same body, authentication (401), validation (400) and limits as `/answers`, with 10 requests per minute.
+
+**Availability.** It returns **404 while `AI_STREAMING_ENABLED` is not `true`**; clients then use `/answers`.
+
+**Response.** Server-Sent Events (`text/event-stream`), with no-cache and anti-buffering headers. Each event is one JSON `data:` line:
+
+| Event | Data | Meaning |
+|---|---|---|
+| `start` | `{request_id}` | Request accepted |
+| `stage` | `{stage}` | `translating_question`, `retrieving`, `retrieved`, `generating`, `generated`, `validating_citations`, `translating_answer` |
+| `token` | `{text}` | **Provisional** answer text; never validated, carries no citations |
+| `complete` | same body as `/answers` | Final result, produced by the same validation as `/answers` (citation filter, legal warnings, abstention, citation verification) |
+| `error` | `{code, message}` | Safe code and French message; no partial answer is ever presented as complete |
+
+**Keep-alive.** SSE comments (`: keep-alive`) are sent while the model reads the prompt.
+
+**Interruptions:**
+- a client disconnect cancels the engine request, and therefore the generation;
+- a stream that ends without `complete` yields `error`, with code `stream_incomplete` or `stream_timeout`.
+
+The private engine route is `POST /internal/v1/answers/stream`, protected by the service token.
+
 ## Admin (Control Center) routes
 
 All `/api/v1/admin/*` routes require a Supabase bearer token, a role in `app_metadata.role`, and the listed permission in `app_metadata.permissions` (explicit list; the role alone does not grant permissions). Every call is written to `admin_audit_log`.

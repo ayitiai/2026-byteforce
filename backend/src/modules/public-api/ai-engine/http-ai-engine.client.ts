@@ -10,6 +10,7 @@ import type {
   AIExplainResponse,
   AITranscription,
   AdminRagPath,
+  AIStreamEvent,
 } from './ai-answer.contract';
 import { ADMIN_RAG_PATHS } from './ai-answer.contract';
 
@@ -60,6 +61,44 @@ export class HttpAIEngineClient implements AIEngineClient {
       signal,
       contentType,
     );
+  }
+
+  /**
+   * Opens the private SSE stream and yields parsed events. Throws (before any
+   * event) when the engine refuses the request; an interrupted stream simply
+   * ends, and the caller decides that it is incomplete.
+   */
+  async *answerStream(request: AIAnswerRequest, signal: AbortSignal): AsyncGenerator<AIStreamEvent> {
+    let response: Response;
+    try {
+      response = await fetch(`${this.baseUrl}/internal/v1/answers/stream`, {
+        method: 'POST',
+        redirect: 'manual',
+        headers: {
+          authorization: `Bearer ${this.serviceToken}`,
+          'content-type': 'application/json',
+          accept: 'text/event-stream',
+          'x-request-id': randomUUID(),
+        },
+        body: JSON.stringify(request),
+        signal,
+      });
+    } catch {
+      throw new ServiceUnavailableException({
+        code: 'ai_engine_unavailable',
+        message: 'Le moteur IA est momentanément indisponible. Aucune réponse n’a été générée.',
+      });
+    }
+    if (!response.ok || !response.body) {
+      if (response.status === 429 || response.status >= 500) {
+        throw new ServiceUnavailableException({
+          code: 'ai_engine_unavailable',
+          message: 'Le moteur IA est momentanément indisponible. Aucune réponse n’a été générée.',
+        });
+      }
+      throw new BadGatewayException({ code: 'ai_engine_bad_response', message: 'Le moteur IA n’a pas pu traiter cette demande.' });
+    }
+    yield* parseSse(response.body);
   }
 
   async adminRag<T>(method: 'GET' | 'POST' | 'PATCH', path: AdminRagPath, body?: unknown): Promise<T> {
@@ -152,5 +191,41 @@ export class HttpAIEngineClient implements AIEngineClient {
       clearTimeout(timeout);
       callerSignal?.removeEventListener('abort', abortFromCaller);
     }
+  }
+}
+
+const STREAM_EVENTS = new Set(['start', 'stage', 'token', 'complete', 'error']);
+
+/** Minimal SSE parser: `event:` + one `data:` JSON line per block; comments become heartbeats. */
+export async function* parseSse(body: ReadableStream<Uint8Array>): AsyncGenerator<AIStreamEvent> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let end: number;
+      while ((end = buffer.indexOf('\n\n')) !== -1) {
+        const block = buffer.slice(0, end);
+        buffer = buffer.slice(end + 2);
+        const lines = block.split('\n');
+        if (lines.every((line) => line.startsWith(':') || line === '')) {
+          yield { event: 'heartbeat', data: {} };
+          continue;
+        }
+        const name = lines.find((line) => line.startsWith('event: '))?.slice(7);
+        const data = lines.find((line) => line.startsWith('data: '))?.slice(6);
+        if (!name || !STREAM_EVENTS.has(name) || data === undefined) continue;
+        try {
+          yield { event: name, data: JSON.parse(data) } as AIStreamEvent;
+        } catch {
+          // A malformed block is dropped; a stream without `complete` is reported as incomplete.
+        }
+      }
+    }
+  } finally {
+    reader.releaseLock();
   }
 }

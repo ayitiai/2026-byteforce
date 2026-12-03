@@ -1,0 +1,26 @@
+{
+ "question": "Qui choisit le Premier ministre selon la Constitution ?",
+ "language": "fr",
+ "marks_s": {
+  "start": 0.07,
+  "stage:retrieving": 0.13,
+  "stage:retrieved": 0.27,
+  "stage:generating": 0.27,
+  "first_token": 2.06,
+  "last_token": 17.91,
+  "stage:generated": 21.33,
+  "stage:validating_citations": 21.33,
+  "complete": 21.34
+ },
+ "token_events": 117,
+ "heartbeats": 0,
+ "provisional_chars": 404,
+ "final_status": "success",
+ "final_code": null,
+ "final_answer": "Selon la Constitution de la République d'Haïti du 29 mars 1987, le Président de la République choisit le Premier Ministre parmi les membres du Parti ayant la majorité au Parlement. En cas de défaut de cette majorité, le Président de la République choisit son Premier Ministre en consultation avec le ",
+ "final_citations": 1,
+ "final_warnings": [
+  "demo_unverified",
+  "amended_article"
+ ]
+}

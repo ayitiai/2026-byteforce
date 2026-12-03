@@ -1,0 +1,27 @@
+import { render, screen } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import { stripSourceMarkers } from '../../lib/streaming.js'
+import StreamingAnswer from './StreamingAnswer.jsx'
+
+describe('StreamingAnswer (provisional, unverified text)', () => {
+  it('labels the text as provisional with unverified citations and hides source markers', () => {
+    render(<StreamingAnswer stream={{ stage: 'generating', text: 'Le Président choisit [S1] le Premier ministre [S2, S3' }} />)
+    expect(screen.getByText('Réponse en cours de génération — texte provisoire, citations non vérifiées')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Réponse en cours de génération…')
+    const text = screen.getByTestId('streaming-answer').textContent
+    expect(text).toContain('Le Président choisit le Premier ministre')
+    expect(text).not.toMatch(/\[S\d/)
+    // No source list, link or verified badge before the final answer.
+    expect(screen.queryByRole('link')).toBeNull()
+  })
+
+  it('shows the processing stage before any text arrives', () => {
+    render(<StreamingAnswer stream={{ stage: 'validating_citations', text: '' }} />)
+    expect(screen.getByRole('status')).toHaveTextContent('Vérification des citations…')
+  })
+
+  it('strips complete and partially written markers only', () => {
+    expect(stripSourceMarkers('Texte [S1, S2] suite [S3')).toBe('Texte suite ')
+    expect(stripSourceMarkers('Article [135] reste')).toBe('Article [135] reste')
+  })
+})

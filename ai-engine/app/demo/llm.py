@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import logging
+import re
+import time
 
 import httpx
 
@@ -12,6 +14,63 @@ logger = logging.getLogger(__name__)
 
 class LLMUnavailable(RuntimeError):
     pass
+
+
+_ESCAPES = {'"': '"', "\\": "\\", "/": "/", "b": "\b", "f": "\f", "n": "\n", "r": "\r", "t": "\t"}
+
+
+class AnswerTextExtractor:
+    """Incrementally decodes the string value of the "answer" key from a JSON
+    object received in arbitrary fragments (escapes may be split across them).
+
+    Only that value is ever emitted: the other fields (sources, flags) never
+    reach the provisional stream.
+    """
+
+    _KEY = re.compile(r'"answer"\s*:\s*"')
+
+    def __init__(self) -> None:
+        self._buffer = ""
+        self._position: int | None = None  # index of the next undecoded char of the value
+        self._done = False
+
+    def feed(self, fragment: str) -> str:
+        if self._done:
+            return ""
+        self._buffer += fragment
+        if self._position is None:
+            match = self._KEY.search(self._buffer)
+            if match is None:
+                return ""
+            self._position = match.end()
+        out: list[str] = []
+        i = self._position
+        while i < len(self._buffer):
+            char = self._buffer[i]
+            if char == '"':
+                self._done = True
+                i += 1
+                break
+            if char != "\\":
+                out.append(char)
+                i += 1
+                continue
+            if i + 1 >= len(self._buffer):
+                break  # escape split across fragments: wait for the next one
+            code = self._buffer[i + 1]
+            if code == "u":
+                if i + 6 > len(self._buffer):
+                    break
+                try:
+                    out.append(chr(int(self._buffer[i + 2:i + 6], 16)))
+                except ValueError:
+                    pass
+                i += 6
+                continue
+            out.append(_ESCAPES.get(code, code))
+            i += 2
+        self._position = i
+        return "".join(out)
 
 
 class OllamaClient:
@@ -92,6 +151,69 @@ class OllamaClient:
             raise LLMUnavailable("Local LLM output was truncated (max tokens reached)")
         try:
             return json.loads(content)
+        except ValueError as exc:
+            raise LLMUnavailable("Local LLM returned malformed JSON") from exc
+
+    async def stream_json(self, *, system: str, user: str, schema: dict, on_answer_text, max_tokens: int = 1000) -> dict:
+        """Same contract as generate_json, but streams the generation.
+
+        While the model writes its JSON object, the decoded text of the
+        "answer" field is passed to ``on_answer_text`` as it arrives
+        (provisional: the caller still validates the complete object). Returns
+        the parsed object; raises LLMUnavailable exactly like generate_json.
+        """
+        payload = {
+            "model": self._model,
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            "format": schema,
+            "stream": True,
+            "keep_alive": self._keep_alive,
+            "options": {"temperature": self._temperature, "num_ctx": 4096, "num_predict": max_tokens},
+        }
+        extractor = AnswerTextExtractor()
+        content: list[str] = []
+        final: dict = {}
+        started = time.perf_counter()
+        first_token_ms = None
+        try:
+            async with httpx.AsyncClient(timeout=self._timeout) as client:
+                async with client.stream("POST", f"{self._base_url}/api/chat", json=payload) as response:
+                    if response.status_code != 200:
+                        raise LLMUnavailable(f"Local LLM returned HTTP {response.status_code}")
+                    async for line in response.aiter_lines():
+                        if not line.strip():
+                            continue
+                        try:
+                            chunk = json.loads(line)
+                        except ValueError as exc:
+                            raise LLMUnavailable("Local LLM returned an unexpected payload") from exc
+                        if chunk.get("error"):
+                            raise LLMUnavailable("Local LLM reported an error")
+                        piece = (chunk.get("message") or {}).get("content", "")
+                        if piece:
+                            if first_token_ms is None:
+                                first_token_ms = (time.perf_counter() - started) * 1000
+                            content.append(piece)
+                            text = extractor.feed(piece)
+                            if text:
+                                await on_answer_text(text)
+                        if chunk.get("done"):
+                            final = chunk
+                            break
+        except httpx.HTTPError as exc:
+            raise LLMUnavailable("Local LLM is unreachable") from exc
+        if not final:
+            raise LLMUnavailable("Local LLM stream ended before completion")
+        logger.info(
+            "ollama_stream first_token_ms=%s load_ms=%.0f prompt_tokens=%s prompt_ms=%.0f output_tokens=%s output_ms=%.0f",
+            None if first_token_ms is None else round(first_token_ms), final.get("load_duration", 0) / 1e6,
+            final.get("prompt_eval_count"), final.get("prompt_eval_duration", 0) / 1e6,
+            final.get("eval_count"), final.get("eval_duration", 0) / 1e6,
+        )
+        if final.get("done_reason") == "length":
+            raise LLMUnavailable("Local LLM output was truncated (max tokens reached)")
+        try:
+            return json.loads("".join(content))
         except ValueError as exc:
             raise LLMUnavailable("Local LLM returned malformed JSON") from exc
 

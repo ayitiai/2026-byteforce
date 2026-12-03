@@ -1,6 +1,6 @@
 import { USE_MOCKS } from './config.js'
-import { ANSWER_TIMEOUT_MS } from './runtimeOptions.js'
-import { ApiError, apiRequest } from './http.js'
+import { AI_STREAMING, ANSWER_TIMEOUT_MS } from './runtimeOptions.js'
+import { ApiError, apiRequest, apiStream } from './http.js'
 import { mockAnswer } from './mocks.js'
 
 function waitFor(ms, signal) {
@@ -99,6 +99,7 @@ export async function requestAnswer({
   preferences = {},
   files = [],
   signal,
+  onProgress,
 }) {
   // The pre-trained mode searches no document: no search scope is sent.
   const scope = engine === 'pretrained' ? {} : {
@@ -134,6 +135,13 @@ export async function requestAnswer({
     files.forEach(({ file }) => body.append('files', file))
   }
 
+  // Progressive answer when enabled (JSON only, no attachments). Provisional text
+  // goes to onProgress; only the server's validated `complete` result is returned.
+  if (AI_STREAMING && onProgress && !files.length) {
+    const streamed = await streamAnswer(payload, { signal, onProgress })
+    if (streamed !== FALL_BACK) return toAnswer(streamed, context)
+  }
+
   const result = await apiRequest('/api/v1/answers', {
     method: 'POST',
     body,
@@ -142,4 +150,51 @@ export async function requestAnswer({
     notFoundMessage: 'Le service de réponses n’est pas configuré sur le serveur.',
   })
   return toAnswer(result, context)
+}
+
+const FALL_BACK = Symbol('fall back to /answers')
+const STREAM_INCOMPLETE = 'La réponse a été interrompue avant d’être vérifiée. Aucune réponse n’a été retenue ; vous pouvez réessayer.'
+
+/**
+ * POST /api/v1/answers/stream. Returns the final (server-validated) result,
+ * or FALL_BACK when streaming is unavailable before anything was received
+ * (disabled on the server: 404, or unreachable). Once the stream has started,
+ * any failure throws: provisional text is never turned into an answer.
+ */
+async function streamAnswer(payload, { signal, onProgress }) {
+  let started = false
+  let text = ''
+  let stage = ''
+  let final = null
+  let failure = null
+  try {
+    await apiStream('/api/v1/answers/stream', {
+      body: payload,
+      signal,
+      timeout: ANSWER_TIMEOUT_MS,
+      onEvent: ({ event, data }) => {
+        started = true
+        if (final || failure) return
+        if (event === 'stage' && typeof data?.stage === 'string') {
+          stage = data.stage
+          onProgress({ stage, text })
+        } else if (event === 'token' && typeof data?.text === 'string') {
+          text += data.text
+          onProgress({ stage, text })
+        } else if (event === 'complete') {
+          final = data
+        } else if (event === 'error') {
+          const message = typeof data?.message === 'string' && data.message.trim() ? data.message.trim() : STREAM_INCOMPLETE
+          failure = new ApiError('server', message, { code: typeof data?.code === 'string' ? data.code : '' })
+        }
+      },
+    })
+  } catch (error) {
+    if (!started && (error.kind === 'not_found' || error.kind === 'network')) return FALL_BACK
+    if (started && error.kind === 'network') throw new ApiError('stream_incomplete', STREAM_INCOMPLETE)
+    throw error
+  }
+  if (failure) throw failure
+  if (!final) throw new ApiError('stream_incomplete', STREAM_INCOMPLETE)
+  return final
 }

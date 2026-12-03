@@ -1075,4 +1075,12 @@ export const HT = {
   'Passages que le moteur de réponses retrouverait pour une question (routage et équilibrage entre corpus compris), sans génération.': 'Pasaj motè repons lan ta jwenn pou yon kesyon (ak oryantasyon ak ekilib ant kòpis yo), san li pa ekri repons.',
   'Réglages appliqués immédiatement par le moteur de réponses. Mesurez l’effet d’un changement avec un benchmark (Évaluation IA).': 'Reglaj motè repons lan aplike touswit. Mezire efè yon chanjman ak yon benchmark (Evalyasyon IA).',
   'pages PDF': 'paj PDF',
+  'Réponse en cours de génération — texte provisoire, citations non vérifiées': 'Repons lan ap ekri — tèks pwovizwa, sitasyon yo poko verifye',
+  'Réponse en cours de génération…': 'Repons lan ap ekri…',
+  'Traduction de la question pour la recherche…': 'N ap tradui kesyon an pou rechèch la…',
+  'Recherche des articles…': 'N ap chèche atik yo…',
+  'Articles retrouvés ; le modèle local les lit avant d’écrire…': 'Nou jwenn atik yo ; modèl lokal la ap li yo anvan l ekri…',
+  'Le modèle local lit les articles avant d’écrire…': 'Modèl lokal la ap li atik yo anvan l ekri…',
+  'Vérification des citations…': 'N ap verifye sitasyon yo…',
+  'Traduction de la réponse en créole…': 'N ap tradui repons lan an kreyòl…',
 }
