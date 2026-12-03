@@ -95,8 +95,11 @@ async def patch_settings(body: SettingsPatch, request: Request, authorization: s
     other = body.passage_chars or service.settings["passage_chars"]
     if first < other:
         raise HTTPException(status_code=422, detail={"code": "first_passage_shorter_than_others"})
+    previous_model = llm.model
     llm.configure(model=body.llm_model, temperature=body.temperature)
     service.configure(top_k=body.top_k, passage_chars=body.passage_chars, first_passage_chars=body.first_passage_chars)
+    if body.llm_model is not None and body.llm_model != previous_model:
+        await llm.unload(previous_model)
     return _settings(service, llm)
 
 

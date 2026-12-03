@@ -162,6 +162,7 @@ export class AdminRagService {
       citationPrecision: metrics.citation_precision ?? null,
       abstention: metrics.abstention ?? null,
       avgLatencySeconds: metrics.avg_latency_s ?? null,
+      errors: metrics.errors ?? null,
       settings: job.settings,
       cases: job.cases,
       error: job.error,

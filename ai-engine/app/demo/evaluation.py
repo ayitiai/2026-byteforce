@@ -21,6 +21,7 @@ import uuid
 from datetime import datetime, timezone
 
 from app.contracts.internal import AnswerRequest
+from app.demo.llm import LLMUnavailable
 
 logger = logging.getLogger(__name__)
 
@@ -134,6 +135,7 @@ class EvaluationRunner:
             "citation_precision": None,
             "abstention": None,
             "avg_latency_s": None,
+            "errors": 0,
         }
 
     async def _run_answers(self, job: dict, cases: list[dict]) -> None:
@@ -142,14 +144,26 @@ class EvaluationRunner:
         for case in cases:
             corpora = [case["corpus"]] if case["corpus"] else ["GLOBAL_MULTI_CORPUS_RAG"]
             started = time.perf_counter()
-            result = await self._service.answer(AnswerRequest(
-                question=case["q"], jurisdictions=["HT"], language=case["lang"], corpora=corpora,
-            ))
+            try:
+                result = await self._service.answer(AnswerRequest(
+                    question=case["q"], jurisdictions=["HT"], language=case["lang"], corpora=corpora,
+                ))
+                cited_ids = [c["source_id"] for c in result.get("citations", [])]
+                articles = await self._repository.chunk_articles(cited_ids)
+            except Exception as exc:  # one failed question must not stop the run
+                # Counted as a failure (no expected article cited, no correct
+                # abstention); the cause is reported with the case.
+                latency = time.perf_counter() - started
+                failed = str(exc) if isinstance(exc, LLMUnavailable) else type(exc).__name__
+                labelled += bool(case["expected"])
+                out_of_corpus += not case["expected"]
+                job["cases"].append({"id": case["id"], "expected": case["expected"], "status": "error",
+                                     "error": failed, "latency_s": round(latency, 1)})
+                job["progress"]["done"] += 1
+                continue
             latency = time.perf_counter() - started
             latencies.append(latency)
             abstained = result.get("code") == "insufficient_evidence"
-            cited_ids = [c["source_id"] for c in result.get("citations", [])]
-            articles = await self._repository.chunk_articles(cited_ids)
             cited = [articles.get(i) for i in cited_ids]
             if case["expected"]:
                 labelled += 1
@@ -173,4 +187,5 @@ class EvaluationRunner:
             "citation_precision": round(correct_citations / citations, 3) if citations else None,
             "abstention": round(abstained_ok / out_of_corpus, 3) if out_of_corpus else None,
             "avg_latency_s": round(sum(latencies) / len(latencies), 1) if latencies else None,
+            "errors": sum(1 for case in job["cases"] if case.get("status") == "error"),
         }

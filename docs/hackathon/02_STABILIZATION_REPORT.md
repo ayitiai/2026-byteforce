@@ -116,3 +116,32 @@ Toutes les mesures sont faites sur le même poste (i5-6300U, CPU seul), par appe
    - indexer l'amendement de 2011 et les codes révisés ;
    - faire valider le corpus par R-JUR ;
    - héberger sur un serveur avec GPU.
+
+## 7. Addendum — comparaison des LLM (3 décembre 2026)
+
+**Méthode.** Benchmark « réponses » de l'admin, exécuté par `ai-engine/scripts/compare_llms.py`, avec les mêmes réglages pour chaque modèle (température 0,1, 4 passages).
+- **6 questions :** constitution FR ×2, pénal FR, constitution en créole, 2 questions hors corpus.
+- **Machine :** i5-6300U, CPU seul ; un seul modèle en mémoire à la fois.
+- **Résultats bruts :** `evidence/llm_comparison.json`.
+
+| Métrique | `qwen2.5:3b` (actif) | `qwen2.5:1.5b` | `llama3.2:3b` |
+|---|---|---|---|
+| Article attendu cité (4 questions) | **4/4** | 3/4 | 3/4 |
+| Précision des citations | 36 % | 25 % | 33 % |
+| Abstention correcte hors corpus (2) | **2/2** | 1/2 | **2/2** |
+| Questions en erreur | **0** | 1 (réponse tronquée à 1 000 tokens) | 1 (délai de 240 s dépassé, créole) |
+| Temps moyen par réponse | 84 s | **48 s** | 59 s |
+
+**Lecture :**
+- **`qwen2.5:3b` reste le meilleur choix** : seul modèle sans erreur, qui cite toujours l'article attendu et s'abstient correctement. Son temps moyen est gonflé par la question en créole (208 s).
+- **`qwen2.5:1.5b` est écarté malgré sa vitesse.** Sur « Quel est le taux de la TVA en Haïti en 2026 ? », hors corpus, il a **répondu** en citant des articles du Code pénal sans rapport, au lieu de s'abstenir.
+- **`llama3.2:3b` est correct en français, mais il échoue en créole** (délai dépassé).
+
+**Point d'amélioration commun.** La précision des citations est faible (25 à 36 %) : les modèles citent aussi des passages voisins (articles 147, 137, 94-2). C'est la prochaine cible pour améliorer le RAG.
+
+**Limites.** L'échantillon est très petit (6 questions annotées par l'équipe) : ces chiffres sont des indicateurs, pas une validation.
+
+**Correctifs apportés pendant la comparaison :**
+- activer un LLM décharge le précédent (la saturation mémoire faisait échouer les appels) ;
+- une question en erreur ne stoppe plus le benchmark et apparaît dans la colonne « Questions en erreur » ;
+- le script réessaie de restaurer le modèle d'origine.

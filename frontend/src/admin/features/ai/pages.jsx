@@ -315,6 +315,7 @@ export function Evaluation() {
         { key: 'citationPrecision', label: 'Précision des citations', render: (row) => percent(row.citationPrecision) },
         { key: 'abstention', label: 'Abstention correcte', render: (row) => percent(row.abstention) },
         { key: 'avgLatencySeconds', label: 'Temps moyen', render: (row) => (row.avgLatencySeconds == null ? '—' : `${row.avgLatencySeconds} s`) },
+        { key: 'errors', label: 'Questions en erreur', render: (row) => (row.errors == null ? '—' : row.errors) },
         { key: 'status', label: 'Statut', render: (row) => <StatusBadge status={row.status} /> },
       ]}
     />

@@ -14,12 +14,16 @@ class FakeLLM:
     def __init__(self):
         self.model = "qwen2.5:3b"
         self.temperature = 0.1
+        self.unloaded = []
 
     async def installed_models(self):
         return [
             {"name": "qwen2.5:3b", "size_bytes": 1, "parameter_size": "3.1B", "quantization": "Q4_K_M", "family": "qwen2", "loaded": True},
             {"name": "qwen2.5:1.5b", "size_bytes": 1, "parameter_size": "1.5B", "quantization": "Q4_K_M", "family": "qwen2", "loaded": False},
         ]
+
+    async def unload(self, model):
+        self.unloaded.append(model)
 
     def configure(self, *, model=None, temperature=None):
         if model is not None:
@@ -95,6 +99,7 @@ class AdminRouteTests(unittest.IsolatedAsyncioTestCase):
                                            json={"llm_model": "qwen2.5:1.5b", "temperature": 0.2, "top_k": 3})
         self.assertEqual(response.status_code, 200)
         self.assertEqual((self.llm.model, self.llm.temperature, self.service.settings["top_k"]), ("qwen2.5:1.5b", 0.2, 3))
+        self.assertEqual(self.llm.unloaded, ["qwen2.5:3b"])
         self.assertTrue(response.json()["abstain_without_sources"])
 
     async def test_settings_patch_rejects_unknown_models_bad_ranges_and_extra_fields(self):
@@ -133,6 +138,27 @@ class AdminRouteTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(job["status"], "completed")
         self.assertEqual(job["model"], "qwen2.5:3b")
         self.assertEqual((job["metrics"]["source_recall"], job["metrics"]["citation_precision"], job["metrics"]["abstention"]), (1.0, 1.0, 1.0))
+
+    async def test_answer_benchmark_records_a_failed_question_and_continues(self):
+        from app.demo.llm import LLMUnavailable
+        original = self.service.answer
+
+        async def flaky(request):
+            if request.language == "ht":
+                raise LLMUnavailable("Local LLM output was truncated (max tokens reached)")
+            return await original(request)
+
+        self.service.answer = flaky
+        await self.client.post("/internal/v1/admin/rag/evaluations", headers=TOKEN, json={"name": "llm", "kind": "answers"})
+        await asyncio.sleep(0.05)
+        job = (await self.client.get("/internal/v1/admin/rag/evaluations", headers=TOKEN)).json()["items"][0]
+        self.assertEqual(job["status"], "completed")
+        self.assertEqual(job["progress"]["done"], job["progress"]["total"])
+        failed = [c for c in job["cases"] if c["status"] == "error"]
+        self.assertEqual([c["id"] for c in failed], ["ht-const-president"])
+        self.assertIn("truncated", failed[0]["error"])
+        self.assertEqual(job["metrics"]["errors"], 1)
+        self.assertEqual(job["metrics"]["source_recall"], 0.75)
 
     async def test_admin_routes_are_unavailable_outside_demo_mode(self):
         self.app.state.demo_answer_service = None

@@ -95,6 +95,15 @@ class OllamaClient:
         except ValueError as exc:
             raise LLMUnavailable("Local LLM returned malformed JSON") from exc
 
+    async def unload(self, model: str) -> None:
+        """Frees the memory of a model no longer in use (several resident models
+        saturate a CPU-only machine and make every call time out)."""
+        try:
+            async with httpx.AsyncClient(timeout=30) as client:
+                await client.post(f"{self._base_url}/api/generate", json={"model": model, "keep_alive": 0})
+        except httpx.HTTPError:
+            logger.warning("ollama_unload_failed model=%s", model)
+
     async def warm_up(self) -> bool:
         """Loads the model into memory so the first jury question does not pay the load time."""
         try:

@@ -76,6 +76,7 @@ const DATA = {
     citationPrecision: 0.7 + (i % 4) * 0.05,
     abstention: 0.8 + (i % 2) * 0.05,
     avgLatencySeconds: 60 + i * 5,
+    errors: 0,
     status: pick(['completed', 'completed', 'running'], i),
     runAt: day(i * 3),
   })),
