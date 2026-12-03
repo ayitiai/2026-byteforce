@@ -17,6 +17,7 @@ export const aiSchema = z
     topK: z.number({ error: 'Indiquez un nombre.' }).int('Nombre entier attendu.').min(1, 'Minimum 1.').max(8, 'Maximum 8.'),
     firstPassageChars: z.number({ error: 'Indiquez un nombre.' }).int('Nombre entier attendu.').min(400, 'Minimum 400.').max(2000, 'Maximum 2000.'),
     passageChars: z.number({ error: 'Indiquez un nombre.' }).int('Nombre entier attendu.').min(200, 'Minimum 200.').max(1500, 'Maximum 1500.'),
+    citationGrounding: z.boolean(),
   })
   .refine((values) => values.firstPassageChars >= values.passageChars, {
     message: 'Le premier passage doit être au moins aussi long que les autres.',

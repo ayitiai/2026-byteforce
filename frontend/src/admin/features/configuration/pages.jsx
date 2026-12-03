@@ -69,6 +69,7 @@ export function AiConfiguration() {
         { name: 'topK', label: 'Passages fournis au modèle', type: 'number' },
         { name: 'firstPassageChars', label: 'Longueur max. du meilleur passage (caractères)', type: 'number' },
         { name: 'passageChars', label: 'Longueur max. des autres passages (caractères)', type: 'number' },
+        { name: 'citationGrounding', label: 'Vérifier les citations (retirer les sources que la réponse n’utilise pas)', type: 'switch' },
       ]}
     />
   )

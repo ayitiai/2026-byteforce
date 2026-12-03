@@ -1,0 +1,239 @@
+[
+ {
+  "variant": {
+   "citation_grounding": false
+  },
+  "settings": {
+   "top_k": 4,
+   "passage_chars": 600,
+   "first_passage_chars": 1200,
+   "citation_grounding": false,
+   "llm_model": "qwen2.5:3b",
+   "temperature": 0.1,
+   "abstain_without_sources": true
+  },
+  "status": "completed",
+  "metrics": {
+   "source_recall": 1.0,
+   "hit_at_1": null,
+   "mrr": null,
+   "citation_precision": 0.364,
+   "abstention": 1.0,
+   "avg_latency_s": 105.3,
+   "errors": 0
+  },
+  "cases": [
+   {
+    "id": "fr-const-president",
+    "expected": [
+     "135"
+    ],
+    "status": "success",
+    "abstained": false,
+    "cited_articles": [
+     "147",
+     "135",
+     "137",
+     "94-2"
+    ],
+    "latency_s": 147.6,
+    "warnings": [
+     "demo_unverified",
+     "amended_article"
+    ]
+   },
+   {
+    "id": "fr-penal-strict",
+    "expected": [
+     "4"
+    ],
+    "status": "success",
+    "abstained": false,
+    "cited_articles": [
+     "7",
+     "4"
+    ],
+    "latency_s": 92.8,
+    "warnings": [
+     "demo_unverified",
+     "not_in_force"
+    ]
+   },
+   {
+    "id": "fr-global-president",
+    "expected": [
+     "135"
+    ],
+    "status": "success",
+    "abstained": false,
+    "cited_articles": [
+     "135"
+    ],
+    "latency_s": 110.5,
+    "warnings": [
+     "demo_unverified",
+     "amended_article"
+    ]
+   },
+   {
+    "id": "ht-const-president",
+    "expected": [
+     "135"
+    ],
+    "status": "success",
+    "abstained": false,
+    "cited_articles": [
+     "147",
+     "135",
+     "134",
+     "284-2"
+    ],
+    "latency_s": 157.9,
+    "warnings": [
+     "demo_unverified",
+     "language_fallback",
+     "amended_article"
+    ]
+   },
+   {
+    "id": "out-of-corpus-1",
+    "expected": [],
+    "status": "partial",
+    "abstained": true,
+    "cited_articles": [],
+    "latency_s": 0.0,
+    "warnings": [
+     "demo_unverified"
+    ]
+   },
+   {
+    "id": "out-of-corpus-2",
+    "expected": [],
+    "status": "partial",
+    "abstained": true,
+    "cited_articles": [],
+    "latency_s": 123.0,
+    "warnings": [
+     "demo_unverified"
+    ]
+   }
+  ]
+ },
+ {
+  "variant": {
+   "citation_grounding": true
+  },
+  "settings": {
+   "top_k": 4,
+   "passage_chars": 600,
+   "first_passage_chars": 1200,
+   "citation_grounding": true,
+   "llm_model": "qwen2.5:3b",
+   "temperature": 0.1,
+   "abstain_without_sources": true
+  },
+  "status": "completed",
+  "metrics": {
+   "source_recall": 1.0,
+   "hit_at_1": null,
+   "mrr": null,
+   "citation_precision": 0.5,
+   "abstention": 1.0,
+   "avg_latency_s": 80.1,
+   "errors": 0
+  },
+  "cases": [
+   {
+    "id": "fr-const-president",
+    "expected": [
+     "135"
+    ],
+    "status": "success",
+    "abstained": false,
+    "cited_articles": [
+     "135"
+    ],
+    "latency_s": 69.0,
+    "warnings": [
+     "demo_unverified",
+     "amended_article"
+    ]
+   },
+   {
+    "id": "fr-penal-strict",
+    "expected": [
+     "4"
+    ],
+    "status": "success",
+    "abstained": false,
+    "cited_articles": [
+     "7",
+     "4"
+    ],
+    "latency_s": 90.9,
+    "warnings": [
+     "demo_unverified",
+     "not_in_force"
+    ]
+   },
+   {
+    "id": "fr-global-president",
+    "expected": [
+     "135"
+    ],
+    "status": "success",
+    "abstained": false,
+    "cited_articles": [
+     "135"
+    ],
+    "latency_s": 39.6,
+    "warnings": [
+     "demo_unverified",
+     "amended_article"
+    ]
+   },
+   {
+    "id": "ht-const-president",
+    "expected": [
+     "135"
+    ],
+    "status": "success",
+    "abstained": false,
+    "cited_articles": [
+     "135",
+     "147",
+     "137",
+     "133"
+    ],
+    "latency_s": 254.8,
+    "warnings": [
+     "demo_unverified",
+     "language_fallback",
+     "amended_article"
+    ]
+   },
+   {
+    "id": "out-of-corpus-1",
+    "expected": [],
+    "status": "partial",
+    "abstained": true,
+    "cited_articles": [],
+    "latency_s": 0.0,
+    "warnings": [
+     "demo_unverified"
+    ]
+   },
+   {
+    "id": "out-of-corpus-2",
+    "expected": [],
+    "status": "partial",
+    "abstained": true,
+    "cited_articles": [],
+    "latency_s": 26.1,
+    "warnings": [
+     "demo_unverified"
+    ]
+   }
+  ]
+ }
+]

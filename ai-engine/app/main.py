@@ -71,6 +71,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         top_k=demo.top_k,
         passage_chars=demo.passage_chars,
         first_passage_chars=demo.first_passage_chars,
+        citation_grounding=demo.citation_grounding,
     ) if demo.enabled else None
     app.state.transcriber = LocalTranscriber() if demo.enabled else None
     app.state.evaluation_runner = EvaluationRunner(

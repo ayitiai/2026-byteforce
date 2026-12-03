@@ -198,5 +198,93 @@ class CorpusRoutingTests(unittest.TestCase):
         self.assertEqual(route_corpora("La volonté du peuple", []), ([], False))
 
 
+class GroundingEmbedding(FakeEmbedding):
+    """Embeds by keyword: each topic is one axis, so similarities are controlled."""
+
+    TOPICS = ("président", "sénateur", "vol")
+
+    def _vector(self, text):
+        text = text.lower()
+        raw = [0.1 + sum(text.count(word) for word in (topic,)) for topic in self.TOPICS]
+        norm = sum(v * v for v in raw) ** 0.5
+        return [v / norm for v in raw]
+
+    async def embed_query(self, text):
+        return self._vector(text)
+
+    async def embed_documents(self, texts):
+        return [self._vector(text) for text in texts]
+
+
+def topic_passage(chunk_id, article, text):
+    return {**passage(chunk_id, article), "content": text}
+
+
+class AnswerCacheTests(unittest.TestCase):
+    OUTPUT = {"answer": "Conditions [S1].", "used_sources": ["S1"], "insufficient_evidence": False}
+
+    def test_repeated_question_is_served_from_cache_with_an_explicit_warning(self):
+        svc = service([passage("a", "135")], dict(self.OUTPUT))
+        first = run(svc, question="Conditions pour être Président ?")
+        second = run(svc, question="  conditions pour être   président ? ")
+        self.assertEqual(len(svc._llm.calls), 1)
+        self.assertEqual(second["answer"], first["answer"])
+        self.assertNotIn("cached_answer", {w["type"] for w in first["warnings"]})
+        self.assertIn("cached_answer", {w["type"] for w in second["warnings"]})
+
+    def test_settings_change_and_cache_bypass_force_a_new_generation(self):
+        svc = service([passage("a", "135")], dict(self.OUTPUT), dict(self.OUTPUT), dict(self.OUTPUT))
+        run(svc, question="Q ?")
+        svc.configure(top_k=3)
+        run(svc, question="Q ?")
+        request = AnswerRequest(question="Q ?", jurisdictions=["HT"], language="fr")
+        asyncio.run(svc.answer(request, use_cache=False))
+        self.assertEqual(len(svc._llm.calls), 3)
+
+
+class ForeignJurisdictionTests(unittest.TestCase):
+    def test_creole_questions_about_france_abstain_without_calling_the_llm(self):
+        svc = service([passage("a", "1")])
+        for question in ("Ki kondisyon pou yon moun divòse an Frans ?", "Ki lalwa sou divòs an Lafrans ?"):
+            result = run(svc, question=question, language="ht")
+            self.assertEqual(result["code"], "insufficient_evidence", question)
+        self.assertEqual(svc._llm.calls, [])
+
+
+class CitationGroundingTests(unittest.TestCase):
+    def test_drops_cited_passages_that_support_no_claim(self):
+        rows = [
+            topic_passage("a", "147", "Le sénateur est élu pour six ans."),
+            topic_passage("b", "135", "Pour être élu président il faut être haïtien ; le président réside dans le pays."),
+            topic_passage("c", "200", "Le vol est puni."),
+        ]
+        answer = "Pour être élu président, il faut être haïtien et résider dans le pays [S1, S2, S3]."
+        result = run(service(rows, {"answer": answer, "used_sources": ["S1", "S2", "S3"], "insufficient_evidence": False},
+                             embedding=GroundingEmbedding()))
+        self.assertEqual([c["source_id"] for c in result["citations"]], ["b"])
+        self.assertIn("[1]", result["answer"])
+        self.assertNotIn("[1, 2", result["answer"])
+
+    def test_keeps_a_second_passage_that_clearly_supports_another_claim(self):
+        rows = [
+            topic_passage("a", "135", "Le président est élu au suffrage universel."),
+            topic_passage("b", "95", "Le sénateur est élu pour six ans."),
+        ]
+        answer = "Le président est élu au suffrage universel [S1]. Le sénateur est élu pour six ans [S2]."
+        result = run(service(rows, {"answer": answer, "used_sources": ["S1", "S2"], "insufficient_evidence": False},
+                             embedding=GroundingEmbedding()))
+        self.assertEqual([c["source_id"] for c in result["citations"]], ["a", "b"])
+
+    def test_keeps_the_model_citations_when_grounding_fails_or_is_disabled(self):
+        rows = [passage("a", "135"), passage("b", "136")]
+        output = {"answer": "Conditions [S1, S2].", "used_sources": ["S1", "S2"], "insufficient_evidence": False}
+        # FakeEmbedding has no embed_documents: the filter must fail open.
+        failing = run(service(rows, dict(output)))
+        self.assertEqual(len(failing["citations"]), 2)
+        disabled = service(rows, dict(output), embedding=GroundingEmbedding())
+        disabled.configure(citation_grounding=False)
+        self.assertEqual(len(run(disabled)["citations"]), 2)
+
+
 if __name__ == "__main__":
     unittest.main()

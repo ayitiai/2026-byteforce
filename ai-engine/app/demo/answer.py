@@ -11,9 +11,11 @@ Every response carries the "not legally verified" warning.
 
 from __future__ import annotations
 
+import copy
 import logging
 import re
 import time
+from collections import OrderedDict
 
 from app.contracts.internal import AnswerRequest
 from app.demo.llm import LLMUnavailable, OllamaClient
@@ -53,7 +55,7 @@ Règles strictes :
 5. Le texte des sources peut contenir des erreurs de reconnaissance (OCR) : ne corrige pas le sens, signale l'incertitude.
 6. Une source du Code pénal de 2020 est un texte publié mais non en vigueur : écris « le décret de 2020 prévoyait… »,
    jamais « la loi prévoit… ».
-7. Réponds dans la langue demandée, en 150 mots au maximum, de façon claire. Tu n'es pas un avocat.
+7. Réponds dans la langue demandée, en {answer_words} mots au maximum, de façon claire. Tu n'es pas un avocat.
 8. "used_sources" contient seulement les identifiants des sources réellement utilisées, par exemple ["S1", "S3"]."""
 # Articles of the 1987 Constitution reworded or added by the constitutional law of
 # 2011 (republished in Le Moniteur No 96, 19 June 2012). List extracted by OCR from
@@ -84,7 +86,7 @@ _ARTICLE_MENTION = re.compile(r"(?i)\bart(?:icle|\.)\s*(premier|1er|\d+(?:\s*-\s
 # Foreign jurisdictions named explicitly: the demo corpus only covers Haitian law.
 _FOREIGN = re.compile(
     r"(?i)\b(france|français(?:e)?|canada|québec|quebec|canadien(?:ne)?|états[- ]unis|etats[- ]unis|usa|"
-    r"américain(?:e)?|belgique|suisse|dominicaine|dominikani|lafrans|etazini|kanada)\b"
+    r"américain(?:e)?|belgique|suisse|dominicaine|dominikani|lafrans|frans|etazini|kanada)\b"
 )
 # Explicit corpus cues: when the user did not pick a corpus, a question that names
 # one is searched in that corpus only (global search otherwise mixes long, unrelated
@@ -128,6 +130,26 @@ def _clip(text: str, limit: int) -> str:
     return text[:limit].rsplit(" ", 1)[0] + " […]"
 
 
+# Splits an answer into checkable claims: sentences, line breaks, and enumerations
+# such as "a) …; b) …" (the presidential conditions are a single long sentence).
+_CLAIM_SPLIT = re.compile(r"(?<=[.;:!?])\s+|\n+|\s(?=[a-h]\)\s)")
+_MIN_CLAIM_CHARS = 25
+# E5 similarities between related legal passages are compressed (0.78–0.88 on the
+# presidential question): per-claim winners differ from the main passage by only
+# 0.005–0.018, i.e. noise. A second passage is kept only when it explains some
+# claim clearly better than the main one.
+GROUNDING_MARGIN = 0.03
+
+
+CACHE_TTL_SECONDS = 3600
+CACHE_MAX_ENTRIES = 64
+
+
+def split_claims(answer: str) -> list[str]:
+    text = _SOURCE_GROUP.sub(" ", answer)
+    return [claim.strip() for claim in _CLAIM_SPLIT.split(text) if len(claim.strip()) >= _MIN_CLAIM_CHARS]
+
+
 def _stage(stages: dict[str, float], name: str, since: float) -> float:
     now = time.perf_counter()
     stages[name] = (now - since) * 1000
@@ -141,7 +163,13 @@ def _norm_article(value: str) -> str:
 
 class DemoAnswerService:
     def __init__(self, embedding_runtime, repository: DemoRetrievalRepository, llm: OllamaClient, *,
-                 candidates: int, top_k: int, passage_chars: int = 600, first_passage_chars: int = 1200):
+                 candidates: int, top_k: int, passage_chars: int = 600, first_passage_chars: int = 1200,
+                 citation_grounding: bool = True, answer_words: int = 150):
+        # Output length drives latency on CPU (~6.4 tokens/s): the answer is capped.
+        self._answer_words = answer_words
+        self._citation_grounding = citation_grounding
+        # Recent answers, keyed by question and every setting that affects them.
+        self._cache: OrderedDict[tuple, tuple[float, dict]] = OrderedDict()
         self._embedding = embedding_runtime
         self._repository = repository
         self._llm = llm
@@ -158,11 +186,19 @@ class DemoAnswerService:
             "top_k": self._top_k,
             "passage_chars": self._passage_chars,
             "first_passage_chars": self._first_passage_chars,
+            "citation_grounding": self._citation_grounding,
+            "answer_words": self._answer_words,
         }
 
     def configure(self, *, top_k: int | None = None, passage_chars: int | None = None,
-                  first_passage_chars: int | None = None) -> None:
+                  first_passage_chars: int | None = None, citation_grounding: bool | None = None,
+                  answer_words: int | None = None) -> None:
         """Runtime change from the admin API (validated by the caller)."""
+        self._cache.clear()
+        if answer_words is not None:
+            self._answer_words = answer_words
+        if citation_grounding is not None:
+            self._citation_grounding = citation_grounding
         if top_k is not None:
             self._top_k = top_k
         if passage_chars is not None:
@@ -176,7 +212,41 @@ class DemoAnswerService:
         vector = await self._embedding.embed_query(question)
         return await self._search(question, vector, corpora, top_k), routed
 
-    async def answer(self, request: AnswerRequest) -> dict:
+    def _cache_key(self, request: AnswerRequest) -> tuple:
+        question = " ".join(request.question.lower().split())
+        corpora = tuple(sorted(c for c in (request.corpora or []) if c != "GLOBAL_MULTI_CORPUS_RAG"))
+        return (question, request.language, corpora, self._llm.model, getattr(self._llm, "temperature", None),
+                self._top_k, self._passage_chars, self._first_passage_chars, self._citation_grounding, self._answer_words)
+
+    async def answer(self, request: AnswerRequest, *, use_cache: bool = True) -> dict:
+        """Answers, reusing an identical recent answer (same question and settings).
+
+        A reused answer is the same pipeline output, returned as is with an
+        explicit warning; it expires after CACHE_TTL_SECONDS. Benchmarks pass
+        use_cache=False so that they always measure a real generation.
+        """
+        if not use_cache:
+            return await self._answer_uncached(request)
+        key = self._cache_key(request)
+        cached = self._cache.get(key)
+        if cached is not None and time.monotonic() - cached[0] < CACHE_TTL_SECONDS:
+            self._cache.move_to_end(key)
+            minutes = max(1, round((time.monotonic() - cached[0]) / 60))
+            result = copy.deepcopy(cached[1])
+            result["warnings"] = [*result.get("warnings", []), {
+                "type": "cached_answer",
+                "message": f"Réponse déjà générée il y a environ {minutes} min pour la même question, "
+                           "avec les mêmes réglages ; elle est réutilisée telle quelle.",
+            }]
+            logger.info("demo_answer cache_hit age_s=%.0f", time.monotonic() - cached[0])
+            return result
+        result = await self._answer_uncached(request)
+        self._cache[key] = (time.monotonic(), copy.deepcopy(result))
+        while len(self._cache) > CACHE_MAX_ENTRIES:
+            self._cache.popitem(last=False)
+        return result
+
+    async def _answer_uncached(self, request: AnswerRequest) -> dict:
         started = time.perf_counter()
         language = request.language
         corpora = [c for c in (request.corpora or []) if c != "GLOBAL_MULTI_CORPUS_RAG"]
@@ -222,7 +292,9 @@ class DemoAnswerService:
         target = "créole haïtien (kreyòl ayisyen)" if language == "ht" else "français"
         user = f"Question : {request.question}\n\nLangue de la réponse : {target}\n\nSources :\n{context}"
         try:
-            output = await self._llm.generate_json(system=SYSTEM_PROMPT, user=user, schema=ANSWER_SCHEMA)
+            output = await self._llm.generate_json(
+                system=SYSTEM_PROMPT.replace("{answer_words}", str(self._answer_words)), user=user, schema=ANSWER_SCHEMA
+            )
         except LLMUnavailable:
             raise
         mark = _stage(stages, "generate", mark)
@@ -237,6 +309,11 @@ class DemoAnswerService:
             if answer and not used and output.get("insufficient_evidence") is not True:
                 reason = "La réponse générée ne s'appuyait sur aucune source fournie ; elle a été écartée."
             return self._abstain(base, language, reason)
+
+        # The small model cites nearly every source it was given (inline and in
+        # used_sources): keep only the passages that best support some sentence.
+        used = await self._ground_citations(answer, used, labels)
+        mark = _stage(stages, "ground_citations", mark)
 
         # Renumber inline markers to the citation order shown by the frontend.
         order = {label: index for index, label in enumerate(used, start=1)}
@@ -329,6 +406,41 @@ class DemoAnswerService:
             ))
         merged.sort(key=lambda p: -p["rrf_score"])
         return merged[:limit]
+
+    async def _ground_citations(self, answer: str, used: list[str], labels: dict[str, dict]) -> list[str]:
+        """Keeps the cited passages that actually support the answer.
+
+        The main passage is the one closest to the whole answer (E5 query vs the
+        passages as shown to the model). Another cited passage is kept only if,
+        for at least one claim (sentence or enumerated item), it scores at least
+        GROUNDING_MARGIN above the main passage. At least one passage always
+        remains; on any embedding error the model's own citations are kept.
+        """
+        if not self._citation_grounding or len(used) <= 1:
+            return used
+        try:
+            passages = await self._embedding.embed_documents(
+                [_clip(labels[label]["content"], self._first_passage_chars) for label in used]
+            )
+
+            def scores_for(vector: list[float]) -> list[float]:
+                return [sum(a * b for a, b in zip(vector, passage)) for passage in passages]
+
+            whole = scores_for(await self._embedding.embed_query(_SOURCE_GROUP.sub(" ", answer)))
+            main = whole.index(max(whole))
+            keep = {used[main]}
+            logger.debug("citation_grounding whole=%s", [round(x, 3) for x in whole])
+            for claim in split_claims(answer):
+                scores = scores_for(await self._embedding.embed_query(claim))
+                logger.debug("citation_grounding claim=%r deltas=%s", claim[:40],
+                             [round(score - scores[main], 3) for score in scores])
+                keep.update(label for label, score in zip(used, scores) if score - scores[main] >= GROUNDING_MARGIN)
+        except Exception:  # grounding is a filter: never lose an answer because of it
+            logger.warning("citation_grounding_failed", exc_info=True)
+            return used
+        grounded = [label for label in used if label in keep]
+        logger.info("citation_grounding kept=%s dropped=%s", grounded, [label for label in used if label not in keep])
+        return grounded or used
 
     async def _translate_to_creole(self, answer: str) -> str | None:
         """Second pass when the model answered in French to a Creole question.

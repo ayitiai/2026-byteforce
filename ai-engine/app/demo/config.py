@@ -18,6 +18,7 @@ class DemoSettings:
     candidates: int
     passage_chars: int
     first_passage_chars: int
+    citation_grounding: bool
     ollama_keep_alive: str
 
     @classmethod
@@ -36,5 +37,6 @@ class DemoSettings:
             candidates=int(os.getenv("AI_ENGINE_DEMO_CANDIDATES", "20")),
             passage_chars=int(os.getenv("AI_ENGINE_DEMO_PASSAGE_CHARS", "600")),
             first_passage_chars=int(os.getenv("AI_ENGINE_DEMO_FIRST_PASSAGE_CHARS", "1200")),
+            citation_grounding=os.getenv("AI_ENGINE_DEMO_CITATION_GROUNDING", "true").lower() != "false",
             ollama_keep_alive=os.getenv("AI_ENGINE_OLLAMA_KEEP_ALIVE", "30m"),
         )

@@ -30,6 +30,8 @@ class SettingsPatch(BaseModel):
     top_k: int | None = Field(default=None, ge=1, le=8)
     passage_chars: int | None = Field(default=None, ge=200, le=1500)
     first_passage_chars: int | None = Field(default=None, ge=400, le=2000)
+    citation_grounding: bool | None = None
+    answer_words: int | None = Field(default=None, ge=60, le=200)
 
 
 class RetrievalTest(BaseModel):
@@ -42,7 +44,7 @@ class RetrievalTest(BaseModel):
 class EvaluationStart(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: str = Field(min_length=2, max_length=100)
-    kind: Literal["retrieval", "answers"]
+    kind: Literal["retrieval", "answers", "answers_creole"]
 
 
 def _state(request: Request):
@@ -97,7 +99,8 @@ async def patch_settings(body: SettingsPatch, request: Request, authorization: s
         raise HTTPException(status_code=422, detail={"code": "first_passage_shorter_than_others"})
     previous_model = llm.model
     llm.configure(model=body.llm_model, temperature=body.temperature)
-    service.configure(top_k=body.top_k, passage_chars=body.passage_chars, first_passage_chars=body.first_passage_chars)
+    service.configure(top_k=body.top_k, passage_chars=body.passage_chars, first_passage_chars=body.first_passage_chars,
+                      citation_grounding=body.citation_grounding, answer_words=body.answer_words)
     if body.llm_model is not None and body.llm_model != previous_model:
         await llm.unload(previous_model)
     return _settings(service, llm)

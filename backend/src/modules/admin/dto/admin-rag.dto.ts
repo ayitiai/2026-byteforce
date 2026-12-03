@@ -1,8 +1,8 @@
 import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
 
 export const RAG_CORPORA = ['GLOBAL_MULTI_CORPUS_RAG', 'CONSTITUTIONAL_RAG', 'PENAL_RAG'] as const;
-export const EVALUATION_KINDS = ['retrieval', 'answers'] as const;
+export const EVALUATION_KINDS = ['retrieval', 'answers', 'answers_creole'] as const;
 
 export class RetrievalTestDto {
   @IsString()
@@ -67,4 +67,8 @@ export class UpdateAiSettingsDto {
   @Min(400)
   @Max(2000)
   firstPassageChars?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  citationGrounding?: boolean;
 }

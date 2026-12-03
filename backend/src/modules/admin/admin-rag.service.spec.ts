@@ -39,7 +39,8 @@ describe('AdminRagService', () => {
     const result = await service.updateSettings('admin-1', { llmModel: 'qwen2.5:1.5b', temperature: 0.2 });
     expect(adminRag).toHaveBeenCalledWith('PATCH', 'settings', { llm_model: 'qwen2.5:1.5b', temperature: 0.2 });
     expect(result).toEqual({
-      llmModel: 'qwen2.5:1.5b', temperature: 0.2, topK: 4, passageChars: 600, firstPassageChars: 1200, abstainWithoutSources: true,
+      llmModel: 'qwen2.5:1.5b', temperature: 0.2, topK: 4, passageChars: 600, firstPassageChars: 1200, citationGrounding: true,
+      abstainWithoutSources: true,
     });
     expect(auditLogs.insert).toHaveBeenCalledWith({
       actorId: 'admin-1', action: 'settings.ai.update', resourceType: 'settings', resourceId: 'llm_model,temperature',

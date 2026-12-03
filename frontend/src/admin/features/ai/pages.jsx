@@ -276,7 +276,9 @@ export function Deployment() {
 const EVALUATION_KINDS = [
   ['retrieval', 'Recherche seule (rapide, sans LLM)'],
   ['answers', 'Réponses complètes du LLM actif (lent : 1 à 2 min par question)'],
+  ['answers_creole', 'Réponses en créole uniquement (9 questions, 2 à 3 min chacune)'],
 ]
+const KIND_LABELS = { retrieval: 'Recherche', answers: 'Réponses LLM', answers_creole: 'Réponses en créole' }
 const percent = (value) => (value === null || value === undefined ? '—' : `${Math.round(value * 100)} %`)
 
 // Real benchmarks run by the AI Engine on the team-labelled questions; the list
@@ -308,7 +310,7 @@ export function Evaluation() {
       }
       columns={[
         { key: 'name', label: 'Benchmark' },
-        { key: 'kind', label: 'Type', render: (row) => t(row.kind === 'answers' ? 'Réponses LLM' : 'Recherche') },
+        { key: 'kind', label: 'Type', render: (row) => t(KIND_LABELS[row.kind] ?? row.kind) },
         { key: 'model', label: 'Modèle' },
         { key: 'progress', label: 'Progression', render: (row) => (row.progress ? `${row.progress.done} / ${row.progress.total}` : '—') },
         { key: 'sourceRecall', label: 'Rappel des sources', render: (row) => percent(row.sourceRecall) },
