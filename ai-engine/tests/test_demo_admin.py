@@ -39,8 +39,9 @@ class FakeService:
         self.gate = asyncio.Event()
         self.gate.set()
 
-    def configure(self, *, top_k=None, passage_chars=None, first_passage_chars=None):
-        for key, value in {"top_k": top_k, "passage_chars": passage_chars, "first_passage_chars": first_passage_chars}.items():
+    def configure(self, *, top_k=None, passage_chars=None, first_passage_chars=None, citation_grounding=None, answer_words=None):
+        for key, value in {"top_k": top_k, "passage_chars": passage_chars, "first_passage_chars": first_passage_chars,
+                           "citation_grounding": citation_grounding, "answer_words": answer_words}.items():
             if value is not None:
                 self.settings[key] = value
 
@@ -54,7 +55,8 @@ class FakeService:
             "content": "Texte", "rrf_score": 0.03,
         }], bool(corpora)
 
-    async def answer(self, request):
+    async def answer(self, request, *, use_cache=True):
+        assert use_cache is False, "benchmarks must never read the answer cache"
         self.answers += 1
         case = next(c for c in CASES if c["q"] == request.question)
         if not case["expected"]:
@@ -143,10 +145,10 @@ class AdminRouteTests(unittest.IsolatedAsyncioTestCase):
         from app.demo.llm import LLMUnavailable
         original = self.service.answer
 
-        async def flaky(request):
+        async def flaky(request, *, use_cache=True):
             if request.language == "ht":
                 raise LLMUnavailable("Local LLM output was truncated (max tokens reached)")
-            return await original(request)
+            return await original(request, use_cache=use_cache)
 
         self.service.answer = flaky
         await self.client.post("/internal/v1/admin/rag/evaluations", headers=TOKEN, json={"name": "llm", "kind": "answers"})
@@ -159,6 +161,16 @@ class AdminRouteTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("truncated", failed[0]["error"])
         self.assertEqual(job["metrics"]["errors"], 1)
         self.assertEqual(job["metrics"]["source_recall"], 0.75)
+
+    async def test_creole_benchmark_runs_every_creole_question(self):
+        started = await self.client.post("/internal/v1/admin/rag/evaluations", headers=TOKEN, json={"name": "kreyol", "kind": "answers_creole"})
+        self.assertEqual(started.status_code, 202)
+        await asyncio.sleep(0.05)
+        job = (await self.client.get("/internal/v1/admin/rag/evaluations", headers=TOKEN)).json()["items"][0]
+        creole = [c["id"] for c in CASES if c["lang"] == "ht"]
+        self.assertEqual([c["id"] for c in job["cases"]], creole)
+        self.assertGreaterEqual(len(creole), 9)
+        self.assertEqual(job["metrics"]["abstention"], 1.0)
 
     async def test_admin_routes_are_unavailable_outside_demo_mode(self):
         self.app.state.demo_answer_service = None

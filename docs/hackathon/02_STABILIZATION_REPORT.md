@@ -145,3 +145,42 @@ Toutes les mesures sont faites sur le même poste (i5-6300U, CPU seul), par appe
 - activer un LLM décharge le précédent (la saturation mémoire faisait échouer les appels) ;
 - une question en erreur ne stoppe plus le benchmark et apparaît dans la colonne « Questions en erreur » ;
 - le script réessaie de restaurer le modèle d'origine.
+
+## 8. Addendum — précision des citations, questions créoles, latence (3 décembre 2026)
+
+Toutes les mesures portent sur `qwen2.5:3b`, avec le benchmark « réponses » (6 questions). Résultats bruts : `evidence/citation_grounding_ab.json` et `evidence/latency_ab.json`.
+
+### 8.1 Vérification des citations (activée par défaut)
+
+**Constat.** Le modèle cite presque toutes les sources fournies : il met lui-même `[S1]…[S4]` dans le texte alors que la réponse ne reprend que l'article 135. Ses propres citations ne sont donc pas fiables.
+
+**Correctif** (`_ground_citations`, après génération, avec le modèle E5 déjà chargé) :
+- la source principale est le passage le plus proche de la réponse entière ;
+- un autre passage n'est gardé que s'il explique une phrase de la réponse avec un écart d'au moins 0,03 ;
+- en cas d'erreur, les citations du modèle sont conservées ;
+- coût : environ 2 s par réponse ;
+- réglable dans Admin → Configuration IA.
+
+| | Sans vérification | Avec vérification |
+|---|---|---|
+| Article attendu cité | 4/4 | **4/4** |
+| Précision des citations | 36 % | **50 %** (57 % lors de la mesure suivante) |
+| Abstention correcte | 2/2 | 2/2 |
+
+Le cas créole reste faible : la réponse du modèle contient elle-même une phrase hors sujet (sur le Premier ministre). La vérification garde alors l'article correspondant. C'est une limite de la génération en créole, pas du filtre.
+
+### 8.2 Questions en créole
+- 7 questions ajoutées, soit 9 au total : 7 dans le corpus, 2 hors corpus. Articles attendus vérifiés dans le texte indexé ; formulations à faire relire par un locuteur natif.
+- Nouveau benchmark « Réponses en créole » dans l'admin.
+- Le garde-fou « autre pays » reconnaît maintenant « Frans » en plus de « Lafrans ».
+
+### 8.3 Latence
+
+| Levier | Résultat | Décision |
+|---|---|---|
+| Threads Ollama (2, 3 ou 4) | ≈ 25 tokens/s en lecture, ≈ 6,4 tokens/s en écriture, quel que soit le réglage | Aucun gain : limite matérielle |
+| Réponses de 110 mots et passages secondaires de 500 caractères | Temps moyen des réponses réussies 66 s → 41 s, mais **2 réponses sur 4 emballées** (1 000 tokens, tronquées) ; article attendu 2/4 au lieu de 4/4 | **Rejeté** |
+| Réduire à 3 passages | Perte de l'article attendu sur 2 questions sur 10 (mesure de recherche) | Rejeté sans test de génération |
+| Cache des réponses (même question, mêmes réglages, 1 h) | Réponse instantanée au lieu de 60 à 120 s, avec un avertissement `cached_answer` visible | **Adopté** ; les benchmarks ne l'utilisent jamais |
+
+**Formule observée :** temps ≈ tokens du prompt ÷ 25 + tokens de la réponse ÷ 6,4. Sur ce portable, la seule voie pour descendre nettement sous la minute pour une question nouvelle est un matériel plus rapide (GPU) ou l'affichage progressif (streaming), non réalisé.

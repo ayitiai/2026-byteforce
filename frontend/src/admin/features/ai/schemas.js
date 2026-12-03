@@ -22,5 +22,5 @@ export const deploymentSchema = z.object({
 
 export const evaluationSchema = z.object({
   name: z.string().trim().min(2, 'Indiquez un nom.').max(100, '100 caractères au maximum.'),
-  kind: z.enum(['retrieval', 'answers'], { error: 'Choisissez un type de benchmark.' }),
+  kind: z.enum(['retrieval', 'answers', 'answers_creole'], { error: 'Choisissez un type de benchmark.' }),
 })

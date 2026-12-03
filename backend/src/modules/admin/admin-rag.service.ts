@@ -18,6 +18,7 @@ interface EngineSettings {
   top_k: number;
   passage_chars: number;
   first_passage_chars: number;
+  citation_grounding?: boolean;
   abstain_without_sources: boolean;
 }
 
@@ -107,6 +108,7 @@ export class AdminRagService {
       top_k: dto.topK,
       passage_chars: dto.passageChars,
       first_passage_chars: dto.firstPassageChars,
+      citation_grounding: dto.citationGrounding,
     }).filter(([, value]) => value !== undefined));
     const settings = await this.call<EngineSettings>('PATCH', 'settings', body);
     await this.audit(actorId, 'settings.ai.update', 'settings', Object.keys(body).sort().join(','));
@@ -144,6 +146,7 @@ export class AdminRagService {
       topK: settings.top_k,
       passageChars: settings.passage_chars,
       firstPassageChars: settings.first_passage_chars,
+      citationGrounding: settings.citation_grounding ?? true,
       abstainWithoutSources: settings.abstain_without_sources,
     };
   }

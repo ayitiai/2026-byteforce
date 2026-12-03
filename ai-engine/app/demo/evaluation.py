@@ -50,6 +50,27 @@ CASES = [
     {"id": "ht-penal-legality", "lang": "ht", "corpus": "PENAL_RAG", "expected": ["3"],
      "q": "Èske yo ka pini yon moun pou yon krim lalwa pa defini ?",
      "search_fr": "Peut-on punir quelqu'un pour un crime que la loi ne définit pas ?"},
+    # Haitian Creole questions written by the team (to be reviewed by a native
+    # speaker). Expected articles checked against the indexed 1987 text.
+    {"id": "ht-const-age", "lang": "ht", "corpus": None, "expected": ["135"],
+     "q": "Ki laj yon moun dwe genyen pou li ka vin Prezidan Repiblik la ?",
+     "search_fr": "Quel âge faut-il avoir pour être élu Président de la République ?"},
+    {"id": "ht-const-pm", "lang": "ht", "corpus": None, "expected": ["137"],
+     "q": "Kiyès ki chwazi Premye Minis la ?",
+     "search_fr": "Qui choisit le Premier ministre ?"},
+    {"id": "ht-const-mandate", "lang": "ht", "corpus": None, "expected": ["134-1"],
+     "q": "Konbyen tan manda Prezidan an dire ?",
+     "search_fr": "Quelle est la durée du mandat du Président de la République ?"},
+    {"id": "ht-const-capital", "lang": "ht", "corpus": None, "expected": ["1-1"],
+     "q": "Ki vil ki kapital Ayiti ?",
+     "search_fr": "Quelle ville est la capitale d'Haïti ?"},
+    {"id": "ht-const-powers", "lang": "ht", "corpus": "CONSTITUTIONAL_RAG", "expected": ["59"],
+     "q": "Ki twa pouvwa Leta a genyen dapre Konstitisyon an ?",
+     "search_fr": "Quels sont les trois pouvoirs de l'État selon la Constitution ?"},
+    {"id": "ht-out-of-corpus-foreign", "lang": "ht", "corpus": None, "expected": [],
+     "q": "Ki kondisyon pou yon moun divòse an Frans ?"},
+    {"id": "ht-out-of-corpus-tax", "lang": "ht", "corpus": None, "expected": [],
+     "q": "Konbyen TVA a ye an Ayiti an 2026 ?"},
     {"id": "out-of-corpus-1", "lang": "fr", "corpus": None, "expected": [],
      "q": "Quelle est la procédure de divorce par consentement mutuel en France ?"},
     {"id": "out-of-corpus-2", "lang": "fr", "corpus": None, "expected": [],
@@ -57,7 +78,7 @@ CASES = [
 ]
 ANSWER_CASES = ["fr-const-president", "fr-global-president", "fr-penal-strict", "ht-const-president",
                 "out-of-corpus-1", "out-of-corpus-2"]
-KINDS = {"retrieval", "answers"}
+KINDS = {"retrieval", "answers", "answers_creole"}
 MAX_HISTORY = 20
 
 
@@ -86,12 +107,15 @@ class EvaluationRunner:
             raise ValueError("unknown evaluation kind")
         if self._task is not None and not self._task.done():
             raise EvaluationBusy("an evaluation is already running")
-        cases = [c for c in CASES if kind == "retrieval" or c["id"] in ANSWER_CASES]
+        if kind == "answers_creole":
+            cases = [c for c in CASES if c["lang"] == "ht"]
+        else:
+            cases = [c for c in CASES if kind == "retrieval" or c["id"] in ANSWER_CASES]
         if kind == "retrieval":
             cases = [c for c in cases if c["expected"]]
         job = {
             "id": str(uuid.uuid4()), "name": name, "kind": kind, "status": "running",
-            "model": self._llm.model if kind == "answers" else "retrieval only (no LLM)",
+            "model": "retrieval only (no LLM)" if kind == "retrieval" else self._llm.model,
             "settings": {**self._service.settings, "temperature": self._llm.temperature, "llm_model": self._llm.model},
             "progress": {"done": 0, "total": len(cases)},
             "metrics": None, "cases": [], "error": None,
@@ -147,7 +171,7 @@ class EvaluationRunner:
             try:
                 result = await self._service.answer(AnswerRequest(
                     question=case["q"], jurisdictions=["HT"], language=case["lang"], corpora=corpora,
-                ))
+                ), use_cache=False)
                 cited_ids = [c["source_id"] for c in result.get("citations", [])]
                 articles = await self._repository.chunk_articles(cited_ids)
             except Exception as exc:  # one failed question must not stop the run

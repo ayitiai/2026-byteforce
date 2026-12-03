@@ -231,7 +231,7 @@ const SINGLES = {
   },
   settings: {
     general: { platformName: 'JuriPredict AI', supportEmail: 'support@exemple.org', maintenanceMode: false },
-    ai: { llmModel: 'modele-demo:3b', temperature: 0.1, topK: 4, firstPassageChars: 1200, passageChars: 600, abstainWithoutSources: true },
+    ai: { llmModel: 'modele-demo:3b', temperature: 0.1, topK: 4, firstPassageChars: 1200, passageChars: 600, citationGrounding: true, abstainWithoutSources: true },
     notifications: { failedJobs: true, pendingReviews: true, securityEvents: true },
     privacy: { anonymizeLogs: true, storeConversations: false, allowTrainingOnConversations: false },
     retention: { conversationsDays: 90, auditLogsDays: 365, uploadsDays: 30 },
