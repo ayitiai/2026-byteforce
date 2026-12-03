@@ -1,0 +1,54 @@
+{
+  "audit_date": "2026-12-03",
+  "repository": {"branch_audited": "main@3e5b2ea", "unmerged_branch": "feat/ai-response-streaming@0d56efa", "git_remote": false},
+  "method": "read-only code, migration and test review; read-only database statistics on the local demo schema; local measurements; no code, data, migration or .env change",
+  "governance": {"ai_3f_status": "AI_3F_BLOCKED_APPROVAL", "note": "This audit is not an approval of D-01..D-10, D-09 or AI.3F, nor a production authorization."},
+  "product_score": {
+    "total": 57,
+    "max": 100,
+    "level": "prototype avancé, mais incomplet",
+    "confidence": "medium",
+    "domains": [
+      {"domain": "Architecture et séparation des services", "weight": 15, "score": 10, "status": "partial"},
+      {"domain": "Backend et API", "weight": 12, "score": 8, "status": "partial"},
+      {"domain": "Frontend et expérience utilisateur", "weight": 8, "score": 5, "status": "partial"},
+      {"domain": "Base de données et sécurité", "weight": 12, "score": 7, "status": "partial"},
+      {"domain": "Ingestion et extraction documentaire", "weight": 12, "score": 5, "status": "weak"},
+      {"domain": "Chunking et métadonnées RAG", "weight": 15, "score": 8, "status": "partial"},
+      {"domain": "Retrieval, génération et citations", "weight": 12, "score": 7, "status": "partial"},
+      {"domain": "Performance, fiabilité et observabilité", "weight": 8, "score": 3, "status": "weak"},
+      {"domain": "Tests, documentation et déploiement", "weight": 6, "score": 4, "status": "partial"}
+    ]
+  },
+  "rag_score": {
+    "total": 52,
+    "max": 100,
+    "conclusion": "RAG opérationnel en environnement de test",
+    "confidence": "medium",
+    "criteria": [
+      {"criterion": "Authenticité, provenance et qualité des sources", "weight": 20, "score": 9},
+      {"criterion": "Qualité d'extraction et fidélité du texte", "weight": 20, "score": 8},
+      {"criterion": "Découpage, structure juridique et métadonnées", "weight": 20, "score": 11},
+      {"criterion": "Indexation et cohérence des embeddings", "weight": 15, "score": 11},
+      {"criterion": "Recherche et récupération des passages", "weight": 15, "score": 9},
+      {"criterion": "Évaluation, citations et validation des réponses", "weight": 10, "score": 4}
+    ]
+  },
+  "critical_issues": [
+    {"id": "C-1", "issue": "Indexed Penal Code 2020 is not in force; Constitution indexed without the 2011 amendment; no legal validation (R-JUR)", "blocks": ["pilot", "production"]},
+    {"id": "C-2", "issue": "OCR not human-reviewed; 29 constitutional and 252 penal article numbers not addressable (incl. penal articles 1 and 9)", "blocks": ["pilot", "production"]},
+    {"id": "C-3", "issue": "RAG runs only on the local demo schema; Supabase holds no corpus and the AI engine cannot connect to it", "blocks": ["pilot", "production"]},
+    {"id": "C-4", "issue": "No human-validated evaluation set; reported metrics rely on 6-12 team-labelled questions", "blocks": ["pilot"]},
+    {"id": "C-5", "issue": "NestJS connects as postgres (BYPASSRLS); no restore exercise; no git remote", "blocks": ["production"]}
+  ],
+  "measurements": {
+    "chunks": {"constitution": 460, "penal": 1011, "embeddings": 1471, "over_512_tokens": 0},
+    "article_coverage": {"constitution": "269/298", "penal": "804/1056"},
+    "unresolved_chunks": {"constitution": 20, "penal": 150},
+    "retrieval_global_10q": {"hit_at_4": 1.0, "hit_at_1": 0.5, "mrr": 0.7},
+    "answers_6q_qwen2_5_3b": {"expected_article_cited": "4/4", "citation_precision": "0.50-0.57", "correct_abstention": "2/2"},
+    "latency_local_cpu_s": {"french_answer": "48-105", "creole_answer": "105-255", "first_token_streaming": "32-46", "retrieval": "0.03-0.25"},
+    "tests": {"ai_engine": "127 run, 4 skipped, OK", "backend": "236/236", "frontend": "242/244 (2 environment-dependent)"}
+  },
+  "not_verified": ["Supabase backups/PITR", "frontend load time in production build served over network", "concurrency", "Creole ASR quality", "e2e Playwright suite", "logged-in browser journey with streaming"]
+}
