@@ -247,6 +247,62 @@ describe('PublicApiService', () => {
       await expect(demo.answer({ question: 'q', jurisdictions: ['HT'], language: 'fr' })).rejects.toBeInstanceOf(InternalServerErrorException);
     });
 
+    describe('streaming answers', () => {
+      const streamingEngine = (events: object[]) => ({
+        answer: jest.fn(), analyze: jest.fn(), explain: jest.fn(),
+        answerStream: jest.fn(async function* () { yield* events as never[]; }),
+      });
+      const collect = async (service: PublicApiService, signal = new AbortController().signal) => {
+        const events = [];
+        for await (const event of service.answerStream({ question: 'q', jurisdictions: ['HT'], language: 'fr' }, signal)) events.push(event);
+        return events;
+      };
+
+      it('relays provisional tokens and validates the final result exactly like /answers', async () => {
+        demoChunks.query.mockResolvedValueOnce([demoChunk]);
+        const demo = new PublicApiService(search as never, demoChunks as never, sources as never, streamingEngine([
+          { event: 'start', data: { request_id: 'r' } },
+          { event: 'stage', data: { stage: 'generating' } },
+          { event: 'token', data: { text: 'Pour être élu ' } },
+          { event: 'complete', data: {
+            status: 'success', answer: 'Réponse [1]', jurisdictions: ['HT'], limitations: [],
+            citations: [{ source_id: demoChunk.id, verified: true, verification_status: 'verified' }],
+          } },
+        ]) as never, true);
+        const events = await collect(demo);
+        expect(events.map((e) => e.event)).toEqual(['start', 'stage', 'token', 'complete']);
+        const final = events[3].data as { citations: object[] };
+        // Same verification as the classic route: resolved from the demo corpus, never "verified".
+        expect(final.citations[0]).toMatchObject({ article: 'Article 135', verified: false, verification_status: 'unverified' });
+      });
+
+      it('turns an ungrounded final result into an error event, not an answer', async () => {
+        const demo = new PublicApiService(search as never, demoChunks as never, sources as never, streamingEngine([
+          { event: 'token', data: { text: 'Réponse' } },
+          { event: 'complete', data: { status: 'success', answer: 'Réponse', jurisdictions: ['HT'], limitations: [], citations: [] } },
+        ]) as never, true);
+        const events = await collect(demo);
+        expect(events.at(-1)).toEqual({ event: 'error', data: expect.objectContaining({ code: 'ai_engine_bad_response' }) });
+        expect(events.some((e) => e.event === 'complete')).toBe(false);
+      });
+
+      it('reports an interrupted or timed-out stream as an error, never as complete', async () => {
+        const cut = new PublicApiService(search as never, demoChunks as never, sources as never,
+          streamingEngine([{ event: 'token', data: { text: 'Début' } }]) as never, true);
+        expect((await collect(cut)).at(-1)).toEqual({ event: 'error', data: expect.objectContaining({ code: 'stream_incomplete' }) });
+        const aborted = new AbortController();
+        aborted.abort();
+        expect((await collect(cut, aborted.signal)).at(-1)).toEqual({ event: 'error', data: expect.objectContaining({ code: 'stream_timeout' }) });
+      });
+
+      it('relays only the safe code and message of an engine error', async () => {
+        const demo = new PublicApiService(search as never, demoChunks as never, sources as never, streamingEngine([
+          { event: 'error', data: { code: 'llm_unavailable', message: 'Indisponible.', detail: 'stack trace' } },
+        ]) as never, true);
+        expect(await collect(demo)).toEqual([{ event: 'error', data: { code: 'llm_unavailable', message: 'Indisponible.' } }]);
+      });
+    });
+
     it('refuses transcription outside demo mode and for unsupported audio', async () => {
       const transcribe = jest.fn().mockResolvedValue({ text: 'bonjour', language: 'fr', duration_seconds: 1, processing_seconds: 1, model: 'm' });
       const client = { answer: jest.fn(), analyze: jest.fn(), explain: jest.fn(), transcribe };

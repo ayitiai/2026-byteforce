@@ -6,7 +6,7 @@ import { LegalSourceChunk } from '../legal-source/entities/legal-source-chunk.en
 import { LegalSource } from '../legal-source/entities/legal-source.entity';
 import { AuthModule } from '../auth/auth.module';
 import { PublicApiController } from './public-api.controller';
-import { PUBLIC_API_DEMO_MODE, PublicApiService } from './public-api.service';
+import { PUBLIC_API_DEMO_MODE, PUBLIC_API_STREAMING, PublicApiService } from './public-api.service';
 import { AI_ENGINE_CLIENT } from './ai-engine/ai-answer.contract';
 import { createAIEngineClient } from './ai-engine/ai-engine-client.factory';
 
@@ -19,6 +19,14 @@ import { createAIEngineClient } from './ai-engine/ai-engine-client.factory';
       provide: PUBLIC_API_DEMO_MODE,
       inject: [ConfigService],
       useFactory: (config: ConfigService) => config.get<boolean>('configuration.aiEngine.demoMode', false) === true,
+    },
+    {
+      provide: PUBLIC_API_STREAMING,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        enabled: config.get<boolean>('configuration.aiEngine.streamingEnabled', false) === true,
+        timeoutMs: Number(config.get<string | number>('configuration.aiEngine.answerTimeoutMs', 15_000)),
+      }),
     },
     {
       provide: AI_ENGINE_CLIENT,

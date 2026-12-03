@@ -106,6 +106,20 @@ Le déroulé minuté est dans `JURY_DEMONSTRATION_SCRIPT.md`.
 | `AI_ENGINE_DEMO_FIRST_PASSAGE_CHARS` | `1200` | Longueur maximale du meilleur passage (l'article 135 fait 1 174 caractères) |
 | `AI_ENGINE_DEMO_PASSAGE_CHARS` | `600` | Longueur maximale des autres passages |
 
+## 6 bis. Réponses progressives (streaming)
+
+**Activation.** Le streaming est désactivé par défaut. Pour l'activer, ajouter `AI_STREAMING_ENABLED=true` à `.env.demo`, ou lancer `AI_STREAMING_ENABLED=true bash demo/start-backend.sh`. Pour le désactiver, relancer le backend sans cette variable. L'interface revient alors d'elle-même à la route classique, aucun autre changement n'est nécessaire.
+
+**Ce que voit l'utilisateur :**
+- Les étapes s'affichent dès la première seconde : recherche des articles, lecture par le modèle, vérification des citations.
+- Le texte apparaît pendant sa rédaction, dans un cadre pointillé marqué « texte provisoire, citations non vérifiées ». Les marqueurs de sources y sont masqués.
+- La réponse finale validée remplace ensuite ce cadre, avec ses citations vérifiées et ses avertissements juridiques.
+- Une coupure en cours de route affiche une erreur avec « Réessayer », jamais une réponse partielle.
+
+**Mesures sur ce portable** (questions jamais posées) :
+- le premier texte arrive à 32-46 s, au lieu de 64-68 s sans streaming ;
+- le temps total est inchangé.
+
 ## 7. Arrêt
 
 Fermer les quatre terminaux (Ctrl+C), puis lancer `docker stop juripredict-demo-pg`. L'index est conservé dans le volume Docker `juripredict-demo-pgdata`.

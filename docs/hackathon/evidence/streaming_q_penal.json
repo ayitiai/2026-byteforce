@@ -1,0 +1,26 @@
+{
+ "question": "Comment la loi pénale doit-elle être interprétée ?",
+ "language": "fr",
+ "marks_s": {
+  "start": 0.04,
+  "stage:retrieving": 0.09,
+  "stage:retrieved": 0.17,
+  "stage:generating": 0.17,
+  "first_token": 31.9,
+  "last_token": 64.62,
+  "stage:generated": 67.78,
+  "stage:validating_citations": 67.78,
+  "complete": 68.31
+ },
+ "token_events": 221,
+ "heartbeats": 2,
+ "provisional_chars": 769,
+ "final_status": "success",
+ "final_code": null,
+ "final_answer": "Selon le Code pénal de 2020 (décret publié mais non en vigueur ; ce n'est pas le droit pénal applicable) :\n\nLa loi pénale haïtienne est interprétée d'après le Code pénal de 2020, qui stipule que la loi est applicable à toute personne physique ou morale commettant une infraction sur le territoire de ",
+ "final_citations": 2,
+ "final_warnings": [
+  "demo_unverified",
+  "not_in_force"
+ ]
+}

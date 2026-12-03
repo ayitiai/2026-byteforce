@@ -13,8 +13,45 @@ const conversation = (id) => useConversations.getState().getConversation(id)
 beforeEach(() => {
   vi.mocked(requestAnswer).mockReset()
   localStorage.clear()
-  useConversations.setState({ conversations: [], pending: {}, errors: {}, loadError: '' })
+  useConversations.setState({ conversations: [], pending: {}, streams: {}, errors: {}, errorKinds: {}, loadError: '' })
   usePreferences.setState({ history: true, engine: 'pretrained', responseLanguage: 'ht-HT' })
+})
+
+describe('streaming progress', () => {
+  it('keeps provisional progress apart from messages and replaces it with the validated answer', async () => {
+    let finish
+    vi.mocked(requestAnswer).mockImplementation(({ onProgress }) => new Promise((resolve) => {
+      onProgress({ stage: 'generating', text: 'Texte provisoire [S1' })
+      finish = resolve
+    }))
+
+    const id = sendMessage({ content: 'Qui choisit le Premier ministre ?' })
+    await vi.waitFor(() => expect(useConversations.getState().streams[id]).toBeDefined())
+    expect(useConversations.getState().streams[id]).toEqual({ stage: 'generating', text: 'Texte provisoire [S1' })
+    // The provisional text is never stored as a message.
+    expect(conversation(id).messages.filter((m) => m.role === 'assistant')).toEqual([])
+
+    finish({ id: 'final', content: 'Réponse validée [1].', citations: [{ source_id: 'c1' }], limitations: [], jurisdictions: ['HT'] })
+    await vi.waitFor(() => expect(useConversations.getState().pending[id]).toBeUndefined())
+    expect(useConversations.getState().streams[id]).toBeUndefined()
+    const assistant = conversation(id).messages.filter((m) => m.role === 'assistant')
+    expect(assistant.map((m) => m.content)).toEqual(['Réponse validée [1].'])
+  })
+
+  it('leaves no provisional text behind when the stream fails', async () => {
+    vi.mocked(requestAnswer).mockImplementation(async ({ onProgress }) => {
+      onProgress({ stage: 'generating', text: 'Début' })
+      const error = new Error('La réponse a été interrompue avant d’être vérifiée.')
+      error.kind = 'stream_incomplete'
+      throw error
+    })
+    const id = sendMessage({ content: 'Question ?' })
+    await vi.waitFor(() => expect(useConversations.getState().pending[id]).toBeUndefined())
+    expect(useConversations.getState().streams[id]).toBeUndefined()
+    expect(conversation(id).messages.filter((m) => m.role === 'assistant')).toEqual([])
+    expect(useConversations.getState().errors[id]).toBe('La réponse a été interrompue avant d’être vérifiée.')
+    expect(useConversations.getState().errorKinds[id]).toBe('stream_incomplete')
+  })
 })
 
 describe('sendMessage', () => {

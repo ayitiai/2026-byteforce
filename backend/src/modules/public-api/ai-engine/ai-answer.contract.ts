@@ -83,9 +83,24 @@ export interface AIEngineClient {
   explain(request: AIExplainRequest, signal?: AbortSignal): Promise<AIExplainResponse>;
   /** Local speech-to-text (demo). Optional: clients without it report the service as unavailable. */
   transcribe?(audio: Buffer, contentType: string, language: 'fr' | 'ht', signal?: AbortSignal): Promise<AITranscription>;
+  /** Streaming answer (SSE from the private engine). Optional: clients without it cannot stream. */
+  answerStream?(request: AIAnswerRequest, signal: AbortSignal): AsyncGenerator<AIStreamEvent>;
   /** Private RAG administration (demo engine). Optional: clients without it report the service as unavailable. */
   adminRag?<T>(method: 'GET' | 'POST' | 'PATCH', path: AdminRagPath, body?: unknown): Promise<T>;
 }
+
+/**
+ * Events of a streaming answer. `token` text is provisional and never validated;
+ * only `complete` carries a result, which the API validates exactly like /answers.
+ * `heartbeat` keeps the connection alive while the model reads the prompt.
+ */
+export type AIStreamEvent =
+  | { event: 'start'; data: { request_id: string } }
+  | { event: 'stage'; data: { stage: string; [key: string]: unknown } }
+  | { event: 'token'; data: { text: string } }
+  | { event: 'complete'; data: AIAnswerResponse }
+  | { event: 'error'; data: { code: string; message: string } }
+  | { event: 'heartbeat'; data: Record<string, never> };
 
 /** The only AI Engine admin paths the API may call (no caller-controlled path). */
 export const ADMIN_RAG_PATHS = ['models', 'settings', 'retrieval-test', 'evaluations'] as const;

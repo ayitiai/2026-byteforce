@@ -1,19 +1,23 @@
-﻿import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, PayloadTooLargeException, Post, Query, Req } from '@nestjs/common';
+﻿import { Body, Controller, Get, HttpCode, HttpException, HttpStatus, Inject, NotFoundException, Param, ParseUUIDPipe, PayloadTooLargeException, Post, Query, Req, Res } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../../common/guard/auth.guard';
 import { AnalyzeRequestDto } from './dto/analyze-request.dto';
 import { ExplainRequestDto } from './dto/explain-request.dto';
 import { SearchRequestDto } from './dto/search-request.dto';
-import { MAX_AUDIO_BYTES, PublicApiService } from './public-api.service';
+import { MAX_AUDIO_BYTES, PUBLIC_API_STREAMING, PublicApiService, type PublicApiStreamingOptions } from './public-api.service';
+import type { AIStreamEvent } from './ai-engine/ai-answer.contract';
 import { AnswerRequestDto } from './dto/answer-request.dto';
 
 @ApiTags('public-legal-api')
 @Controller('api/v1')
 export class PublicApiController {
-  constructor(private readonly publicApi: PublicApiService) {}
+  constructor(
+    private readonly publicApi: PublicApiService,
+    @Inject(PUBLIC_API_STREAMING) private readonly streaming: PublicApiStreamingOptions,
+  ) {}
 
   @Get('corpora')
   @ApiOperation({ summary: 'Discover currently searchable legal corpora (not legally verified)' })
@@ -57,6 +61,52 @@ export class PublicApiController {
   @ApiOperation({ summary: 'Conversation response through the configured AI Engine' })
   answers(@Body() request: AnswerRequestDto) {
     return this.publicApi.answer(request);
+  }
+
+  @Post('answers/stream')
+  @UseGuards(AuthGuard)
+  @ApiBearerAuth()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Progressive answer (Server-Sent Events): provisional text, then the validated result' })
+  async answersStream(@Body() request: AnswerRequestDto, @Res() res: Response): Promise<void> {
+    if (!this.streaming.enabled) {
+      throw new NotFoundException({ code: 'streaming_disabled', message: 'Les réponses progressives ne sont pas activées.' });
+    }
+    const abort = new AbortController();
+    const timeout = setTimeout(() => abort.abort(), this.streaming.timeoutMs);
+    const onClose = () => abort.abort(); // client gone: cancel the engine request
+    res.on('close', onClose);
+    res.status(HttpStatus.OK).set({
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+    });
+    res.flushHeaders();
+    const send = (event: AIStreamEvent) => {
+      if (res.writableEnded || res.destroyed) return;
+      res.write(event.event === 'heartbeat' ? ': keep-alive\n\n' : `event: ${event.event}\ndata: ${JSON.stringify(event.data)}\n\n`);
+    };
+    try {
+      for await (const event of this.publicApi.answerStream(request, abort.signal)) {
+        if (res.destroyed) break;
+        send(event);
+      }
+    } catch (error) {
+      // Headers are already sent: report a safe error event, never a partial answer.
+      const body = error instanceof HttpException ? error.getResponse() : undefined;
+      const known = typeof body === 'object' && body !== null && 'code' in body && 'message' in body;
+      send({
+        event: 'error',
+        data: known
+          ? { code: String((body as { code: unknown }).code), message: String((body as { message: unknown }).message) }
+          : { code: 'internal_error', message: 'Une erreur interne a interrompu la réponse. Aucune réponse n’a été retenue.' },
+      });
+    } finally {
+      clearTimeout(timeout);
+      res.off('close', onClose);
+      if (!res.writableEnded) res.end();
+    }
   }
 
   @Post('voice/transcribe')

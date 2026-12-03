@@ -218,15 +218,19 @@ class DemoAnswerService:
         return (question, request.language, corpora, self._llm.model, getattr(self._llm, "temperature", None),
                 self._top_k, self._passage_chars, self._first_passage_chars, self._citation_grounding, self._answer_words)
 
-    async def answer(self, request: AnswerRequest, *, use_cache: bool = True) -> dict:
+    async def answer(self, request: AnswerRequest, *, use_cache: bool = True, on_event=None) -> dict:
         """Answers, reusing an identical recent answer (same question and settings).
 
         A reused answer is the same pipeline output, returned as is with an
         explicit warning; it expires after CACHE_TTL_SECONDS. Benchmarks pass
         use_cache=False so that they always measure a real generation.
+
+        ``on_event(event, data)`` (async, optional) receives progress for the
+        streaming endpoint: "stage" events and provisional "token" text. The
+        returned result is identical with or without it.
         """
         if not use_cache:
-            return await self._answer_uncached(request)
+            return await self._answer_uncached(request, on_event)
         key = self._cache_key(request)
         cached = self._cache.get(key)
         if cached is not None and time.monotonic() - cached[0] < CACHE_TTL_SECONDS:
@@ -240,13 +244,17 @@ class DemoAnswerService:
             }]
             logger.info("demo_answer cache_hit age_s=%.0f", time.monotonic() - cached[0])
             return result
-        result = await self._answer_uncached(request)
+        result = await self._answer_uncached(request, on_event)
         self._cache[key] = (time.monotonic(), copy.deepcopy(result))
         while len(self._cache) > CACHE_MAX_ENTRIES:
             self._cache.popitem(last=False)
         return result
 
-    async def _answer_uncached(self, request: AnswerRequest) -> dict:
+    async def _answer_uncached(self, request: AnswerRequest, on_event=None) -> dict:
+        async def stage(name: str, **data) -> None:
+            if on_event is not None:
+                await on_event("stage", {"stage": name, **data})
+
         started = time.perf_counter()
         language = request.language
         corpora = [c for c in (request.corpora or []) if c != "GLOBAL_MULTI_CORPUS_RAG"]
@@ -263,12 +271,15 @@ class DemoAnswerService:
         mark = time.perf_counter()
         search_question = request.question
         if language == "ht":
+            await stage("translating_question")
             search_question = await self._translate_for_search(request.question)
             mark = _stage(stages, "translate_question", mark)
         corpora, routed = route_corpora(f"{request.question} {search_question}", corpora)
         vector = await self._embedding.embed_query(search_question)
         mark = _stage(stages, "embed", mark)
+        await stage("retrieving")
         passages = await self._search(search_question, vector, corpora)
+        await stage("retrieved", passages=len(passages))
         mark = _stage(stages, "retrieve", mark)
         base = {
             "jurisdictions": ["HT"],
@@ -292,12 +303,19 @@ class DemoAnswerService:
         target = "créole haïtien (kreyòl ayisyen)" if language == "ht" else "français"
         user = f"Question : {request.question}\n\nLangue de la réponse : {target}\n\nSources :\n{context}"
         try:
-            output = await self._llm.generate_json(
-                system=SYSTEM_PROMPT.replace("{answer_words}", str(self._answer_words)), user=user, schema=ANSWER_SCHEMA
-            )
+            system = SYSTEM_PROMPT.replace("{answer_words}", str(self._answer_words))
+            await stage("generating")
+            if on_event is None:
+                output = await self._llm.generate_json(system=system, user=user, schema=ANSWER_SCHEMA)
+            else:
+                async def token(text: str) -> None:
+                    await on_event("token", {"text": text})
+
+                output = await self._llm.stream_json(system=system, user=user, schema=ANSWER_SCHEMA, on_answer_text=token)
         except LLMUnavailable:
             raise
         mark = _stage(stages, "generate", mark)
+        await stage("generated")
         answer = str(output.get("answer", "")).strip()
         declared = [s for s in output.get("used_sources", []) if isinstance(s, str)]
         inline = [label for group in _SOURCE_GROUP.findall(answer) for label in _SOURCE_LABEL.findall(group)]
@@ -312,6 +330,7 @@ class DemoAnswerService:
 
         # The small model cites nearly every source it was given (inline and in
         # used_sources): keep only the passages that best support some sentence.
+        await stage("validating_citations")
         used = await self._ground_citations(answer, used, labels)
         mark = _stage(stages, "ground_citations", mark)
 
@@ -325,6 +344,7 @@ class DemoAnswerService:
 
         warnings: list = [DEMO_WARNING]
         if language == "ht" and looks_french(answer):
+            await stage("translating_answer")
             translated = await self._translate_to_creole(answer)
             mark = _stage(stages, "translate_answer", mark)
             if translated is not None:

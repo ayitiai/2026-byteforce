@@ -16,7 +16,7 @@ import { LegalSourceChunkRepository } from '../legal-source/repository/legal-sou
 import { LegalSource } from '../legal-source/entities/legal-source.entity';
 import { LegalJurisdiction } from '../legal-case/enums/legal-jurisdiction.enum';
 import { SearchRequestDto } from './dto/search-request.dto';
-import { AI_ENGINE_CLIENT, type AIAnalysisResponse, type AIAnswerCitation, type AIAnswerRequest, type AIAnswerResponse, type AIEngineClient, type AIExplainResponse, type AITranscription } from './ai-engine/ai-answer.contract';
+import { AI_ENGINE_CLIENT, type AIAnalysisResponse, type AIAnswerCitation, type AIAnswerRequest, type AIAnswerResponse, type AIEngineClient, type AIExplainResponse, type AIStreamEvent, type AITranscription } from './ai-engine/ai-answer.contract';
 import { AnalyzeRequestDto } from './dto/analyze-request.dto';
 import { ExplainRequestDto } from './dto/explain-request.dto';
 import { AnswerRequestDto } from './dto/answer-request.dto';
@@ -38,6 +38,17 @@ export const PUBLIC_VERIFICATION = { verified: false, verification_status: 'unve
  * constraints forbid any reviewed or verified status.
  */
 export const PUBLIC_API_DEMO_MODE = 'PUBLIC_API_DEMO_MODE';
+export const PUBLIC_API_STREAMING = 'PUBLIC_API_STREAMING';
+export interface PublicApiStreamingOptions {
+  enabled: boolean;
+  timeoutMs: number;
+}
+
+const STREAM_ERRORS = {
+  invalid_result: { code: 'ai_engine_bad_response', message: 'La réponse générée n’a pas passé la validation. Aucune réponse n’a été retenue.' },
+  incomplete: { code: 'stream_incomplete', message: 'La réponse a été interrompue avant d’être validée. Aucune réponse n’a été retenue.' },
+  timeout: { code: 'stream_timeout', message: 'Le moteur IA n’a pas terminé à temps. Aucune réponse n’a été retenue.' },
+} as const;
 
 export const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
 const AUDIO_TYPES = /^audio\/(webm|ogg|wav|x-wav|mpeg|mp4)(\s*;.*)?$/i;
@@ -216,6 +227,42 @@ export class PublicApiService {
     // DTO constraints validate the public values; filters/preferences remain
     // open records until their versioned public schema is finalized.
     const result = await this.aiEngine.answer(request as unknown as AIAnswerRequest);
+    return this.finalizeAnswer(request, result);
+  }
+
+  /**
+   * Streaming variant of `answer`. Provisional `token` and `stage` events are
+   * relayed as they come; the engine's `complete` result goes through exactly
+   * the same `finalizeAnswer` validation before being sent. A stream that ends
+   * without a final result yields an error, never a partial answer.
+   */
+  async *answerStream(request: AnswerRequestDto, signal: AbortSignal): AsyncGenerator<AIStreamEvent> {
+    if (!this.aiEngine.answerStream) {
+      throw new ServiceUnavailableException({
+        code: 'ai_engine_unavailable',
+        message: 'Le moteur IA ne prend pas en charge les réponses progressives.',
+      });
+    }
+    for await (const event of this.aiEngine.answerStream(request as unknown as AIAnswerRequest, signal)) {
+      if (event.event === 'complete') {
+        try {
+          yield { event: 'complete', data: await this.finalizeAnswer(request, event.data) };
+        } catch {
+          yield { event: 'error', data: STREAM_ERRORS.invalid_result };
+        }
+        return;
+      }
+      if (event.event === 'error') {
+        // Only the engine's safe code and message are relayed.
+        yield { event: 'error', data: { code: String(event.data.code), message: String(event.data.message) } };
+        return;
+      }
+      yield event;
+    }
+    yield { event: 'error', data: signal.aborted ? STREAM_ERRORS.timeout : STREAM_ERRORS.incomplete };
+  }
+
+  private async finalizeAnswer(request: AnswerRequestDto, result: AIAnswerResponse): Promise<AIAnswerResponse> {
     if (!result || !['success', 'partial', 'error'].includes(result.status)
       || typeof result.answer !== 'string' || !Array.isArray(result.citations)
       || !Array.isArray(result.jurisdictions) || !Array.isArray(result.limitations)) {

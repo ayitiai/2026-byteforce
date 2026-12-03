@@ -184,3 +184,67 @@ Le cas créole reste faible : la réponse du modèle contient elle-même une phr
 | Cache des réponses (même question, mêmes réglages, 1 h) | Réponse instantanée au lieu de 60 à 120 s, avec un avertissement `cached_answer` visible | **Adopté** ; les benchmarks ne l'utilisent jamais |
 
 **Formule observée :** temps ≈ tokens du prompt ÷ 25 + tokens de la réponse ÷ 6,4. Sur ce portable, la seule voie pour descendre nettement sous la minute pour une question nouvelle est un matériel plus rapide (GPU) ou l'affichage progressif (streaming), non réalisé.
+
+
+## 9. Addendum — réponses progressives (streaming), 3 décembre 2026
+
+**Branche :** `feat/ai-response-streaming`, non fusionnée.
+
+**Activation :** `AI_STREAMING_ENABLED=true` côté backend ; désactivé par défaut.
+
+**Chaîne :**
+1. React (`fetch` en streaming avec le jeton Supabase) ;
+2. NestJS `POST /api/v1/answers/stream` (AuthGuard, validation, 10 requêtes/min) ;
+3. FastAPI privé `POST /internal/v1/answers/stream` (jeton de service) ;
+4. Ollama `stream: true`.
+
+**Traitement des réponses :**
+- Le texte de `answer` est extrait au fil de l'eau du JSON produit par le modèle, et envoyé en `token` **provisoire**.
+- À la fin, le pipeline existant s'exécute sans changement : filtre de citations, `not_in_force`, `amended_article`, traduction créole, contrat `AnswerResponse`.
+- NestJS applique ensuite la même `finalizeAnswer` que `/answers`.
+
+**Mesures** (`evidence/streaming_*.json`, questions jamais posées, `qwen2.5:3b`) :
+
+| Question | Premier texte visible | Temps total |
+|---|---|---|
+| Durée du mandat (streaming) | 46,0 s (étapes dès 0,1 s) | 64,2 s |
+| Conseil électoral (classique, prompt comparable) | 63,8 s | 63,8 s |
+| Interprétation de la loi pénale (streaming) | 31,9 s | 68,3 s |
+| Premier ministre, prompt déjà en cache Ollama (non représentatif) | 2,1 s | 21,3 s |
+
+**Lecture :**
+- le streaming ne rend pas l'inférence plus rapide : le temps total est inchangé ;
+- il affiche le texte 18 à 36 s avant la fin, et l'étape en cours dès le départ ;
+- le premier token dépend de la lecture du prompt (environ 25 tokens/s).
+
+**Tests :**
+- **Moteur IA :** 9 nouveaux tests :
+  - extraction de `answer` au fil des fragments, échappements compris ;
+  - troncature, erreur du modèle, flux coupé, HTTP 500, délai dépassé, génération vide ;
+  - séquence d'événements et filtre de citations appliqué au résultat final ;
+  - abstention sans token ;
+  - erreur sans `complete` ;
+  - annulation à la déconnexion.
+- **Backend :** 236/236, dont 13 nouveaux :
+  - 401, 404 si désactivé, 400 ;
+  - format SSE et en-têtes ;
+  - erreur après démarrage, déconnexion du client ;
+  - non-régression de `/answers` ;
+  - validation finale identique, flux interrompu ou expiré ;
+  - erreurs relayées sans détail interne ;
+  - analyseur SSE.
+- **Frontend :** 242/244, les 2 échecs connus dépendant de `.env` ; 13 nouveaux tests :
+  - progression, remplacement par la réponse finale ;
+  - erreur, flux interrompu ou coupé ;
+  - repli sur 404 ou réseau, pas de repli sur 401 ;
+  - annulation ;
+  - affichage provisoire sans marqueurs.
+
+**Vérifié en réel :**
+- moteur en streaming (ci-dessus) ;
+- 401 sans jeton sur la route NestJS ;
+- navigateur en invité : appel à la route de streaming, erreur 401 claire, pas de repli ni de texte partiel.
+
+**Non vérifié :**
+- le parcours complet **connecté** dans le navigateur (identifiants requis) ;
+- donc l'affichage progressif réel dans l'interface et le passage par NestJS avec un vrai jeton (couverts par les tests d'intégration simulés).

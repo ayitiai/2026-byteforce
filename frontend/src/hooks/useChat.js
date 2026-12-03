@@ -49,6 +49,8 @@ async function requestReply(conversationId, userMessage, files) {
       question: userMessage.content,
       files,
       signal: controller.signal,
+      // Provisional progress (streaming only); replaced by the validated answer below.
+      onProgress: (progress) => useConversations.getState().setStream(conversationId, progress),
       ...chatPreferences(store.getConversation(conversationId)?.ephemeral),
     })
     useConversations.getState().setMessages(conversationId, (messages) => [
@@ -89,6 +91,7 @@ async function requestReply(conversationId, userMessage, files) {
     )
   } finally {
     controllers.delete(conversationId)
+    useConversations.getState().setStream(conversationId, null)
     useConversations.getState().setPending(conversationId, false)
   }
 }

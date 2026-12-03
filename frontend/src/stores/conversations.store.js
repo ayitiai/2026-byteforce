@@ -39,6 +39,9 @@ export const useConversations = create((set, get) => ({
   ...loadConversations(),
   // Per-conversation request state: { [conversationId]: true }
   pending: {},
+  // Per-conversation progressive answer: { [conversationId]: { stage, text } }.
+  // Provisional and never persisted; cleared when the request ends.
+  streams: {},
   // Per-conversation error message: { [conversationId]: string }
   errors: {},
   // Error category (services/http.js ApiError.kind), used to offer the right action.
@@ -91,17 +94,24 @@ export const useConversations = create((set, get) => ({
 
   deleteConversation: (id) => {
     const { [id]: _pending, ...pending } = get().pending
+    const { [id]: _stream, ...streams } = get().streams ?? {}
     const { [id]: _error, ...errors } = get().errors
     const { [id]: _kind, ...errorKinds } = get().errorKinds ?? {}
     set({
       conversations: get().conversations.filter((conversation) => conversation.id !== id),
       pending,
+      streams,
       errors,
       errorKinds,
     })
   },
 
-  clearConversations: () => set({ conversations: [], pending: {}, errors: {}, errorKinds: {}, loadError: '' }),
+  clearConversations: () => set({ conversations: [], pending: {}, streams: {}, errors: {}, errorKinds: {}, loadError: '' }),
+
+  setStream: (id, value) => {
+    const { [id]: _previous, ...streams } = get().streams ?? {}
+    set({ streams: value ? { ...streams, [id]: value } : streams })
+  },
 
   setPending: (id, value) => {
     const { [id]: _previous, ...pending } = get().pending

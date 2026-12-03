@@ -10,3 +10,7 @@ export const VOICE_TRANSCRIPTION = env.VITE_VOICE_TRANSCRIPTION === 'server' ? '
 // Answers from a local CPU model can take well over the default 30 s.
 const answerTimeout = Number(env.VITE_ANSWER_TIMEOUT_MS)
 export const ANSWER_TIMEOUT_MS = Number.isFinite(answerTimeout) && answerTimeout >= 10_000 ? answerTimeout : 30_000
+
+// Progressive answers (POST /api/v1/answers/stream). Off unless the exact string
+// 'true'; when the server has streaming disabled (404) the classic endpoint is used.
+export const AI_STREAMING = env.VITE_AI_STREAMING === 'true'

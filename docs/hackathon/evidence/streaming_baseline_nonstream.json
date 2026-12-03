@@ -1,0 +1,40 @@
+{
+ "status": "success",
+ "answer": "Selon la Constitution de la République d'Haïti du 29 mars 1987, le Président de la République choisit le Premier Ministre parmi les membres du Parti ayant la majorité au Parlement. En cas de manque de majorité, le Président de la République choisit son Premier Ministre en consultation avec le Président du Sénat et celui de la Chambre des Députés. Le choix doit être ratifié par le Parlement. [1]",
+ "jurisdictions": [
+  "HT"
+ ],
+ "citations": [
+  {
+   "source_id": "b9df82e1-f0eb-4ccf-b533-8a444845eb6b",
+   "relevance_score": 0.953
+  }
+ ],
+ "limitations": [
+  "Corpus de démonstration non vérifié juridiquement ; les textes peuvent contenir des erreurs d'extraction ou d'OCR.",
+  "Vérifiez toujours le texte officiel publié au Moniteur avant toute utilisation.",
+  "Texte original de 1987 issu de la couche texte du PDF (qualité OCR dégradée). La loi constitutionnelle de 2011 (Moniteur n° 96 du 19 juin 2012) n'est pas indexée : plusieurs articles, dont 134 et 135, ont été modifiés. Applicabilité non vérifiée."
+ ],
+ "warnings": [
+  {
+   "type": "demo_unverified",
+   "message": "Mode démonstration : corpus non vérifié juridiquement (texte extrait automatiquement, parfois par OCR non relu). Réponse générée par un modèle local ; ce n'est pas un avis juridique."
+  },
+  {
+   "type": "amended_article",
+   "message": "Constitution : l'article ou les articles 137 cités sont dans leur version de 1987. Ils figurent parmi les dispositions modifiées par la loi constitutionnelle de 2011 (Moniteur n° 96 du 19 juin 2012), non indexée dans la démonstration. Le texte en vigueur peut être différent."
+  }
+ ],
+ "engine": "rag",
+ "language": "fr",
+ "corpora_used": [
+  "CONSTITUTIONAL_RAG"
+ ],
+ "search_mode": "targeted",
+ "processing": {
+  "retrieval_mode": "hybrid_e5_fts_rrf_demo",
+  "retrieved_documents": 4
+ },
+ "_seconds": 48.6,
+ "_label": "baseline-nonstream"
+}

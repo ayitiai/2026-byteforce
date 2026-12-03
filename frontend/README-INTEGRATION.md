@@ -235,6 +235,28 @@ Le streaming SSE/WebSocket n’est pas encore gere : commencer avec une reponse 
 
 Contrat de streaming (non implemente cote frontend, a definir avec le backend) : `POST /api/v1/answers` devrait alors repondre en `text/event-stream` avec des evenements `delta` (fragment de `answer`), `citations` (liste finale), `done` (`request_id`, `status`) et `error` (`message`, `status`), et un mecanisme d’annulation (`AbortController` cote client, fermeture cote serveur). Tant que ce contrat n’est pas publie, le frontend n’affiche aucune reponse partielle et ne simule pas de flux : il attend la reponse JSON complete decrite ci-dessus. Le rendu Markdown des reponses est deja en place (`src/components/chat/Markdown.jsx`, sans HTML brut) afin de rester compatible avec les reponses actuelles comme avec un futur flux incremental.
 
+### 4.1 bis `POST /api/v1/answers/stream` (réponses progressives, facultatif)
+
+**Activation.** L'interface utilise cette route si les deux conditions sont réunies : `VITE_AI_STREAMING=true`, et la question n'a pas de pièce jointe.
+
+**Requête.** Même corps et même jeton que la section 4.1. L'appel passe par `services/http.js` (`apiStream`), avec `fetch` en streaming : `EventSource` ne peut envoyer ni corps ni jeton.
+
+**Réponse.** Le serveur renvoie des Server-Sent Events :
+
+| Événement | Contenu | Traitement par l'interface |
+|---|---|---|
+| `start` | — | Requête acceptée |
+| `stage` | `{stage}` | Affiche l'étape en cours |
+| `token` | `{text}` | Texte **provisoire**, affiché dans `StreamingAnswer`, marqueurs de sources masqués, jamais stocké comme message |
+| `complete` | même corps que la section 4.1 | Seule réponse retenue, normalisée par `toAnswer` |
+| `error` | `{code, message}` | Erreur affichée, aucune réponse retenue |
+
+**Repli.**
+- **Vers `/api/v1/answers`** : si le serveur répond 404 (streaming désactivé), ou si le réseau échoue **avant** le premier événement.
+- **Sans repli** :
+  - 401 : reconnexion ;
+  - flux interrompu après son démarrage : erreur `stream_incomplete` avec « Réessayer ».
+
 ### 4.2 `POST /api/v1/analyze`
 
 Utilise par l’analyse de situation et la page de resultat :

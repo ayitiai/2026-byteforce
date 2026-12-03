@@ -148,3 +148,65 @@ export async function apiRequest(path, {
     signal?.removeEventListener('abort', abort)
   }
 }
+
+/**
+ * Authenticated Server-Sent Events over POST (EventSource cannot send a body or
+ * the bearer token). Calls `onEvent({ event, data })` for every event; SSE
+ * comments (keep-alive) are ignored. Resolves when the stream ends; a failure
+ * before the first byte throws the same ApiError as `apiRequest`.
+ */
+export async function apiStream(path, { body, signal, timeout = DEFAULT_TIMEOUT, onEvent }) {
+  const controller = new AbortController()
+  let timedOut = false
+  const abort = () => controller.abort()
+  if (signal?.aborted) controller.abort()
+  else signal?.addEventListener('abort', abort, { once: true })
+  const timeoutId = setTimeout(() => {
+    timedOut = true
+    controller.abort()
+  }, timeout)
+  try {
+    const response = await fetch(`${API_BASE_URL}${path}`, {
+      method: 'POST',
+      headers: { Accept: 'text/event-stream', 'Content-Type': 'application/json', ...(await authorizationHeader()) },
+      signal: controller.signal,
+      redirect: 'error',
+      body: JSON.stringify(body),
+    })
+    if (!response.ok) throw await toHttpError(response)
+    if (!response.body) throw new ApiError('invalid_response', errorMessage('invalid_response'), { status: response.status })
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ''
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) break
+      buffer += decoder.decode(value, { stream: true })
+      let end
+      while ((end = buffer.indexOf('\n\n')) !== -1) {
+        const block = buffer.slice(0, end)
+        buffer = buffer.slice(end + 2)
+        const lines = block.split('\n')
+        const event = lines.find((line) => line.startsWith('event: '))?.slice(7)
+        const data = lines.find((line) => line.startsWith('data: '))?.slice(6)
+        if (!event || data === undefined) continue
+        try {
+          onEvent({ event, data: JSON.parse(data) })
+        } catch (error) {
+          if (error instanceof SyntaxError) continue // malformed block: dropped
+          throw error
+        }
+      }
+    }
+  } catch (error) {
+    if (error instanceof ApiError) throw error
+    if (error?.name === 'AbortError') {
+      if (timedOut) throw new ApiError('timeout', `La requête a expiré après ${Math.round(timeout / 1000)} secondes.`)
+      throw new ApiError('aborted', errorMessage('aborted'))
+    }
+    throw new ApiError('network', errorMessage('network'))
+  } finally {
+    clearTimeout(timeoutId)
+    signal?.removeEventListener('abort', abort)
+  }
+}
