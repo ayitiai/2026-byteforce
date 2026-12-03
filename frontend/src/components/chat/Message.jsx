@@ -1,10 +1,11 @@
-import { AlertTriangle, AudioLines, Bookmark, BrainCircuit, Check, Copy, FileQuestion, FileText, FlaskConical, Library, Pencil, SplitSquareVertical, RefreshCw, Share2, ThumbsDown, ThumbsUp, Volume2, VolumeX } from 'lucide-react'
+import { AlertTriangle, AudioLines, Bookmark, BrainCircuit, Check, Copy, Download, FileQuestion, FileType, FileText, FlaskConical, Library, Pencil, SplitSquareVertical, RefreshCw, Share2, ThumbsDown, ThumbsUp, Volume2, VolumeX } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { regenerate, sendMessage } from '../../hooks/useChat.js'
 import { corpusLabel } from '../../lib/corpora.js'
 import { cx } from '../../lib/cx.js'
 import { formatMessageTime } from '../../lib/dates.js'
 import { useT } from '../../lib/i18n.js'
+import { answerDocument, downloadAnswerDocx, downloadAnswerPdf } from '../../lib/answerDocument.js'
 import { toggleReadAloud } from '../../lib/speech.js'
 import { useConversations } from '../../stores/conversations.store.js'
 import { useCorpora } from '../../stores/corpora.store.js'
@@ -15,6 +16,7 @@ import LogoMark from '../layout/LogoMark.jsx'
 import Badge from '../ui/Badge.jsx'
 import Button from '../ui/Button.jsx'
 import IconButton from '../ui/IconButton.jsx'
+import Menu from '../ui/Menu.jsx'
 import { formatFileSize } from './attachments.js'
 import LegalSources from './LegalSources.jsx'
 import Markdown from './Markdown.jsx'
@@ -268,6 +270,23 @@ function AssistantMessage({ conversationId, message, isLast, pending }) {
     updateMessage(conversationId, message.id, { feedback: message.feedback === value ? null : value })
   }
 
+  // The question this answer replies to: the closest previous user message.
+  function questionFor() {
+    const messages = conversation?.messages ?? []
+    const index = messages.findIndex((item) => item.id === message.id)
+    return messages.slice(0, index < 0 ? messages.length : index).reverse().find((item) => item.role === 'user')?.content ?? ''
+  }
+
+  async function download(format) {
+    try {
+      const doc = answerDocument({ message, question: questionFor(), conversationTitle: conversation?.title })
+      await (format === 'docx' ? downloadAnswerDocx(doc) : downloadAnswerPdf(doc))
+    } catch (error) {
+      console.error('Échec de l’export de la réponse.', error)
+      toast({ tone: 'warning', title: t('Le téléchargement a échoué.') })
+    }
+  }
+
   async function share() {
     if (navigator.share) {
       try {
@@ -314,6 +333,20 @@ function AssistantMessage({ conversationId, message, isLast, pending }) {
           <IconButton label={t('Partager la réponse')} size="sm" onClick={share}>
             <Share2 size={15} aria-hidden="true" />
           </IconButton>
+          {message.content && (
+            <Menu
+              label={t('Télécharger la réponse')}
+              items={[
+                { id: 'docx', label: 'Word (.docx)', icon: FileType, onSelect: () => download('docx') },
+                { id: 'pdf', label: 'PDF', icon: FileText, onSelect: () => download('pdf') },
+              ]}
+              trigger={(triggerProps) => (
+                <IconButton label={t('Télécharger la réponse')} size="sm" {...triggerProps}>
+                  <Download size={15} aria-hidden="true" />
+                </IconButton>
+              )}
+            />
+          )}
           {!conversation?.ephemeral && (
             <IconButton
               label={t(saved ? 'Retirer de la bibliothèque' : 'Enregistrer dans la bibliothèque')}
