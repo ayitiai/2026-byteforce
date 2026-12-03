@@ -26,6 +26,28 @@ Validation errors return 400; throttling may return 429; unexpected errors use a
 
 Voice sessions and conversation persistence are not implemented.
 
+## Haitian Creole voice (Lambbi)
+
+The voice provider is Lambbi (`https://www.lambbi.xyz`). Its key (`LAMBBI_API_KEY`) is **backend-only**: never a `VITE_*` variable, never logged. Without a key, both features are disabled.
+
+**`POST /api/v1/voice/speak`** — reads an answer aloud.
+- Body: `{text (≤ 6000 chars), language: "ht"}`. Authenticated, 30 requests/min.
+- Returns `audio/wav`, with `Cache-Control: no-store`.
+- Before synthesis, citation markers and Markdown are removed, and the text is split at sentence ends into pieces of at most 1,200 characters; the resulting WAV segments are joined into one file.
+- The same text is synthesized once and then served from an in-memory cache, which saves quota and paid minutes.
+- Errors:
+  - out of credit: 503 `voice_credit_exhausted`;
+  - provider rate limit: 429 `voice_rate_limited`;
+  - provider unreachable: 503 `voice_unavailable`, after one retry on 502/504.
+
+**`POST /api/v1/voice/transcribe?language=ht`** — dictation in Creole.
+- Uses Lambbi ASR with `lang=ht&punctuate=1`, limited to about 4.5 MB of audio. The `correct` and `translate` options are never requested (third-party processing).
+- If Lambbi fails, local Whisper takes over when it is available. French dictation stays on local Whisper.
+
+**Provider limits:** Lambbi allows 90 TTS and 30 ASR requests per 10 minutes per address. All our calls come from the backend, so these limits are shared by all users.
+
+**Settings:** `LAMBBI_BASE_URL` (https only), `LAMBBI_TTS_MODEL` (default `v3`), `LAMBBI_TTS_VOICE` (default `female1`), `LAMBBI_ASR_ENABLED` (default `true`), `LAMBBI_REQUEST_TIMEOUT_MS` (default `60000`).
+
 ## Progressive answers (streaming)
 
 `POST /api/v1/answers/stream` takes the same body, authentication (401), validation (400) and limits as `/answers`, with 10 requests per minute.

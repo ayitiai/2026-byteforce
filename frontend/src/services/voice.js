@@ -30,6 +30,21 @@ export async function createVoiceSession({ conversationId, jurisdictions, langua
 }
 
 /**
+ * Haitian Creole speech for an answer: POST /api/v1/voice/speak returns a WAV
+ * Blob synthesized server-side (Lambbi). The browser never sees the provider key.
+ */
+export async function synthesizeSpeech(text, { signal } = {}) {
+  return apiRequest('/api/v1/voice/speak', {
+    method: 'POST',
+    body: { text, language: 'ht' },
+    signal,
+    timeout: 120_000,
+    responseType: 'blob',
+    notFoundMessage: 'La voix créole n’est pas configurée sur le serveur.',
+  })
+}
+
+/**
  * Sends recorded audio to POST /api/v1/voice/transcribe (local Whisper on the
  * server, demo mode). Resolves to { text, language, duration_seconds, … }.
  */
