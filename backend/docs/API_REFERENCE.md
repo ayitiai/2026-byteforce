@@ -48,6 +48,38 @@ The voice provider is Lambbi (`https://www.lambbi.xyz`). Its key (`LAMBBI_API_KE
 
 **Settings:** `LAMBBI_BASE_URL` (https only), `LAMBBI_TTS_MODEL` (default `v3`), `LAMBBI_TTS_VOICE` (default `female1`), `LAMBBI_ASR_ENABLED` (default `true`), `LAMBBI_REQUEST_TIMEOUT_MS` (default `60000`).
 
+## Document analysis
+
+**Request.** `POST /api/v1/documents/analyze`, `multipart/form-data`:
+- `file`: exactly 1 file, PDF, DOCX, TXT or MD, at most 10 MB;
+- `question`: optional, at most 2,000 characters;
+- `language`: optional, `fr` or `ht`.
+
+The route requires authentication and allows 6 requests per minute.
+
+**Processing.**
+- **Order of checks:** the guard runs before the upload is parsed, so an anonymous request never has its file read.
+- **Privacy:** the file is forwarded **in memory** to the private engine (`POST /internal/v1/documents/analyze`, base64 in JSON) and is never stored or logged. The user's file name is not forwarded.
+- **Extraction:**
+  - PDF text layer, up to 50 pages;
+  - scanned PDF: OCR of the **first 3 pages** only;
+  - DOCX: `word/document.xml`, with a size guard;
+  - TXT/MD: UTF-8 or cp1252.
+- **Analysis:** the corpus is searched with the question plus the start of the document. The document (first 3,500 characters) is given to the model as context, **never as a source**.
+
+**Response.** The response is validated like `/answers`:
+- citations are limited to corpus passages and filtered;
+- legal-status warnings are applied;
+- the model abstains when the evidence is insufficient;
+- limitations state that only part of the document was read, or that OCR was used.
+
+**Errors.**
+- 400: `missing_document`, or a document code with a French message (`too_many_pages`, `no_text_found`, `unreadable_document`…);
+- 413: file too large;
+- 415: unsupported format.
+
+**Known limit.** The analysis quality depends on the small local model. In a real test (a theft complaint), the pipeline and its safeguards worked, but the model's legal reasoning was wrong.
+
 ## Progressive answers (streaming)
 
 `POST /api/v1/answers/stream` takes the same body, authentication (401), validation (400) and limits as `/answers`, with 10 requests per minute.

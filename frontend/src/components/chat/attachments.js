@@ -26,7 +26,7 @@ export function toAttachments(fileList) {
       toast({
         tone: 'warning',
         title: translateNow('Fichier trop volumineux'),
-        description: translateNow('{name} dépasse 20 Mo.', { name: file.name }),
+        description: translateNow('{name} dépasse 10 Mo.', { name: file.name }),
       })
     } else {
       accepted.push({

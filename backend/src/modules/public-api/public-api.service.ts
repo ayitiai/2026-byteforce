@@ -21,6 +21,7 @@ import { AnalyzeRequestDto } from './dto/analyze-request.dto';
 import { ExplainRequestDto } from './dto/explain-request.dto';
 import { AnswerRequestDto } from './dto/answer-request.dto';
 import { LAMBBI_CLIENT, type LambbiClient } from './voice/lambbi.client';
+import type { DocumentAnalysisDto } from './dto/document-analysis.dto';
 
 /**
  * Public verification claim (D-03, RAG diagnostic report).
@@ -40,6 +41,14 @@ export const PUBLIC_VERIFICATION = { verified: false, verification_status: 'unve
  */
 export const PUBLIC_API_DEMO_MODE = 'PUBLIC_API_DEMO_MODE';
 export const PUBLIC_API_STREAMING = 'PUBLIC_API_STREAMING';
+export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
+const DOCUMENT_EXTENSIONS = new Set(['pdf', 'docx', 'txt', 'md']);
+/** The subset of the multer file the API uses (memory storage). */
+export interface UploadedDocument {
+  originalname: string;
+  size: number;
+  buffer: Buffer;
+}
 export interface PublicApiStreamingOptions {
   enabled: boolean;
   timeoutMs: number;
@@ -263,6 +272,36 @@ export class PublicApiService {
       yield event;
     }
     yield { event: 'error', data: signal.aborted ? STREAM_ERRORS.timeout : STREAM_ERRORS.incomplete };
+  }
+
+  /**
+   * Analysis of a user-supplied document (PDF, DOCX, TXT, MD) in the light of the
+   * corpus. The file is forwarded in memory to the private engine and never
+   * stored; the result is validated exactly like an answer.
+   */
+  async analyzeDocument(file: UploadedDocument | undefined, dto: DocumentAnalysisDto): Promise<AIAnswerResponse> {
+    if (!file) throw new BadRequestException({ code: 'missing_document', message: 'Aucun document n’a été joint.' });
+    const extension = file.originalname.split('.').pop()?.toLowerCase() ?? '';
+    if (!DOCUMENT_EXTENSIONS.has(extension)) {
+      throw new UnsupportedMediaTypeException({
+        code: 'unsupported_document_type',
+        message: 'Format non analysable. Formats acceptés : PDF, Word (.docx), TXT et Markdown.',
+      });
+    }
+    if (file.size === 0) throw new BadRequestException({ code: 'empty_document', message: 'Le document est vide.' });
+    if (file.size > MAX_DOCUMENT_BYTES) throw new PayloadTooLargeException('Document is too large');
+    if (!this.aiEngine.analyzeDocument) {
+      throw new ServiceUnavailableException({ code: 'ai_engine_unavailable', message: 'L’analyse de documents n’est pas configurée sur le serveur.' });
+    }
+    const language = dto.language ?? 'fr';
+    const result = await this.aiEngine.analyzeDocument({
+      question: dto.question?.trim() ?? '',
+      language,
+      filename: `document.${extension}`, // the user's file name is not forwarded
+      content_base64: file.buffer.toString('base64'),
+    });
+    const request = { question: dto.question?.trim() || 'Analyse du document', jurisdictions: ['HT'], language } as AnswerRequestDto;
+    return this.finalizeAnswer(request, result);
   }
 
   private async finalizeAnswer(request: AnswerRequestDto, result: AIAnswerResponse): Promise<AIAnswerResponse> {

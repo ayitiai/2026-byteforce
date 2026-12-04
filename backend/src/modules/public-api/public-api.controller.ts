@@ -1,4 +1,5 @@
-﻿import { Body, Controller, Get, HttpCode, HttpException, HttpStatus, Inject, NotFoundException, Param, ParseUUIDPipe, PayloadTooLargeException, Post, Query, Req, Res, StreamableFile } from '@nestjs/common';
+﻿import { Body, Controller, Get, HttpCode, HttpException, HttpStatus, Inject, NotFoundException, Param, ParseUUIDPipe, PayloadTooLargeException, Post, Query, Req, Res, StreamableFile, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -7,7 +8,8 @@ import { AuthGuard } from '../../common/guard/auth.guard';
 import { AnalyzeRequestDto } from './dto/analyze-request.dto';
 import { ExplainRequestDto } from './dto/explain-request.dto';
 import { SearchRequestDto } from './dto/search-request.dto';
-import { MAX_AUDIO_BYTES, PUBLIC_API_STREAMING, PublicApiService, type PublicApiStreamingOptions } from './public-api.service';
+import { MAX_AUDIO_BYTES, MAX_DOCUMENT_BYTES, PUBLIC_API_STREAMING, PublicApiService, type PublicApiStreamingOptions, type UploadedDocument } from './public-api.service';
+import { DocumentAnalysisDto } from './dto/document-analysis.dto';
 import type { AIStreamEvent } from './ai-engine/ai-answer.contract';
 import { AnswerRequestDto } from './dto/answer-request.dto';
 import { SpeakRequestDto } from './dto/speak-request.dto';
@@ -120,6 +122,18 @@ export class PublicApiController {
     const audio = await this.publicApi.speak(request.text, request.language);
     res.set({ 'Content-Type': 'audio/wav', 'Cache-Control': 'no-store', 'Content-Length': String(audio.length) });
     return new StreamableFile(audio);
+  }
+
+  @Post('documents/analyze')
+  @UseGuards(AuthGuard)
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 6, ttl: 60_000 } })
+  // Guards run before interceptors: the upload is parsed only for an authenticated user.
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_DOCUMENT_BYTES, files: 1 } }))
+  @ApiOperation({ summary: 'Analyse a PDF/DOCX/TXT/MD document against the legal corpus (processed in memory, never stored)' })
+  analyzeDocument(@UploadedFile() file: UploadedDocument | undefined, @Body() body: DocumentAnalysisDto) {
+    return this.publicApi.analyzeDocument(file, body);
   }
 
   @Post('voice/transcribe')

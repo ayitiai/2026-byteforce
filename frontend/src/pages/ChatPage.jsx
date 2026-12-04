@@ -305,7 +305,7 @@ function ChatView({ conversationId }) {
           <div className="flex flex-col items-center gap-2 rounded-3xl border-2 border-dashed border-primary px-10 py-8 text-center">
             <Upload size={26} aria-hidden="true" className="text-primary" />
             <p className="font-medium text-fg">{t('Déposez vos fichiers')}</p>
-            <p className="text-sm text-fg-muted">{t('PDF, DOCX, TXT, MD, CSV ou image · 20 Mo max.')}</p>
+            <p className="text-sm text-fg-muted">{t('PDF, Word (.docx), TXT ou MD · 10 Mo max · un document par question.')}</p>
           </div>
         </div>
       )}

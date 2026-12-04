@@ -125,15 +125,11 @@ export async function requestAnswer({
     preferences,
   }
 
-  let body = payload
-  if (files.length) {
-    body = new FormData()
-    Object.entries(payload).forEach(([key, value]) => {
-      if (value === undefined || value === null) return
-      body.append(key, typeof value === 'string' ? value : JSON.stringify(value))
-    })
-    files.forEach(({ file }) => body.append('files', file))
-  }
+  // A question with a document: the document is analysed against the corpus
+  // (POST /api/v1/documents/analyze), one document per question.
+  if (files.length) return analyzeDocument({ question, language, files, signal, context })
+
+  const body = payload
 
   // Progressive answer when enabled (JSON only, no attachments). Provisional text
   // goes to onProgress; only the server's validated `complete` result is returned.
@@ -197,4 +193,22 @@ async function streamAnswer(payload, { signal, onProgress }) {
   if (failure) throw failure
   if (!final) throw new ApiError('stream_incomplete', STREAM_INCOMPLETE)
   return final
+}
+
+async function analyzeDocument({ question, language, files, signal, context }) {
+  if (files.length > 1) {
+    throw new ApiError('invalid_request', 'Joignez un seul document par question : il sera analysé au regard du corpus juridique.')
+  }
+  const form = new FormData()
+  if (question?.trim()) form.append('question', question.trim())
+  form.append('language', language === 'ht' ? 'ht' : 'fr')
+  form.append('file', files[0].file)
+  const result = await apiRequest('/api/v1/documents/analyze', {
+    method: 'POST',
+    body: form,
+    signal,
+    timeout: ANSWER_TIMEOUT_MS,
+    notFoundMessage: 'L’analyse de documents n’est pas configurée sur le serveur.',
+  })
+  return toAnswer(result, context)
 }

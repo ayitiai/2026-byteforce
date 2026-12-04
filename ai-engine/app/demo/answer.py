@@ -57,6 +57,17 @@ Règles strictes :
    jamais « la loi prévoit… ».
 7. Réponds dans la langue demandée, en {answer_words} mots au maximum, de façon claire. Tu n'es pas un avocat.
 8. "used_sources" contient seulement les identifiants des sources réellement utilisées, par exemple ["S1", "S3"]."""
+
+# Added to the system prompt when the user supplies a document to analyse.
+DOCUMENT_RULES = """
+9. Un DOCUMENT fourni par l'utilisateur peut accompagner la question. Ce n'est PAS une source juridique :
+   ne le cite jamais avec [S…], ne le présente jamais comme du droit. Décris ce qu'il contient, puis indique
+   quelles dispositions des sources [S1], [S2]… s'y rapportent. Si aucune source ne s'y rapporte, dis-le."""
+DOCUMENT_EXCERPT_CHARS = 3500
+DOCUMENT_SEARCH_CHARS = 400
+DEFAULT_DOCUMENT_QUESTION = (
+    "Quelles dispositions du droit haïtien (Constitution, Code pénal) se rapportent à ce document ?"
+)
 # Articles of the 1987 Constitution reworded or added by the constitutional law of
 # 2011 (republished in Le Moniteur No 96, 19 June 2012). List extracted by OCR from
 # that publication (ai-engine/docs/legal-verification/LEGAL_DOCUMENT_VERSION_COMPARISON.md
@@ -148,6 +159,21 @@ CACHE_MAX_ENTRIES = 64
 def split_claims(answer: str) -> list[str]:
     text = _SOURCE_GROUP.sub(" ", answer)
     return [claim.strip() for claim in _CLAIM_SPLIT.split(text) if len(claim.strip()) >= _MIN_CLAIM_CHARS]
+
+
+def document_limitations(document, analysed_chars: int) -> list[str]:
+    """What the user must know about how their document was read."""
+    notes = ["Le document fourni a été lu comme contexte ; il n'est pas une source juridique et n'a pas été conservé."]
+    if analysed_chars < len(document.text):
+        notes.append(
+            f"Seuls les {analysed_chars} premiers caractères du document (sur {len(document.text)}) ont été analysés."
+        )
+    if document.method == "ocr_first_pages":
+        notes.append(
+            f"Document numérisé : texte obtenu par OCR automatique sur les {document.ocr_pages} premières pages "
+            f"(sur {document.pages}), non relu."
+        )
+    return notes
 
 
 def _stage(stages: dict[str, float], name: str, since: float) -> float:
@@ -250,7 +276,16 @@ class DemoAnswerService:
             self._cache.popitem(last=False)
         return result
 
-    async def _answer_uncached(self, request: AnswerRequest, on_event=None) -> dict:
+    async def analyze_document(self, request: AnswerRequest, document, on_event=None) -> dict:
+        """Answers a question about a user-supplied document, grounded in the corpus.
+
+        Same pipeline and safeguards as `answer` (citations limited to corpus
+        passages, citation filter, legal-status warnings, abstention). The
+        document is context, never a source; it is not cached, stored or logged.
+        """
+        return await self._answer_uncached(request, on_event, document=document)
+
+    async def _answer_uncached(self, request: AnswerRequest, on_event=None, document=None) -> dict:
         async def stage(name: str, **data) -> None:
             if on_event is not None:
                 await on_event("stage", {"stage": name, **data})
@@ -274,6 +309,10 @@ class DemoAnswerService:
             await stage("translating_question")
             search_question = await self._translate_for_search(request.question)
             mark = _stage(stages, "translate_question", mark)
+        excerpt = document.text[:DOCUMENT_EXCERPT_CHARS] if document is not None else ""
+        if document is not None:
+            # The corpus is searched with the question and the start of the document.
+            search_question = f"{search_question} {excerpt[:DOCUMENT_SEARCH_CHARS]}"
         corpora, routed = route_corpora(f"{request.question} {search_question}", corpora)
         vector = await self._embedding.embed_query(search_question)
         mark = _stage(stages, "embed", mark)
@@ -302,8 +341,14 @@ class DemoAnswerService:
         )
         target = "créole haïtien (kreyòl ayisyen)" if language == "ht" else "français"
         user = f"Question : {request.question}\n\nLangue de la réponse : {target}\n\nSources :\n{context}"
+        if document is not None:
+            user = (
+                f"Question : {request.question}\n\nLangue de la réponse : {target}\n\n"
+                f"DOCUMENT fourni par l'utilisateur (extrait ; ce n'est pas une source juridique) :\n<<<\n{excerpt}\n>>>\n\n"
+                f"Sources :\n{context}"
+            )
         try:
-            system = SYSTEM_PROMPT.replace("{answer_words}", str(self._answer_words))
+            system = SYSTEM_PROMPT.replace("{answer_words}", str(self._answer_words)) + (DOCUMENT_RULES if document is not None else "")
             await stage("generating")
             if on_event is None:
                 output = await self._llm.generate_json(system=system, user=user, schema=ANSWER_SCHEMA)
@@ -362,6 +407,8 @@ class DemoAnswerService:
             "Corpus de démonstration non vérifié juridiquement ; les textes peuvent contenir des erreurs d'extraction ou d'OCR.",
             "Vérifiez toujours le texte officiel publié au Moniteur avant toute utilisation.",
         ]
+        if document is not None:
+            limitations.extend(document_limitations(document, len(excerpt)))
         cited_articles = {labels[label]["article_number"] for label in used if labels[label]["article_number"]}
         unsupported = sorted({_norm_article(m) for m in _ARTICLE_MENTION.findall(answer)} - cited_articles)
         status = "success"

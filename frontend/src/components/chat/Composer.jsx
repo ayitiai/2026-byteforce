@@ -1,4 +1,4 @@
-import { ArrowUp, AudioLines, FileText, Image as ImageIcon, Mic, MicOff, Paperclip, Square, X } from 'lucide-react'
+import { ArrowUp, AudioLines, FileText, Mic, MicOff, Paperclip, Square, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { cx } from '../../lib/cx.js'
 import { useDictation } from '../../hooks/useDictation.js'
@@ -160,8 +160,7 @@ export default function Composer({ draft, onDraftChange, attachments, onAttachme
           label={t('Ajouter')}
           placement="top-start"
           items={[
-            { id: 'document', label: t('Joindre un document'), description: t('PDF, DOCX, TXT, MD ou CSV · 20 Mo max.'), icon: FileText, onSelect: () => fileInputRef.current?.click() },
-            { id: 'image', label: t('Joindre une image'), description: t('PNG, JPG ou WEBP · 20 Mo max.'), icon: ImageIcon, onSelect: () => fileInputRef.current?.click() },
+            { id: 'document', label: t('Joindre un document à analyser'), description: t('PDF, Word (.docx), TXT ou MD · 10 Mo max · un document par question.'), icon: FileText, onSelect: () => fileInputRef.current?.click() },
           ]}
           trigger={(triggerProps) => (
             <IconButton label={t('Ajouter des fichiers')} tooltipPlacement="top" className="rounded-full" {...triggerProps}>
