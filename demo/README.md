@@ -136,6 +136,22 @@ Le déroulé minuté est dans `JURY_DEMONSTRATION_SCRIPT.md`.
 - limites partagées par tout le serveur : 90 lectures et 30 dictées par 10 minutes ;
 - répéter la même réponse ne coûte rien, grâce au cache.
 
+**Délai de la voix.** Mesuré : 56 à 71 s au démarrage à froid, alors que la génération elle-même prend environ 3 s. L'interface prévient l'utilisateur. Le serveur attend jusqu'à 120 s (`LAMBBI_REQUEST_TIMEOUT_MS`).
+
+**Astuce.** Lancer une lecture créole juste avant de passer devant le jury, pour « réveiller » le service.
+
+## 6 quater. Traduction créole (OpenAI)
+
+**Activation.** Il suffit que `OPENAI_API_KEY` soit présent dans `.env.demo`. La clé est lue par le moteur IA seulement.
+
+**Fonctionnement.** Le modèle local rédige en français, puis la réponse validée est traduite en créole. La question en créole est traduite en français pour la recherche. Le modèle est `gpt-5.4-mini-2026-03-17`, modifiable avec `OPENAI_TRANSLATION_MODEL`.
+
+**Ce qui est envoyé à OpenAI :** uniquement la question et la réponse. Ni identité, ni document joint, ni passage du corpus. Les données ne sont pas conservées pour l'entraînement (`store: false`).
+
+**Contrôles.** Une traduction qui perd un marqueur `[n]` ou un nombre est refusée. Le modèle local prend alors le relais, puis, en dernier recours, la réponse s'affiche en français avec un avertissement.
+
+**Prérequis.** Le compte OpenAI doit avoir du **crédit**. Sans crédit, l'API répond `429 insufficient_quota` et le moteur utilise la traduction locale.
+
 ## 7. Arrêt
 
 Fermer les quatre terminaux (Ctrl+C), puis lancer `docker stop juripredict-demo-pg`. L'index est conservé dans le volume Docker `juripredict-demo-pgdata`.

@@ -30,7 +30,7 @@ import { LAMBBI_CLIENT, LambbiClient } from './voice/lambbi.client';
         ttsModel: config.get<string>('configuration.lambbi.ttsModel', 'v3'),
         ttsVoice: config.get<string>('configuration.lambbi.ttsVoice', 'female1'),
         asrEnabled: config.get<boolean>('configuration.lambbi.asrEnabled', true) === true,
-        timeoutMs: Number(config.get<string | number>('configuration.lambbi.timeoutMs', 60_000)),
+        timeoutMs: Number(config.get<string | number>('configuration.lambbi.timeoutMs', 120_000)),
       }),
     },
     {

@@ -43,6 +43,7 @@ const CACHE_MAX_ENTRIES = 50;
 
 const MESSAGES = {
   unavailable: 'La voix créole est momentanément indisponible.',
+  timeout: 'La voix créole n’a pas répondu à temps.',
   misconfigured: 'La voix créole n’est pas correctement configurée sur le serveur.',
   credit: 'Le crédit de la voix créole est épuisé.',
   rateLimited: 'Trop de demandes vocales en peu de temps. Réessayez dans un instant.',
@@ -154,7 +155,11 @@ export class LambbiClient {
     };
   }
 
-  /** One retry on 502/504 (cold start), as recommended by the provider. */
+  /**
+   * One retry on 502/504 or a network error (cold start), as recommended by the
+   * provider. No retry after our own timeout: a measured cold start already
+   * took 56-71 s, so a second full wait would only double the delay.
+   */
   private async request(path: string, init: RequestInit, attempt = 1): Promise<Response> {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), this.options.timeoutMs);
@@ -167,6 +172,9 @@ export class LambbiClient {
         signal: controller.signal,
       });
     } catch {
+      if (controller.signal.aborted) {
+        throw new ServiceUnavailableException({ code: 'voice_timeout', message: MESSAGES.timeout });
+      }
       if (attempt === 1) return this.request(path, init, 2);
       throw new ServiceUnavailableException({ code: 'voice_unavailable', message: MESSAGES.unavailable });
     } finally {

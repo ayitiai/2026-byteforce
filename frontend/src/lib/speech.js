@@ -54,6 +54,12 @@ async function speakWithServer(message) {
   const playback = { controller, audio: null, url: null }
   serverPlayback = playback
   useUi.getState().setSpeakingMessageId(message.id)
+  // The provider can take about a minute to start (measured 56-71 s cold).
+  toast({
+    tone: 'info',
+    title: translateNow('Préparation de la voix créole…'),
+    description: translateNow('La lecture peut mettre jusqu’à une minute à démarrer.'),
+  })
   try {
     const blob = await synthesizeSpeech(message.content, { signal: controller.signal })
     if (serverPlayback !== playback) return // stopped or replaced while loading
