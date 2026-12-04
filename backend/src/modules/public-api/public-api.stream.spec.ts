@@ -104,7 +104,7 @@ describe('POST /api/v1/answers/stream', () => {
       status: jest.fn().mockReturnThis(), set: jest.fn().mockReturnThis(), flushHeaders: jest.fn(),
       write: jest.fn(), end: jest.fn(), writableEnded: false, destroyed: false,
     });
-    const done = controller.answersStream(QUESTION as never, res as never);
+    const done = controller.answersStream(QUESTION as never, { user: { id: 'u1' } } as never, res as never);
     await new Promise((resolve) => setImmediate(resolve));
     expect(seen?.aborted).toBe(false);
     res.emit('close');

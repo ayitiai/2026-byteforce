@@ -1,0 +1,18 @@
+{
+  "manifest_version": "juripredict-ocr-run/v1",
+  "document_id": "constitution-haiti-amendment-2011",
+  "input_pdf": "constitution-haiti-amendment-2011-dgb.pdf",
+  "source_sha256": "3932f6a3a9c808f978839aed820456b12e9a39578c7da84574bf8da8efa74ccb",
+  "page_count": 32,
+  "extraction_method": "tesseract_ocr_fra",
+  "tesseract_version": "5.4.0.20240606",
+  "tesseract_language": "fra",
+  "dpi": 300,
+  "started_at": "2026-12-04T06:21:48.441744+00:00",
+  "finished_at": "2026-12-04T06:25:28.826779+00:00",
+  "mean_page_confidence": 91.4,
+  "pages_below_70_confidence": [],
+  "ocr_review_status": "unreviewed",
+  "legal_verification": "not_verified",
+  "notice": "Automatic OCR. Not reviewed by a human. Not an authentic or verified legal text."
+}

@@ -18,6 +18,14 @@ import time
 from collections import OrderedDict
 
 from app.contracts.internal import AnswerRequest
+from app.demo.constitution_versions import (
+    AMENDMENT_SOURCE_KEY,
+    BASE_SOURCE_KEY,
+    amendment_classes,
+    is_amendment,
+    select_versions,
+)
+from app.demo.legal_time import FUTURE_VERSION_WARNING, penal_applicability_refusal, temporal_intent
 from app.demo.llm import LLMUnavailable, OllamaClient
 from app.demo.retrieval import CORPORA, DemoRetrievalRepository
 
@@ -196,14 +204,70 @@ def _norm_article(value: str) -> str:
     return "1" if value in {"premier", "1er"} else value
 
 
+
+def _article_sort(number: str) -> list:
+    return [int(x) if x.isdigit() else x for x in re.findall(r"\d+|[a-z]+", number)]
+
+
+def _constitution_warnings(used: list[dict], repealed: list[str]) -> list[dict]:
+    """Says which constitutional version each cited article comes from."""
+    classes = amendment_classes()
+    touched = classes["AMENDED"] | classes["REPEALED"] or AMENDED_2012_ARTICLES
+    constitutional = [p for p in used if p["corpus_id"] == "CONSTITUTIONAL_RAG" and p.get("article_number")]
+    derived = sorted({p["article_number"] for p in constitutional if is_amendment(p)}, key=_article_sort)
+    original = sorted({p["article_number"] for p in constitutional if not is_amendment(p) and p["article_number"] in touched},
+                      key=_article_sort)
+    warnings = []
+    if derived:
+        warnings.append({
+            "type": "consolidated_derived_text",
+            "message": (
+                f"Constitution : l'article ou les articles {', '.join(derived)} sont cités dans leur rédaction issue de la "
+                "loi constitutionnelle du 9 mai 2011 (Moniteur n° 96 du 19 juin 2012). Texte consolidé dérivé, transcrit "
+                "par OCR, non officiel et en attente de revue par un juriste : vérifiez le texte publié."
+            ),
+        })
+    if original:
+        warnings.append({
+            "type": "amended_article",
+            "message": (
+                f"Constitution : l'article ou les articles {', '.join(original)} sont cités dans leur version originale de "
+                "1987. La loi constitutionnelle de 2011 (Moniteur n° 96 du 19 juin 2012) les a modifiés ou abrogés : ce "
+                "texte n'est pas la rédaction actuelle."
+            ),
+        })
+    if repealed:
+        warnings.append({
+            "type": "repealed_article",
+            "message": (
+                f"Constitution : l'article ou les articles {', '.join(sorted(repealed, key=_article_sort))} de 1987 ont été "
+                "abrogés par la loi constitutionnelle de 2011 ; ils n'ont pas été utilisés comme droit actuel."
+            ),
+        })
+    return warnings
+
 class DemoAnswerService:
     def __init__(self, embedding_runtime, repository: DemoRetrievalRepository, llm: OllamaClient, *,
                  candidates: int, top_k: int, passage_chars: int = 600, first_passage_chars: int = 1200,
-                 citation_grounding: bool = True, answer_words: int = 150, translator=None):
+                 citation_grounding: bool = True, answer_words: int = 150, translator=None,
+                 local_creole_translation: bool = True, constitution_amendment: bool = False,
+                 global_split: str = "balanced"):
         # Optional external Creole translator (OpenAI). When set, the local model
         # writes in French (its strongest language) and the validated answer is
         # translated; otherwise the local model is asked to answer in Creole.
         self._translator = translator
+        # Local model as a last-resort Creole translator. The final audit measured
+        # it at 24-151 s per answer, mostly rejected by _faithful and once
+        # incoherent: the demo turns it off, so the French answer is shown with a
+        # language_fallback warning instead.
+        self._local_creole_translation = local_creole_translation
+        # Derived 2011-amendment source on/off (instant rollback, no database change).
+        self._constitution_amendment = constitution_amendment
+        # Global search quota: "balanced" (2 + 2) or "constitution_lean" (3 + 1 when
+        # the question has no penal cue). Chosen from the retrieval evaluation.
+        self._global_split = global_split
+        # 2012 passages that only replace an indexed 1987 article (loaded once).
+        self._replacement_only: list[str] | None = None
         # Output length drives latency on CPU (~6.4 tokens/s): the answer is capped.
         self._answer_words = answer_words
         self._citation_grounding = citation_grounding
@@ -227,7 +291,9 @@ class DemoAnswerService:
             "first_passage_chars": self._first_passage_chars,
             "citation_grounding": self._citation_grounding,
             "answer_words": self._answer_words,
-            "creole_translation": self._translator.model if self._translator else "local",
+            "creole_translation": "+".join(
+                [self._translator.model] * bool(self._translator) + ["local"] * self._local_creole_translation
+            ) or "off",
         }
 
     def configure(self, *, top_k: int | None = None, passage_chars: int | None = None,
@@ -255,7 +321,7 @@ class DemoAnswerService:
     def _cache_key(self, request: AnswerRequest) -> tuple:
         question = " ".join(request.question.lower().split())
         corpora = tuple(sorted(c for c in (request.corpora or []) if c != "GLOBAL_MULTI_CORPUS_RAG"))
-        return (question, request.language, corpora, self._llm.model, getattr(self._llm, "temperature", None),
+        return (request.cache_scope, question, request.language, corpora, self._llm.model, getattr(self._llm, "temperature", None),
                 self._top_k, self._passage_chars, self._first_passage_chars, self._citation_grounding, self._answer_words)
 
     async def answer(self, request: AnswerRequest, *, use_cache: bool = True, on_event=None) -> dict:
@@ -275,12 +341,11 @@ class DemoAnswerService:
         cached = self._cache.get(key)
         if cached is not None and time.monotonic() - cached[0] < CACHE_TTL_SECONDS:
             self._cache.move_to_end(key)
-            minutes = max(1, round((time.monotonic() - cached[0]) / 60))
             result = copy.deepcopy(cached[1])
             result["warnings"] = [*result.get("warnings", []), {
                 "type": "cached_answer",
-                "message": f"Réponse déjà générée il y a environ {minutes} min pour la même question, "
-                           "avec les mêmes réglages ; elle est réutilisée telle quelle.",
+                "message": "Réponse déjà générée pour vous, pour la même question et avec les mêmes réglages ; "
+                           "elle est réutilisée telle quelle.",
             }]
             logger.info("demo_answer cache_hit age_s=%.0f", time.monotonic() - cached[0])
             return result
@@ -314,6 +379,23 @@ class DemoAnswerService:
                 language,
                 "La question vise le droit d'un autre pays ; le corpus de démonstration ne couvre que le droit haïtien.",
             )
+        # Which version of the law the question needs: current or past penal law is
+        # not indexed (the 2020 decree is not in force), so it is never answered
+        # from the 2020 text (app/demo/legal_time.py).
+        intent, year = temporal_intent(request.question)
+        penal_question = corpora == ["PENAL_RAG"] or (
+            not corpora and bool(_PENAL_CUE.search(request.question)) and not _CONSTITUTIONAL_CUE.search(request.question)
+        )
+        refusal = penal_applicability_refusal(intent, year) if penal_question else None
+        if refusal:
+            result = self._abstain(
+                {"jurisdictions": ["HT"], "engine": "rag", "language": language, "search_mode": request.search_mode or "global",
+                 "corpora_used": [], "processing": {"retrieval_mode": "hybrid_e5_fts_rrf_demo", "retrieved_documents": 0}},
+                language,
+                refusal,
+            )
+            result["warnings"].append({"type": "applicable_law_not_indexed", "message": refusal})
+            return result
         # The corpus is in French: a Haitian Creole question is translated for
         # retrieval only; the answer is still written in Creole.
         stages: dict[str, float] = {}
@@ -331,7 +413,7 @@ class DemoAnswerService:
         vector = await self._embedding.embed_query(search_question)
         mark = _stage(stages, "embed", mark)
         await stage("retrieving")
-        passages = await self._search(search_question, vector, corpora)
+        passages, repealed = await self._search_versions(search_question, vector, corpora)
         await stage("retrieved", passages=len(passages))
         mark = _stage(stages, "retrieve", mark)
         base = {
@@ -441,23 +523,12 @@ class DemoAnswerService:
             warnings.append({"type": "invalid_source_reference", "message": "Des références de sources inexistantes ont été retirées de la réponse."})
         if any(labels[label]["corpus_id"] == "PENAL_RAG" for label in used):
             warnings.append(NOT_IN_FORCE_WARNING)
+            if intent == "future":
+                warnings.append(FUTURE_VERSION_WARNING)
             # The model does not reliably follow the "le décret prévoyait" rule:
             # the framing is imposed so a 2020 provision never reads as current law.
             answer = f"{PENAL_FRAMING.get(language, PENAL_FRAMING['fr'])}\n\n{answer}"
-        amended = sorted(
-            {labels[label]["article_number"] for label in used
-             if labels[label]["corpus_id"] == "CONSTITUTIONAL_RAG" and labels[label]["article_number"] in AMENDED_2012_ARTICLES},
-            key=lambda n: [int(x) for x in n.split("-")],
-        )
-        if amended:
-            warnings.append({
-                "type": "amended_article",
-                "message": (
-                    f"Constitution : l'article ou les articles {', '.join(amended)} cités sont dans leur version de 1987. "
-                    "Ils figurent parmi les dispositions modifiées par la loi constitutionnelle de 2011 (Moniteur n° 96 "
-                    "du 19 juin 2012), non indexée dans la démonstration. Le texte en vigueur peut être différent."
-                ),
-            })
+        warnings.extend(_constitution_warnings([labels[label] for label in used], repealed))
         for note in sorted({labels[label]["applicability_note"] for label in used}):
             limitations.append(note)
 
@@ -473,24 +544,65 @@ class DemoAnswerService:
                 "corpora_used": sorted({labels[label]["corpus_id"] for label in used})}
 
     async def _search(self, question: str, vector: list[float], corpora: list[str], top_k: int | None = None) -> list[dict]:
+        return (await self._search_versions(question, vector, corpora, top_k))[0]
+
+    async def _search_versions(
+        self, question: str, vector: list[float], corpora: list[str], top_k: int | None = None
+    ) -> tuple[list[dict], list[str]]:
         """Hybrid search; a global search takes the best passages of each corpus.
 
         A single global ranking let long penal OCR pages crowd out constitutional
         articles (validation set, global mode: hit@4 0.7 → 1.0, MRR@4 0.55 → 0.68).
         """
         limit = top_k or self._top_k
+        excluded = [] if self._constitution_amendment else [AMENDMENT_SOURCE_KEY]
+        # Version selection can drop passages (repealed text, the 1987 and 2012
+        # wordings of one article): one extra passage per search fills the gap.
+        extra = 1 if self._constitution_amendment else 0
+        # The 1987 index is searched as before; a 2012 passage is searched on its
+        # own only when its article has no 1987 passage (added articles, gaps in
+        # the 1987 segmentation). Otherwise it only replaces the 1987 text below.
+        skip_chunks: list[str] = []
+        if self._constitution_amendment and hasattr(self._repository, "replacement_only_chunks"):
+            if self._replacement_only is None:
+                self._replacement_only = await self._repository.replacement_only_chunks(AMENDMENT_SOURCE_KEY, BASE_SOURCE_KEY)
+            skip_chunks = self._replacement_only
         if corpora:
-            return await self._repository.hybrid_search(
-                question, vector, corpora, candidates=self._candidates, top_k=limit
+            quotas = None
+            passages = await self._repository.hybrid_search(
+                question, vector, corpora, candidates=self._candidates, top_k=limit + extra, exclude_sources=excluded,
+                exclude_chunk_ids=skip_chunks,
             )
-        per_corpus = max(1, -(-limit // len(CORPORA)))
-        merged: list[dict] = []
-        for corpus in CORPORA:
-            merged.extend(await self._repository.hybrid_search(
-                question, vector, [corpus], candidates=self._candidates, top_k=per_corpus
-            ))
-        merged.sort(key=lambda p: -p["rrf_score"])
-        return merged[:limit]
+        else:
+            quotas = {corpus: max(1, -(-limit // len(CORPORA))) for corpus in CORPORA}
+            if self._global_split == "constitution_lean" and not _PENAL_CUE.search(question):
+                quotas = {"CONSTITUTIONAL_RAG": max(1, limit - 1), "PENAL_RAG": 1}
+            passages = []
+            for corpus in CORPORA:
+                passages.extend(await self._repository.hybrid_search(
+                    question, vector, [corpus], candidates=self._candidates, top_k=quotas.get(corpus, 1) + extra,
+                    exclude_sources=excluded, exclude_chunk_ids=skip_chunks,
+                ))
+        repealed: list[str] = []
+        if self._constitution_amendment:
+            passages, repealed = await self._constitutional_versions(question, passages)
+        if quotas is not None:
+            kept: list[dict] = []
+            for corpus in CORPORA:
+                kept.extend([p for p in passages if p["corpus_id"] == corpus][:quotas.get(corpus, 1)])
+            passages = sorted(kept, key=lambda p: -p["rrf_score"])
+        return passages[:limit], repealed
+
+    async def _constitutional_versions(self, question: str, passages: list[dict]) -> tuple[list[dict], list[str]]:
+        """Current wording for amended articles, no repealed article as current law
+        (app/demo/constitution_versions.py). Also returns the repealed articles set aside."""
+        amended = amendment_classes()["AMENDED"]
+        wanted = sorted({p["article_number"] for p in passages if p.get("corpus_id") == "CONSTITUTIONAL_RAG"
+                         and not is_amendment(p) and p.get("article_number") in amended})
+        if not (wanted or amendment_classes()["REPEALED"]) or not hasattr(self._repository, "source_articles"):
+            return passages, []
+        replacements = await self._repository.source_articles(AMENDMENT_SOURCE_KEY, wanted) if wanted else {}
+        return select_versions(passages, question, replacements)
 
     async def _ground_citations(self, answer: str, used: list[str], labels: dict[str, dict]) -> list[str]:
         """Keeps the cited passages that actually support the answer.
@@ -538,6 +650,8 @@ class DemoAnswerService:
             external = await self._translator.to_creole(answer)
             if external is not None and _faithful(answer, external):
                 return external, "openai"
+        if not self._local_creole_translation:
+            return None, "none"
         return await self._translate_to_creole_locally(answer), "local"
 
     async def _translate_to_creole_locally(self, answer: str) -> str | None:

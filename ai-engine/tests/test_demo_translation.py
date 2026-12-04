@@ -91,6 +91,19 @@ class CreoleFlowTests(unittest.TestCase):
         warning = next(w for w in result["warnings"] if w["type"] == "machine_translation")
         self.assertNotIn("OpenAI", warning["message"])
 
+    def test_without_local_translation_the_french_answer_is_shown_with_a_warning(self):
+        # External translation unavailable (no credit) and local translation off:
+        # no slow, unreliable local translation; the French answer is kept, flagged.
+        translator = FakeTranslator(None)
+        svc = service([passage("a", "135")], dict(self.OUTPUT), {"kreyol": "Fòk ou gen 35 an [1]."})
+        svc._translator = translator
+        svc._local_creole_translation = False
+        result = run(svc, question="Ki kondisyon pou vin prezidan ?", language="ht")
+        self.assertEqual(result["answer"], "Il faut avoir 35 ans [1].")
+        self.assertIn("language_fallback", [w["type"] for w in result["warnings"]])
+        self.assertEqual(len(svc._llm.calls), 1)  # the answer only: no local translation call
+        self.assertEqual(svc.settings["creole_translation"], "gpt-test")
+
 
 if __name__ == "__main__":
     unittest.main()

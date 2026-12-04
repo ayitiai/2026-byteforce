@@ -20,6 +20,8 @@ export interface AIAnswerRequest {
     style: string;
     audience: string;
   };
+  /** Opaque per-user scope of the engine's answer cache (SHA-256 hex). */
+  cache_scope?: string;
 }
 
 export interface AIAnswerCitation {

@@ -1,3 +1,4 @@
+import os
 import asyncio
 import logging
 import time
@@ -76,6 +77,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         first_passage_chars=demo.first_passage_chars,
         citation_grounding=demo.citation_grounding,
         translator=OpenAITranslator.from_env() if demo.enabled else None,
+        local_creole_translation=os.getenv("AI_ENGINE_LOCAL_CREOLE_TRANSLATION", "true").strip().lower() != "false",
+        # Off by default: with the derived 2011 text, the flagship question on the
+        # conditions to be President cited the wrong article (pre-event check, 4 Dec 2026).
+        constitution_amendment=os.getenv("AI_ENGINE_CONSTITUTION_AMENDMENT", "false").strip().lower() == "true",
+        global_split=os.getenv("AI_ENGINE_GLOBAL_SPLIT", "balanced").strip().lower(),
     ) if demo.enabled else None
     app.state.transcriber = LocalTranscriber() if demo.enabled else None
     app.state.evaluation_runner = EvaluationRunner(

@@ -43,6 +43,9 @@ class AnswerRequest(StrictContract):
     filters: AnswerFilters | None = None
     ephemeral: StrictBool | None = None
     preferences: AnswerPreferences | None = None
+    # Opaque per-user scope for the answer cache (SHA-256 set by NestJS): a user
+    # never receives, nor learns about, another user's cached answer.
+    cache_scope: StrictStr | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
 
 
 class AnalyzeRequest(StrictContract):

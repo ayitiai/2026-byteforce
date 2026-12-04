@@ -15,6 +15,12 @@ import { AnswerRequestDto } from './dto/answer-request.dto';
 import { SpeakRequestDto } from './dto/speak-request.dto';
 import { VoiceSessionDto } from './dto/voice-session.dto';
 
+/** Id of the user set by AuthGuard (scopes the engine's answer cache). */
+function authenticatedUserId(req: Request): string | undefined {
+  const id = (req as Request & { user?: { id?: unknown } }).user?.id;
+  return typeof id === 'string' && id ? id : undefined;
+}
+
 @ApiTags('public-legal-api')
 @Controller('api/v1')
 export class PublicApiController {
@@ -63,8 +69,8 @@ export class PublicApiController {
   @ApiBearerAuth()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Conversation response through the configured AI Engine' })
-  answers(@Body() request: AnswerRequestDto) {
-    return this.publicApi.answer(request);
+  answers(@Body() request: AnswerRequestDto, @Req() req: Request) {
+    return this.publicApi.answer(request, authenticatedUserId(req));
   }
 
   @Post('answers/stream')
@@ -72,7 +78,7 @@ export class PublicApiController {
   @ApiBearerAuth()
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @ApiOperation({ summary: 'Progressive answer (Server-Sent Events): provisional text, then the validated result' })
-  async answersStream(@Body() request: AnswerRequestDto, @Res() res: Response): Promise<void> {
+  async answersStream(@Body() request: AnswerRequestDto, @Req() req: Request, @Res() res: Response): Promise<void> {
     if (!this.streaming.enabled) {
       throw new NotFoundException({ code: 'streaming_disabled', message: 'Les réponses progressives ne sont pas activées.' });
     }
@@ -92,7 +98,7 @@ export class PublicApiController {
       res.write(event.event === 'heartbeat' ? ': keep-alive\n\n' : `event: ${event.event}\ndata: ${JSON.stringify(event.data)}\n\n`);
     };
     try {
-      for await (const event of this.publicApi.answerStream(request, abort.signal)) {
+      for await (const event of this.publicApi.answerStream(request, abort.signal, authenticatedUserId(req))) {
         if (res.destroyed) break;
         send(event);
       }

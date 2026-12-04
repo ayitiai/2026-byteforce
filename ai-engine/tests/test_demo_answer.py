@@ -25,7 +25,7 @@ class FakeRepository:
     def __init__(self, rows):
         self.rows = rows
 
-    async def hybrid_search(self, question, vector, corpora, *, candidates, top_k):
+    async def hybrid_search(self, question, vector, corpora, *, candidates, top_k, exclude_sources=None, exclude_chunk_ids=None):
         self.question = question
         self.searched = [*getattr(self, "searched", []), list(corpora)]
         rows = [r for r in self.rows if not corpora or r["corpus_id"] in corpora]
@@ -158,7 +158,7 @@ class LegalStatusWarningTests(unittest.TestCase):
         self.assertIn("32-1, 135", amended[0]["message"])
 
     def test_unamended_articles_get_no_status_warning(self):
-        result = run(service([passage("a", "1")], {"answer": "Haïti est une république [S1].", "used_sources": ["S1"], "insufficient_evidence": False}))
+        result = run(service([passage("a", "1-1")], {"answer": "La capitale est Port-au-Prince [S1].", "used_sources": ["S1"], "insufficient_evidence": False}))
         types = {w["type"] for w in result["warnings"]}
         self.assertNotIn("amended_article", types)
         self.assertNotIn("not_in_force", types)

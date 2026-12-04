@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {
   BadRequestException,
   Inject,
@@ -85,6 +86,17 @@ export interface PublicArticle {
   chapter: null;
   content: string;
   file_url: string | null;
+}
+
+
+/**
+ * The engine caches answers per user: an opaque SHA-256 of the user id (never the
+ * id itself) scopes the cache, so no one receives or learns about another user's
+ * cached answer.
+ */
+export function withCacheScope(request: AnswerRequestDto, userId?: string): AIAnswerRequest {
+  const payload = request as unknown as AIAnswerRequest;
+  return userId ? { ...payload, cache_scope: createHash('sha256').update(`juripredict-answer-cache:${userId}`).digest('hex') } : payload;
 }
 
 @Injectable()
@@ -238,10 +250,10 @@ export class PublicApiService {
     return result;
   }
 
-  async answer(request: AnswerRequestDto): Promise<AIAnswerResponse> {
+  async answer(request: AnswerRequestDto, userId?: string): Promise<AIAnswerResponse> {
     // DTO constraints validate the public values; filters/preferences remain
     // open records until their versioned public schema is finalized.
-    const result = await this.aiEngine.answer(request as unknown as AIAnswerRequest);
+    const result = await this.aiEngine.answer(withCacheScope(request, userId));
     return this.finalizeAnswer(request, result);
   }
 
@@ -251,14 +263,14 @@ export class PublicApiService {
    * the same `finalizeAnswer` validation before being sent. A stream that ends
    * without a final result yields an error, never a partial answer.
    */
-  async *answerStream(request: AnswerRequestDto, signal: AbortSignal): AsyncGenerator<AIStreamEvent> {
+  async *answerStream(request: AnswerRequestDto, signal: AbortSignal, userId?: string): AsyncGenerator<AIStreamEvent> {
     if (!this.aiEngine.answerStream) {
       throw new ServiceUnavailableException({
         code: 'ai_engine_unavailable',
         message: 'Le moteur IA ne prend pas en charge les réponses progressives.',
       });
     }
-    for await (const event of this.aiEngine.answerStream(request as unknown as AIAnswerRequest, signal)) {
+    for await (const event of this.aiEngine.answerStream(withCacheScope(request, userId), signal)) {
       if (event.event === 'complete') {
         try {
           yield { event: 'complete', data: await this.finalizeAnswer(request, event.data) };
