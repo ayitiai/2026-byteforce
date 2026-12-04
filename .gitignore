@@ -23,3 +23,9 @@ supabase/.branches/
 .DS_Store
 Thumbs.db
 .idea/
+.local-backups/
+
+# Temporary files from local scripts
+*.tmp
+*.tmp.*
+*.bak
