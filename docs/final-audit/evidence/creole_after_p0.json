@@ -1,0 +1,29 @@
+{
+ "question": "Konbyen tan manda Prezidan an dire ?",
+ "language": "ht",
+ "marks_s": {
+  "start": 0.05,
+  "stage:translating_question": 0.05,
+  "stage:retrieving": 4.44,
+  "stage:retrieved": 4.69,
+  "stage:generating": 4.69,
+  "first_token": 32.01,
+  "last_token": 49.5,
+  "stage:generated": 53.44,
+  "stage:validating_citations": 53.44,
+  "stage:translating_answer": 53.44,
+  "complete": 54.09
+ },
+ "token_events": 93,
+ "heartbeats": 2,
+ "provisional_chars": 336,
+ "final_status": "success",
+ "final_code": null,
+ "final_answer": "Dapre Kòd penal 2020 a (dekrè ki pibliye men ki pa an vigè ; se pa lalwa penal k ap aplike kounye a) :\n\nLe Président de la République d'Haïti est complice d'un crime ou d'un délit si, par aide ou assistance, il facilite la préparation ou la consommation d'un crime. Il peut également être complice si",
+ "final_citations": 1,
+ "final_warnings": [
+  "demo_unverified",
+  "language_fallback",
+  "not_in_force"
+ ]
+}

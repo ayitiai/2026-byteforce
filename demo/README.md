@@ -176,7 +176,9 @@ OpenAI ne rédige jamais la réponse : il sert seulement à écouter et à parle
 
 ## 7. Arrêt
 
-Fermer les quatre terminaux (Ctrl+C), puis lancer `docker stop juripredict-demo-pg`. L'index est conservé dans le volume Docker `juripredict-demo-pgdata`.
+Fermer les quatre terminaux (Ctrl+C), puis lancer `bash demo/stop-demo.sh` : sous Windows, des processus `node` ou `python` restent parfois actifs sur les ports 5174, 3000 ou 8000 et empêchent le redémarrage. Lancer `bash demo/stop-demo.sh` avant de relancer la démo. Pour arrêter la base, lancer `docker stop juripredict-demo-pg`. L'index est conservé dans le volume Docker `juripredict-demo-pgdata`.
+
+**Analyse de documents.** Elle est désactivée pour le jury (`VITE_DOCUMENT_ANALYSIS=false` dans `start-frontend.sh`) : un test a produit un raisonnement juridique faux. Pour la réactiver, retirer cette variable.
 
 ## 8. Reconstruire l'index
 

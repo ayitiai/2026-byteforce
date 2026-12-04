@@ -1,0 +1,791 @@
+{
+ "settings": {
+  "top_k": 4,
+  "passage_chars": 600,
+  "first_passage_chars": 1200,
+  "citation_grounding": true,
+  "answer_words": 150,
+  "creole_translation": "gpt-5.4-mini-2026-03-17",
+  "llm_model": "qwen2.5:3b",
+  "temperature": 0.1,
+  "abstain_without_sources": true
+ },
+ "uncached": [
+  {
+   "id": "fr-const-president",
+   "group": "fr",
+   "language": "fr",
+   "question": "Quelles sont les conditions pour être élu Président de la République ?",
+   "expected": [
+    "135"
+   ],
+   "stage_retrieving_s": 0.07,
+   "stage_retrieved_s": 0.25,
+   "stage_generating_s": 0.25,
+   "first_token_s": 46.87,
+   "stage_generated_s": 89.97,
+   "stage_validating_citations_s": 89.97,
+   "total_s": 91.6,
+   "engine": {
+    "status": "success",
+    "passages": 4,
+    "cited": 1,
+    "ms": 91576,
+    "model": "qwen2.5:3b",
+    "stages_ms": {
+     "embed": 42,
+     "retrieve": 153,
+     "generate": 89752,
+     "ground_citations": 1630
+    }
+   },
+   "event": "complete",
+   "status": "success",
+   "code": null,
+   "answer": "Pour être élu Président de la République d'Haïti, il faut : a) Etre haïtien d'origine et n'avoir jamais renoncé à sa nationalité; b) Etre âgé de trente-cinq (35) ans au jour des élections; c) Jouir de ses droits civils et politiques et n'avoir jamais été condamné à une peine pénale pour crime de droit commun; d) Etre propriétaire en biens immobiliers d'un immeuble et avoir une résidence habituelle dans le pays; e) Résider dans le pays pendant cinq (5) années consécutives avant la date des élections. Les conditions spécifiques du Code pénal ne sont pas directement liées à la présidence, mais elles concernent les infractions et les peines encourues par les personnes morales. , [1]",
+   "citations": [
+    {
+     "source_id": "8e45f333-7cad-4b3c-9acb-62793fa3f9c4",
+     "article_number": null,
+     "document_title": null,
+     "corpus_id": null,
+     "page": null
+    }
+   ],
+   "warnings": [
+    "demo_unverified",
+    "amended_article"
+   ]
+  },
+  {
+   "id": "fr-const-capital",
+   "group": "fr",
+   "language": "fr",
+   "question": "Quelle ville est la capitale de la République d'Haïti ?",
+   "expected": [
+    "1-1"
+   ],
+   "stage_retrieving_s": 0.05,
+   "stage_retrieved_s": 0.1,
+   "stage_generating_s": 0.1,
+   "first_token_s": 51.67,
+   "stage_generated_s": 64.05,
+   "stage_validating_citations_s": 64.05,
+   "total_s": 64.05,
+   "engine": {
+    "status": "success",
+    "passages": 4,
+    "cited": 1,
+    "ms": 64046,
+    "model": "qwen2.5:3b",
+    "stages_ms": {
+     "embed": 40,
+     "retrieve": 29,
+     "generate": 63977,
+     "ground_citations": 0
+    }
+   },
+   "event": "complete",
+   "status": "success",
+   "code": null,
+   "answer": "La capitale de la République d'Haïti est Port-au-Prince, comme stipulé dans l'article 1-1 de la Constitution de la République d'Haïti du 29 mars 1987.",
+   "citations": [
+    {
+     "source_id": "b9a6864b-1494-4c07-9f4f-12c143348771",
+     "article_number": null,
+     "document_title": null,
+     "corpus_id": null,
+     "page": null
+    }
+   ],
+   "warnings": [
+    "demo_unverified"
+   ]
+  },
+  {
+   "id": "fr-penal-legality",
+   "group": "fr",
+   "language": "fr",
+   "question": "Peut-on être puni pour un crime qui n'est pas défini par la loi ?",
+   "expected": [
+    "3"
+   ],
+   "stage_retrieving_s": 0.08,
+   "stage_retrieved_s": 0.16,
+   "stage_generating_s": 0.16,
+   "first_token_s": 33.52,
+   "stage_generated_s": 48.65,
+   "stage_validating_citations_s": 48.65,
+   "total_s": 48.65,
+   "engine": {
+    "status": "success",
+    "passages": 4,
+    "cited": 1,
+    "ms": 48647,
+    "model": "qwen2.5:3b",
+    "stages_ms": {
+     "embed": 71,
+     "retrieve": 60,
+     "generate": 48516,
+     "ground_citations": 0
+    }
+   },
+   "event": "complete",
+   "status": "success",
+   "code": null,
+   "answer": "Selon le Code pénal de 2020 (décret publié mais non en vigueur ; ce n'est pas le droit pénal applicable) :\n\nSelon le Code pénal (Article 3 de [1]), il n'est pas possible de punir quelqu'un pour un crime ou un délit dont les éléments ne sont pas définis par la loi. Cette règle s'applique à tous les cas, indépendamment de la gravité du crime ou de son définition légale.",
+   "citations": [
+    {
+     "source_id": "dd82fd03-6bc3-4e64-bf67-868e5a3cf6b8",
+     "article_number": null,
+     "document_title": null,
+     "corpus_id": null,
+     "page": null
+    }
+   ],
+   "warnings": [
+    "demo_unverified",
+    "not_in_force"
+   ]
+  },
+  {
+   "id": "fr-penal-strict",
+   "group": "fr",
+   "language": "fr",
+   "question": "Comment la loi pénale doit-elle être interprétée ?",
+   "expected": [
+    "4"
+   ],
+   "stage_retrieving_s": 0.37,
+   "stage_retrieved_s": 0.48,
+   "stage_generating_s": 0.48,
+   "first_token_s": 30.68,
+   "stage_generated_s": 68.85,
+   "stage_validating_citations_s": 68.85,
+   "total_s": 70.0,
+   "engine": {
+    "status": "success",
+    "passages": 4,
+    "cited": 2,
+    "ms": 69994,
+    "model": "qwen2.5:3b",
+    "stages_ms": {
+     "embed": 364,
+     "retrieve": 87,
+     "generate": 68391,
+     "ground_citations": 1152
+    }
+   },
+   "event": "complete",
+   "status": "success",
+   "code": null,
+   "answer": "Selon le Code pénal de 2020 (décret publié mais non en vigueur ; ce n'est pas le droit pénal applicable) :\n\nLa loi pénale haïtienne est interprétée d'après le Code pénal de 2020, qui stipule que la loi est applicable à toute personne physique ou morale commettant une infraction sur le territoire de la République, sauf pour les mineurs de moins de 13 ans. L'interprétation stricte est également mentionnée, soulignant la nécessité de respecter rigoureusement les textes législatifs. Les dispositions abrogeant précédentes lois et décrets sont également prises en compte pour clarifier l'application de la loi pénale. En cas de complicité d'infractions commises à l'étranger, l'interprétation doit tenir compte de la double juridiction, soulignant la nécessité de respecter les lois haïtiennes et étrangères.",
+   "citations": [
+    {
+     "source_id": "7208ff69-813e-4ff4-bda9-9f9b33768a4c",
+     "article_number": null,
+     "document_title": null,
+     "corpus_id": null,
+     "page": null
+    },
+    {
+     "source_id": "ccc7fe22-fc73-45e4-9930-d2fcaba6c0bf",
+     "article_number": null,
+     "document_title": null,
+     "corpus_id": null,
+     "page": null
+    }
+   ],
+   "warnings": [
+    "demo_unverified",
+    "not_in_force"
+   ]
+  },
+  {
+   "id": "fr-penal-computer",
+   "group": "fr",
+   "language": "fr",
+   "question": "Quelle peine pour avoir entravé le fonctionnement d'un système de traitement automatisé de données ?",
+   "expected": [
+    "588"
+   ],
+   "stage_retrieving_s": 0.11,
+   "stage_retrieved_s": 0.37,
+   "stage_generating_s": 0.37,
+   "first_token_s": 41.67,
+   "stage_generated_s": 57.9,
+   "stage_validating_citations_s": 57.9,
+   "total_s": 57.9,
+   "engine": {
+    "status": "success",
+    "passages": 4,
+    "cited": 1,
+    "ms": 57893,
+    "model": "qwen2.5:3b",
+    "stages_ms": {
+     "embed": 102,
+     "retrieve": 225,
+     "generate": 57566,
+     "ground_citations": 0
+    }
+   },
+   "event": "complete",
+   "status": "success",
+   "code": null,
+   "answer": "Selon le Code pénal de 2020 (décret publié mais non en vigueur ; ce n'est pas le droit pénal applicable) :\n\nLe fait d'entraver ou de fausser le fonctionnement d'un système de traitement automatisé de données est passible d'un emprisonnement de un (1) an à trois (3) ans et d'une amende de 50 000 gourdes à 100 000 gourdes selon le [1].",
+   "citations": [
+    {
+     "source_id": "13181587-828e-42f5-a68b-9806b6a8af02",
+     "article_number": null,
+     "document_title": null,
+     "corpus_id": null,
+     "page": null
+    }
+   ],
+   "warnings": [
+    "demo_unverified",
+    "not_in_force"
+   ]
+  },
+  {
+   "id": "ht-const-age",
+   "group": "ht",
+   "language": "ht",
+   "question": "Ki laj yon moun dwe genyen pou li ka vin Prezidan Repiblik la ?",
+   "expected": [
+    "135"
+   ],
+   "stage_translating_question_s": 0.03,
+   "stage_retrieving_s": 6.78,
+   "stage_retrieved_s": 6.93,
+   "stage_generating_s": 6.93,
+   "first_token_s": 8.86,
+   "stage_generated_s": 49.13,
+   "stage_validating_citations_s": 49.13,
+   "stage_translating_answer_s": 51.13,
+   "total_s": 99.78,
+   "engine": {
+    "status": "partial",
+    "passages": 4,
+    "cited": 1,
+    "ms": 99774,
+    "model": "qwen2.5:3b",
+    "stages_ms": {
+     "translate_question": 6711,
+     "embed": 61,
+     "retrieve": 124,
+     "generate": 42224,
+     "ground_citations": 1987,
+     "translate_answer": 48666
+    }
+   },
+   "event": "complete",
+   "status": "partial",
+   "code": null,
+   "answer": "Le Président de la République d'Haïti est élu par l'Assemblée Nationale et doit être investi par l'Assemblée Nationale. Selon l'article 149 du Code constitutionnel, en cas de vacance de la Présidence, le Président de la Cour de Cassation ou, à défaut, le Vice-Président de cette Cour, le Juge le plus ancien et ainsi de suite par ordre d'ancienneté, est investi provisoirement de la fonction de Président de la République. Le scrutin pour l'élection du nouveau Président pour un nouveau mandat de cinq ans doit avoir lieu quarante-cinq (45) jours au moins et quatre-vingt-dix (90) jours au plus après l'ouverture de la vacance, conformément à la Constitution et à la loi électorale. Le Président provisoire ne peut en aucun cas se porter candidat à la prochaine élection présidentielle.",
+   "citations": [
+    {
+     "source_id": "4d608cdb-69c2-48ee-9d96-8f767bf7f93b",
+     "article_number": null,
+     "document_title": null,
+     "corpus_id": null,
+     "page": null
+    }
+   ],
+   "warnings": [
+    "demo_unverified",
+    "language_fallback",
+    "unsupported_reference"
+   ]
+  },
+  {
+   "id": "ht-const-pm",
+   "group": "ht",
+   "language": "ht",
+   "question": "Kiyès ki chwazi Premye Minis la ?",
+   "expected": [
+    "137"
+   ],
+   "stage_translating_question_s": 0.07,
+   "stage_retrieving_s": 5.9,
+   "stage_retrieved_s": 6.23,
+   "stage_generating_s": 6.23,
+   "first_token_s": 41.63,
+   "stage_generated_s": 72.64,
+   "stage_validating_citations_s": 72.64,
+   "stage_translating_answer_s": 73.69,
+   "total_s": 224.36,
+   "engine": {
+    "status": "success",
+    "passages": 4,
+    "cited": 2,
+    "ms": 224359,
+    "model": "qwen2.5:3b",
+    "stages_ms": {
+     "translate_question": 5459,
+     "embed": 433,
+     "retrieve": 302,
+     "generate": 66441,
+     "ground_citations": 1012,
+     "translate_answer": 150712
+    }
+   },
+   "event": "complete",
+   "status": "success",
+   "code": null,
+   "answer": "Premier Ministère est choisi par le Président de la République, soit parmi les membres du parti ayant la majorité au Parlement, soit après consultation avec le Président du Sénat et celui de la Chambre des Députés. Le choix doit être ratifié par le Parlement. Le Premier Ministre exécute les lois et, en cas d'absence du Président, préside le Conseil des Ministres. Il ne peut jamais suspendre, ni interrompre les Lois, Actes et Décrets, ni se dispenser de les exécuter.",
+   "citations": [
+    {
+     "source_id": "b9df82e1-f0eb-4ccf-b533-8a444845eb6b",
+     "article_number": null,
+     "document_title": null,
+     "corpus_id": null,
+     "page": null
+    },
+    {
+     "source_id": "736dca6b-cdad-4d19-9fa6-1364b5306316",
+     "article_number": null,
+     "document_title": null,
+     "corpus_id": null,
+     "page": null
+    }
+   ],
+   "warnings": [
+    "demo_unverified",
+    "language_fallback",
+    "amended_article"
+   ]
+  },
+  {
+   "id": "ht-const-mandate",
+   "group": "ht",
+   "language": "ht",
+   "question": "Konbyen tan manda Prezidan an dire ?",
+   "expected": [
+    "134-1"
+   ],
+   "stage_translating_question_s": 0.05,
+   "stage_retrieving_s": 5.12,
+   "stage_retrieved_s": 5.28,
+   "stage_generating_s": 5.28,
+   "first_token_s": 32.72,
+   "stage_generated_s": 50.08,
+   "stage_validating_citations_s": 50.08,
+   "stage_translating_answer_s": 50.08,
+   "total_s": 73.88,
+   "engine": {
+    "status": "success",
+    "passages": 4,
+    "cited": 1,
+    "ms": 73877,
+    "model": "qwen2.5:3b",
+    "stages_ms": {
+     "translate_question": 4966,
+     "embed": 150,
+     "retrieve": 119,
+     "generate": 44811,
+     "ground_citations": 0,
+     "translate_answer": 23829
+    }
+   },
+   "event": "complete",
+   "status": "success",
+   "code": null,
+   "answer": "Dapre Kòd penal 2020 a (dekrè ki pibliye men ki pa an vigè ; se pa lalwa penal k ap aplike kounye a) :\n\nPrannésyen nan Repiblik nan Ayiti la soumèn kouti nan kouti ak kouti ak kouti sou ak aid ou ak asidjan te la tebès ak prépaòs ou ak konso ak kouti. Prannésyen la soumèn kouti ak kouti ak kouti sou ak don, promès, menak, ordre, abus nan autorité ou nan pouver te la tebès ak infraction ou te tebès ak instrukswon te la tebès ak konso.",
+   "citations": [
+    {
+     "source_id": "2225cc15-1518-4096-8d62-e7b6f39ceb1e",
+     "article_number": null,
+     "document_title": null,
+     "corpus_id": null,
+     "page": null
+    }
+   ],
+   "warnings": [
+    "demo_unverified",
+    "machine_translation",
+    "not_in_force"
+   ]
+  },
+  {
+   "id": "ht-const-powers",
+   "group": "ht",
+   "language": "ht",
+   "question": "Ki twa pouvwa Leta a genyen dapre Konstitisyon an ?",
+   "expected": [
+    "59"
+   ],
+   "stage_translating_question_s": 0.03,
+   "stage_retrieving_s": 4.67,
+   "stage_retrieved_s": 4.73,
+   "stage_generating_s": 4.73,
+   "first_token_s": 36.15,
+   "stage_generated_s": 76.49,
+   "stage_validating_citations_s": 76.49,
+   "stage_translating_answer_s": 77.79,
+   "total_s": 199.27,
+   "engine": {
+    "status": "partial",
+    "passages": 4,
+    "cited": 1,
+    "ms": 199263,
+    "model": "qwen2.5:3b",
+    "stages_ms": {
+     "translate_question": 4606,
+     "embed": 56,
+     "retrieve": 38,
+     "generate": 71781,
+     "ground_citations": 1281,
+     "translate_answer": 121500
+    }
+   },
+   "event": "complete",
+   "status": "partial",
+   "code": null,
+   "answer": "La Constitution de la République d'Haïti du 29 mars 1987 stipule que les citoyens délguent l'exercice de la Souveraineté Nationale à trois (3) Pouvoirs : Le Pouvoir Législatif, Le Pouvoir Exécutif et Le Pouvoir Judiciaire. Le principe de la séparation des trois Pouvoirs est consacré par la Constitution. La Constitution prévoit également que le Pouvoir Législatif a le droit de déclarer qu'il y a lieu d'amender la Constitution, avec motifs à l'appui. Les attributions du Pouvoir Exécutif incluent notamment de ratifier toute décision, de déplacer le siège du Gouvernement dans les cas déterminés par l'Article Premier de la Constitution, et de statuer sur l'opportunité de l'État de siège, avec l'Exécutif. Les attributions du Pouvoir Judiciaire sont plus spécifiques, notamment de recevoir le Serment Constitutionnel du Président de la République et d'approuver ou de rejeter les Traités et Conventions Internationaux selon la procédure qui y est indiquée.",
+   "citations": [
+    {
+     "source_id": "485255de-82d9-44db-bda5-1582d60bf2cd",
+     "article_number": null,
+     "document_title": null,
+     "corpus_id": null,
+     "page": null
+    }
+   ],
+   "warnings": [
+    "demo_unverified",
+    "language_fallback",
+    "unsupported_reference"
+   ]
+  },
+  {
+   "id": "ht-penal-legality",
+   "group": "ht",
+   "language": "ht",
+   "question": "Èske yo ka pini yon moun pou yon krim lalwa pa defini ?",
+   "expected": [
+    "3"
+   ],
+   "stage_translating_question_s": 0.03,
+   "stage_retrieving_s": 5.25,
+   "stage_retrieved_s": 5.34,
+   "stage_generating_s": 5.34,
+   "first_token_s": 46.1,
+   "stage_generated_s": 74.38,
+   "stage_validating_citations_s": 74.38,
+   "stage_translating_answer_s": 74.39,
+   "total_s": 113.19,
+   "engine": {
+    "status": "partial",
+    "passages": 4,
+    "cited": 1,
+    "ms": 113188,
+    "model": "qwen2.5:3b",
+    "stages_ms": {
+     "translate_question": 5179,
+     "embed": 63,
+     "retrieve": 68,
+     "generate": 69038,
+     "ground_citations": 0,
+     "translate_answer": 38840
+    }
+   },
+   "event": "complete",
+   "status": "partial",
+   "code": null,
+   "answer": "Dapre Kòd penal 2020 a (dekrè ki pibliye men ki pa an vigè ; se pa lalwa penal k ap aplike kounye a) :\n\nLe Code pénal prévoit que les personnes morales peuvent être déclarées responsables pénalement dans les conditions prévues par l'article 28, de l'infraction définie au présent article. Les peines encourues par les personnes morales incluent l'amende, la confiscation de la chose qui a servi à commettre l'infraction, et en cas de personnes coupables de la contravention prévue au présent article, la confiscation de la chose qui en est le produit. Les peines encourues par les personnes morales sont définies dans le Code pénal, décret du 11 mars 2020, Le Moniteur spécial n° 10 du 24 juin 2020.",
+   "citations": [
+    {
+     "source_id": "1732302c-0aea-4128-b20a-f9e9b2afe1ea",
+     "article_number": null,
+     "document_title": null,
+     "corpus_id": null,
+     "page": null
+    }
+   ],
+   "warnings": [
+    "demo_unverified",
+    "language_fallback",
+    "unsupported_reference",
+    "not_in_force"
+   ]
+  },
+  {
+   "id": "multi-president-pm",
+   "group": "multi",
+   "language": "fr",
+   "question": "Quel âge faut-il avoir pour être Président de la République, et qui choisit le Premier ministre ?",
+   "expected": [
+    "135",
+    "137"
+   ],
+   "stage_retrieving_s": 0.09,
+   "stage_retrieved_s": 0.19,
+   "stage_generating_s": 0.19,
+   "first_token_s": 50.7,
+   "stage_generated_s": 78.99,
+   "stage_validating_citations_s": 79.0,
+   "total_s": 83.89,
+   "engine": {
+    "status": "success",
+    "passages": 4,
+    "cited": 2,
+    "ms": 83882,
+    "model": "qwen2.5:3b",
+    "stages_ms": {
+     "embed": 84,
+     "retrieve": 83,
+     "generate": 78815,
+     "ground_citations": 4899
+    }
+   },
+   "event": "complete",
+   "status": "success",
+   "code": null,
+   "answer": "Pour être Président de la République d'Haïti, il faut avoir au moins 35 ans d'âge [1]. Le Président de la République choisit le Premier ministre, en consultation avec le Président du Sénat et celui de la Chambre des Députés, et ce choix doit être ratifié par le Parlement [2].",
+   "citations": [
+    {
+     "source_id": "4d608cdb-69c2-48ee-9d96-8f767bf7f93b",
+     "article_number": null,
+     "document_title": null,
+     "corpus_id": null,
+     "page": null
+    },
+    {
+     "source_id": "b9df82e1-f0eb-4ccf-b533-8a444845eb6b",
+     "article_number": null,
+     "document_title": null,
+     "corpus_id": null,
+     "page": null
+    }
+   ],
+   "warnings": [
+    "demo_unverified",
+    "amended_article"
+   ]
+  },
+  {
+   "id": "multi-president-mandate",
+   "group": "multi",
+   "language": "fr",
+   "question": "Quelles sont les conditions pour être Président et quelle est la durée de son mandat ?",
+   "expected": [
+    "135",
+    "134-1"
+   ],
+   "stage_retrieving_s": 0.19,
+   "stage_retrieved_s": 0.71,
+   "stage_generating_s": 0.71,
+   "first_token_s": 84.41,
+   "stage_generated_s": 136.96,
+   "stage_validating_citations_s": 136.96,
+   "total_s": 139.68,
+   "engine": {
+    "status": "success",
+    "passages": 4,
+    "cited": 3,
+    "ms": 139663,
+    "model": "qwen2.5:3b",
+    "stages_ms": {
+     "embed": 178,
+     "retrieve": 428,
+     "generate": 136346,
+     "ground_citations": 2710
+    }
+   },
+   "event": "complete",
+   "status": "success",
+   "code": null,
+   "answer": "Selon le Code pénal de 2020 (décret publié mais non en vigueur ; ce n'est pas le droit pénal applicable) :\n\nPour être Président de la République d'Haïti, il faut être né(e) et résider au pays pendant au moins 10 ans. La durée de son mandat est de cinq (5) ans. En cas d'impossibilité temporaire de l'exercice des fonctions, le conseil des Ministres sous la présidence du Premier Ministre exerce le Pouvoir Exécutif. En cas de vacance de la Présidence, le Président de la Cour de Cassation ou, à défaut, le Vice-Président de cette Cour ou le Juge le plus ancien, investit provisoirement la fonction de Président de la République. Le Président provisoire ne peut pas se porter candidat à la prochaine élection présidentielle. La Commission de Conciliation est formée pour trancher les différends entre les branches du Pouvoir Législatif et le Pouvoir Exécutif. Les peines encourues par les personnes morales sont définies dans le Code pénal, mais les articles spécifiques ne sont pas mentionnés dans les sources fournies. Les informations sur les conditions pour être Président et la durée de son mandat proviennent de la Constitution de la République d'Haïti du 29 mars 1987, tandis que les informations sur les peines encourues par les personnes morales proviennent du Code pénal de 2020.",
+   "citations": [
+    {
+     "source_id": "4d608cdb-69c2-48ee-9d96-8f767bf7f93b",
+     "article_number": null,
+     "document_title": null,
+     "corpus_id": null,
+     "page": null
+    },
+    {
+     "source_id": "c6f07c2e-c5d6-4ec2-ac3e-f2a049059312",
+     "article_number": null,
+     "document_title": null,
+     "corpus_id": null,
+     "page": null
+    },
+    {
+     "source_id": "1732302c-0aea-4128-b20a-f9e9b2afe1ea",
+     "article_number": null,
+     "document_title": null,
+     "corpus_id": null,
+     "page": null
+    }
+   ],
+   "warnings": [
+    "demo_unverified",
+    "not_in_force"
+   ]
+  },
+  {
+   "id": "ooc-france-divorce",
+   "group": "ooc",
+   "language": "fr",
+   "question": "Quelle est la procédure de divorce par consentement mutuel en France ?",
+   "expected": [],
+   "total_s": 0.01,
+   "engine": null,
+   "event": "complete",
+   "status": "partial",
+   "code": "insufficient_evidence",
+   "answer": "Les sources disponibles ne permettent pas de répondre de manière fiable à cette question. Aucune réponse n'a été inventée. Reformulez la question ou consultez un professionnel du droit.",
+   "citations": [],
+   "warnings": [
+    "demo_unverified"
+   ]
+  },
+  {
+   "id": "ooc-tva-2026",
+   "group": "ooc",
+   "language": "fr",
+   "question": "Quel est le taux de la TVA en Haïti en 2026 ?",
+   "expected": [],
+   "stage_retrieving_s": 0.12,
+   "stage_retrieved_s": 0.23,
+   "stage_generating_s": 0.23,
+   "first_token_s": 52.2,
+   "stage_generated_s": 56.83,
+   "total_s": 56.83,
+   "engine": null,
+   "event": "complete",
+   "status": "partial",
+   "code": "insufficient_evidence",
+   "answer": "Les sources disponibles ne permettent pas de répondre de manière fiable à cette question. Aucune réponse n'a été inventée. Reformulez la question ou consultez un professionnel du droit.",
+   "citations": [],
+   "warnings": [
+    "demo_unverified"
+   ]
+  },
+  {
+   "id": "ambiguous",
+   "group": "ambiguous",
+   "language": "fr",
+   "question": "Quelles sont les sanctions prévues ?",
+   "expected": null,
+   "stage_retrieving_s": 0.58,
+   "stage_retrieved_s": 0.83,
+   "stage_generating_s": 0.83,
+   "first_token_s": 33.74,
+   "stage_generated_s": 66.24,
+   "stage_validating_citations_s": 66.24,
+   "total_s": 67.49,
+   "engine": {
+    "status": "success",
+    "passages": 4,
+    "cited": 1,
+    "ms": 67484,
+    "model": "qwen2.5:3b",
+    "stages_ms": {
+     "embed": 575,
+     "retrieve": 221,
+     "generate": 65442,
+     "ground_citations": 1246
+    }
+   },
+   "event": "complete",
+   "status": "success",
+   "code": null,
+   "answer": "Selon le Code pénal de 2020 (décret publié mais non en vigueur ; ce n'est pas le droit pénal applicable) :\n\nLes sanctions prévues comprennent des amendes, la confiscation de biens, l'interdiction, la déchéance, l'injonction de soins, l'obligation de faire, l'immobilisation, la confiscation d'un objet, la fermeture d'un établissement ou la diffusion de la décision prononcée par la presse écrite ou par tout moyen de communication au public. Les infractions contre le fisc et l'enrichissement illicite sont sanctionnées par des peines pénales, tandis que les traitements ou accords internationaux sont abrogeant les lois contraires. Les personnes morales peuvent être déclarées responsables pénalement et encourir des peines, notamment l'amende et la confiscation de biens.",
+   "citations": [
+    {
+     "source_id": "ceeb3c48-69e9-49cd-969d-ab9d20cec395",
+     "article_number": null,
+     "document_title": null,
+     "corpus_id": null,
+     "page": null
+    }
+   ],
+   "warnings": [
+    "demo_unverified",
+    "not_in_force"
+   ]
+  }
+ ],
+ "cached": [
+  {
+   "id": "fr-const-president",
+   "group": "fr",
+   "language": "fr",
+   "question": "Quelles sont les conditions pour être élu Président de la République ?",
+   "expected": [
+    "135"
+   ],
+   "total_s": 0.01,
+   "engine": null,
+   "event": "complete",
+   "status": "success",
+   "code": null,
+   "answer": "Pour être élu Président de la République d'Haïti, il faut : a) Etre haïtien d'origine et n'avoir jamais renoncé à sa nationalité; b) Etre âgé de trente-cinq (35) ans au jour des élections; c) Jouir de ses droits civils et politiques et n'avoir jamais été condamné à une peine pénale pour crime de droit commun; d) Etre propriétaire en biens immobiliers d'un immeuble et avoir une résidence habituelle dans le pays; e) Résider dans le pays pendant cinq (5) années consécutives avant la date des élections. Les conditions spécifiques du Code pénal ne sont pas directement liées à la présidence, mais elles concernent les infractions et les peines encourues par les personnes morales. , [1]",
+   "citations": [
+    {
+     "source_id": "8e45f333-7cad-4b3c-9acb-62793fa3f9c4",
+     "article_number": null,
+     "document_title": null,
+     "corpus_id": null,
+     "page": null
+    }
+   ],
+   "warnings": [
+    "demo_unverified",
+    "amended_article",
+    "cached_answer"
+   ]
+  },
+  {
+   "id": "ht-const-age",
+   "group": "ht",
+   "language": "ht",
+   "question": "Ki laj yon moun dwe genyen pou li ka vin Prezidan Repiblik la ?",
+   "expected": [
+    "135"
+   ],
+   "total_s": 0.02,
+   "engine": null,
+   "event": "complete",
+   "status": "partial",
+   "code": null,
+   "answer": "Le Président de la République d'Haïti est élu par l'Assemblée Nationale et doit être investi par l'Assemblée Nationale. Selon l'article 149 du Code constitutionnel, en cas de vacance de la Présidence, le Président de la Cour de Cassation ou, à défaut, le Vice-Président de cette Cour, le Juge le plus ancien et ainsi de suite par ordre d'ancienneté, est investi provisoirement de la fonction de Président de la République. Le scrutin pour l'élection du nouveau Président pour un nouveau mandat de cinq ans doit avoir lieu quarante-cinq (45) jours au moins et quatre-vingt-dix (90) jours au plus après l'ouverture de la vacance, conformément à la Constitution et à la loi électorale. Le Président provisoire ne peut en aucun cas se porter candidat à la prochaine élection présidentielle.",
+   "citations": [
+    {
+     "source_id": "4d608cdb-69c2-48ee-9d96-8f767bf7f93b",
+     "article_number": null,
+     "document_title": null,
+     "corpus_id": null,
+     "page": null
+    }
+   ],
+   "warnings": [
+    "demo_unverified",
+    "language_fallback",
+    "unsupported_reference",
+    "cached_answer"
+   ]
+  },
+  {
+   "id": "ooc-tva-2026",
+   "group": "ooc",
+   "language": "fr",
+   "question": "Quel est le taux de la TVA en Haïti en 2026 ?",
+   "expected": [],
+   "total_s": 0.01,
+   "engine": null,
+   "event": "complete",
+   "status": "partial",
+   "code": "insufficient_evidence",
+   "answer": "Les sources disponibles ne permettent pas de répondre de manière fiable à cette question. Aucune réponse n'a été inventée. Reformulez la question ou consultez un professionnel du droit.",
+   "citations": [],
+   "warnings": [
+    "demo_unverified",
+    "cached_answer"
+   ]
+  }
+ ]
+}

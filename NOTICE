@@ -1,0 +1,13 @@
+JuriPredict AI — third-party notices
+
+Qwen is licensed under the Qwen RESEARCH LICENSE AGREEMENT, Copyright (c) Alibaba Cloud. All Rights Reserved.
+  JuriPredict uses Qwen 2.5 3B (Ollama tag qwen2.5:3b) for non-commercial research and evaluation only
+  (hackathon prototype). The model weights are not distributed in this repository; Ollama downloads them.
+  Any commercial use requires a license from Alibaba Cloud, or a model under a permissive license
+  (for example qwen2.5:1.5b, Qwen 2.5 1.5B Instruct, Apache License 2.0).
+  Full license text: licenses/QWEN_RESEARCH_LICENSE.txt
+
+intfloat/multilingual-e5-small — MIT License.
+faster-whisper small (Systran), derived from OpenAI Whisper — MIT License.
+Tesseract OCR and the tessdata_best "fra" model — Apache License 2.0.
+Llama 3.2 (installed for model comparison only) — Llama 3.2 Community License Agreement.

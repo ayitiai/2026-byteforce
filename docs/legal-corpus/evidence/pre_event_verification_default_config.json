@@ -1,0 +1,142 @@
+{
+ "settings": {
+  "top_k": 4,
+  "passage_chars": 600,
+  "first_passage_chars": 1200,
+  "citation_grounding": true,
+  "answer_words": 150,
+  "creole_translation": "gpt-5.4-mini-2026-03-17",
+  "llm_model": "qwen2.5:3b",
+  "temperature": 0.1,
+  "abstain_without_sources": true
+ },
+ "cases": [
+  {
+   "id": "art135-global",
+   "question": "Quelles sont les conditions pour être élu Président de la République ?",
+   "language": "fr",
+   "user": "A",
+   "seconds": 61.56,
+   "status": "success",
+   "code": null,
+   "cited": [
+    "constitution-haiti-1987 | art. 135",
+    "constitution-haiti-1987 | art. 147"
+   ],
+   "warnings": [
+    "demo_unverified",
+    "amended_article"
+   ],
+   "cache_message": null,
+   "answer": "Pour être élu Président de la République d'Haïti, il faut : a) Etre haïtien d'origine et n'avoir jamais renoncé à sa nationalité; b) Etre âgé de trente-cinq (35) ans au jour des élections; c) Jouir de ses droits civils et politiques et n'avoir jamais été condamné à une peine pénale pour crime de droit commun; d) Etre propriétaire d'un immeuble en Haïti et avoir une résidence habituelle dans le pays; e) Résider dans le pays pendant cinq (5) années consécutives avant la date des élections. Les autres conditions mentionnées dans les articles 147, 148 et 149 de la Constitution sont également applicables. Les articles du Code pénal ne sont pas pertinents pour les conditions d'élection présidentielle."
+  },
+  {
+   "id": "art135-explicit",
+   "question": "Que dit l'article 135 de la Constitution ?",
+   "language": "fr",
+   "user": "A",
+   "seconds": 89.01,
+   "status": "success",
+   "code": null,
+   "cited": [
+    "constitution-haiti-1987 | art. 135"
+   ],
+   "warnings": [
+    "demo_unverified",
+    "amended_article"
+   ],
+   "cache_message": null,
+   "answer": "Article 135 de la Constitution de la République d'Haïti stipule que pour être élu Président de la République, il faut : 1) Etre fiaitien d'Origine et n'avoir jamais renoncé à sa Nationalité; 2) Etre âgé de trente-cinq (35) ans accomplis au jour des élections; 3) Jouir de ses Droits Civils et Politiques et n'avoir jamais été condamné à une peine afflictive et infamante pour crime de droit commun; 4) Etre propriétaire en Bai ti d'un immeuble au moins et avoir dans le Pays une résidence habituelle; 5) Résider dans le Pays depuis cinq (5) années consécutives avant la date des élections; 6) Avoir reçu décharge de sa gestion si on a été comptable de deniers publics. [1]"
+  },
+  {
+   "id": "art137",
+   "question": "Qui choisit le Premier ministre selon la Constitution ?",
+   "language": "fr",
+   "user": "A",
+   "seconds": 53.78,
+   "status": "success",
+   "code": null,
+   "cited": [
+    "constitution-haiti-1987 | art. 137"
+   ],
+   "warnings": [
+    "demo_unverified",
+    "amended_article"
+   ],
+   "cache_message": null,
+   "answer": "Selon la Constitution de la République d'Haïti du 29 mars 1987, le Président de la République choisit le Premier Ministre parmi les membres du Parti ayant la majorité au Parlement. En cas de défaut de cette majorité, le Président de la République choisit son Premier Ministre en consultation avec le Président du Sénat et celui de la Chambre des Députés. Le choix doit être ratifié par le Parlement. [1]"
+  },
+  {
+   "id": "cache-user-a-first",
+   "question": "Quelle ville est la capitale de la République d'Haïti ?",
+   "language": "fr",
+   "user": "A",
+   "seconds": 15.89,
+   "status": "success",
+   "code": null,
+   "cited": [
+    "constitution-haiti-1987 | art. 1-1"
+   ],
+   "warnings": [
+    "demo_unverified"
+   ],
+   "cache_message": null,
+   "answer": "La capitale de la République d'Haïti est Port-au-Prince, comme stipulé dans l'article 1-1 de la Constitution de 1987, qui indique que la Ville de Port-au-Prince est la capitale et le siège du gouvernement."
+  },
+  {
+   "id": "cache-user-a-repeat",
+   "question": "Quelle ville est la capitale de la République d'Haïti ?",
+   "language": "fr",
+   "user": "A",
+   "seconds": 0.27,
+   "status": "success",
+   "code": null,
+   "cited": [
+    "constitution-haiti-1987 | art. 1-1"
+   ],
+   "warnings": [
+    "demo_unverified",
+    "cached_answer"
+   ],
+   "cache_message": "Réponse déjà générée pour vous, pour la même question et avec les mêmes réglages ; elle est réutilisée telle quelle.",
+   "answer": "La capitale de la République d'Haïti est Port-au-Prince, comme stipulé dans l'article 1-1 de la Constitution de 1987, qui indique que la Ville de Port-au-Prince est la capitale et le siège du gouvernement."
+  },
+  {
+   "id": "cache-user-b",
+   "question": "Quelle ville est la capitale de la République d'Haïti ?",
+   "language": "fr",
+   "user": "B",
+   "seconds": 17.25,
+   "status": "success",
+   "code": null,
+   "cited": [
+    "constitution-haiti-1987 | art. 1-1"
+   ],
+   "warnings": [
+    "demo_unverified"
+   ],
+   "cache_message": null,
+   "answer": "La capitale de la République d'Haïti est Port-au-Prince, comme stipulé dans l'article 1-1 de la Constitution de 1987. La ville est déclarée la capitale et le siège du gouvernement dans cet article, indiquant qu'il peut être déplacé en cas de force majeure."
+  },
+  {
+   "id": "creole-no-openai-credit",
+   "question": "Ki laj yon moun dwe genyen pou li ka vin Prezidan Repiblik la ?",
+   "language": "ht",
+   "user": "A",
+   "seconds": 154.21,
+   "status": "success",
+   "code": null,
+   "cited": [
+    "constitution-haiti-1987 | art. 137",
+    "constitution-haiti-1987 | art. 147"
+   ],
+   "warnings": [
+    "demo_unverified",
+    "language_fallback",
+    "amended_article"
+   ],
+   "cache_message": null,
+   "answer": "Le Président de la République d'Haïti est élu par l'Assemblée Nationale pour un mandat de cinq ans. En cas de vacance de la Présidence, le Président de la Cour de Cassation ou, à défaut, le Vice-Président de cette Cour, le Juge le plus ancien et ainsi de suite par ordre d'ancienneté, prend provisoirement les fonctions de Président de la République. Ce Président provisoire ne peut se porter candidat à la prochaine élection présidentielle. Le Président de la République choisit un Premier Ministre parmi les membres du parti ayant la majorité au Parlement. Si ce parti n'a pas la majorité, il choisit son Premier Ministre en consultation avec le Président du Sénat et celui de la Chambre des Députés. Le choix doit être ratifié par le Parlement."
+  }
+ ]
+}

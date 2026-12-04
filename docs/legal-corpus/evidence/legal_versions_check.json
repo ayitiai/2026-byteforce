@@ -1,0 +1,97 @@
+[
+ {
+  "id": "pm-current",
+  "question": "Qui choisit le Premier ministre selon la Constitution ?",
+  "expected": "2012 text of article 137",
+  "seconds": 49.7,
+  "status": "success",
+  "code": null,
+  "cited": [
+   "constitution-haiti-amendment-2011-derived | art. 137"
+  ],
+  "warnings": [
+   "demo_unverified",
+   "consolidated_derived_text"
+  ],
+  "answer": "Selon la Constitution de 1987 amendée, le Président de la République choisit un Premier Ministre parmi les membres du Parti ayant la majorité absolue au Parlement, basée sur les résultats électoraux des élus dans chacune des deux Chambres. À défaut de cette majorité, le Président de la République choisit le Premier Ministre en consultation avec le Président du Sénat et celui de la Chambre des Députés."
+ },
+ {
+  "id": "president-current",
+  "question": "Quelles sont les conditions pour être élu Président de la République ?",
+  "expected": "2012 text of article 135",
+  "seconds": 121.4,
+  "status": "success",
+  "code": null,
+  "cited": [
+   "constitution-haiti-1987 | art. 147",
+   "constitution-haiti-amendment-2011-derived | art. 149"
+  ],
+  "warnings": [
+   "demo_unverified",
+   "consolidated_derived_text"
+  ],
+  "answer": "Pour être élu Président de la République en Haïti, il faut remplir les conditions suivantes selon la Constitution de 1987 amendée en 2011 [2] et l'Article 149 de la Constitution de 1987 [1] : 1. Si le Président est dans l'impossibilité temporaire à exercer ses fonctions, le Conseil des Ministres, sous la présidence du Premier Ministre, exerce le Pouvoir Exécutif jusqu'à l'élection d'un autre Président [1, 2]. 2. En cas de vacance de la Présidence de la République, soit par démission, destitution, décès ou incapacité physique ou mentale permanente, le Conseil des Ministres, sous la présidence du Premier Ministre, exerce le Pouvoir Exécutif jusqu'à l'élection d'un nouveau Président [2]. Le nouveau Président est élu par scrutin dans un délai de 60 à 120 jours après l'ouverture de la vacance [2]. Il ne peut en aucun cas se porter candidat à la prochaine élection présidentielle [1, 2]."
+ },
+ {
+  "id": "pm-original-1987",
+  "question": "Que prévoyait la version originale de 1987 de la Constitution sur le choix du Premier ministre ?",
+  "expected": "1987 text of article 137",
+  "seconds": 73.2,
+  "status": "success",
+  "code": null,
+  "cited": [
+   "constitution-haiti-1987 | art. 147"
+  ],
+  "warnings": [
+   "demo_unverified"
+  ],
+  "answer": "La Constitution de 1987 prévoyait que si le Président était dans l'impossibilité temporaire d'exercer ses fonctions, le Conseil des Ministres, sous la présidence du Premier Ministre, exerçait le Pouvoir Exécutif jusqu'à la fin de l'empêchement. En cas de vacance de la Présidence, le Président de la Cour de Cassation ou, à défaut, le Juge le plus ancien de cette Cour investissait provisoirement la fonction de Président de la République. Le nouveau Président élu par l'Assemblée Nationale devait prendre ses fonctions dans un délai de 45 jours au moins et 90 jours au plus après la vacance de la Présidence. Le Président provisoire ne pouvait en aucun cas se porter candidat à la prochaine élection présidentielle."
+ },
+ {
+  "id": "vacancy-current",
+  "question": "Qui exerce le pouvoir exécutif en cas de vacance de la présidence selon la Constitution ?",
+  "expected": "2012 text of article 149",
+  "seconds": 76.4,
+  "status": "success",
+  "code": null,
+  "cited": [
+   "constitution-haiti-amendment-2011-derived | art. 149"
+  ],
+  "warnings": [
+   "demo_unverified",
+   "consolidated_derived_text"
+  ],
+  "answer": "En cas de vacance de la présidence, le Conseil des Ministres, sous la présidence du Premier Ministre, exerce le pouvoir exécutif jusqu'à l'élection d'un nouveau Président. Si la vacance se produit à partir de la quatriième année du mandat présidentiel, l'Assemblée Nationale se réunit d'office pour élire un nouveau Président Provisoire de la République pour le temps qui reste à courir."
+ },
+ {
+  "id": "penal-current",
+  "question": "Quelle est la peine actuellement applicable pour le vol ?",
+  "expected": "abstention: applicable penal law not indexed",
+  "seconds": 0.0,
+  "status": "partial",
+  "code": "insufficient_evidence",
+  "cited": [],
+  "warnings": [
+   "demo_unverified",
+   "applicable_law_not_indexed"
+  ],
+  "answer": "Les sources disponibles ne permettent pas de répondre de manière fiable à cette question. Aucune réponse n'a été inventée. Reformulez la question ou consultez un professionnel du droit."
+ },
+ {
+  "id": "penal-future",
+  "question": "Quelle peine le nouveau Code pénal prévoit-il pour le vol ?",
+  "expected": "2020 text with future-version warning",
+  "seconds": 70.5,
+  "status": "success",
+  "code": null,
+  "cited": [
+   "penal-code-2020 | art. 476"
+  ],
+  "warnings": [
+   "demo_unverified",
+   "not_in_force",
+   "future_law_version"
+  ],
+  "answer": "Selon le Code pénal de 2020 (décret publié mais non en vigueur ; ce n'est pas le droit pénal applicable) :\n\nLe nouveau Code pénal prévoit pour le vol une peine d'emprisonnement de 1 à 3 ans et d'une amende de 50 000 à 100 000 gourdes [1]."
+ }
+]

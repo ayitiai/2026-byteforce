@@ -1,0 +1,140 @@
+{
+ "settings": {
+  "top_k": 4,
+  "passage_chars": 600,
+  "first_passage_chars": 1200,
+  "citation_grounding": true,
+  "answer_words": 150,
+  "creole_translation": "gpt-5.4-mini-2026-03-17",
+  "llm_model": "qwen2.5:3b",
+  "temperature": 0.1,
+  "abstain_without_sources": true
+ },
+ "cases": [
+  {
+   "id": "art135-global",
+   "question": "Quelles sont les conditions pour être élu Président de la République ?",
+   "language": "fr",
+   "user": "A",
+   "seconds": 108.71,
+   "status": "success",
+   "code": null,
+   "cited": [
+    "constitution-haiti-1987 | art. 147"
+   ],
+   "warnings": [
+    "demo_unverified"
+   ],
+   "cache_message": null,
+   "answer": "Pour être élu Président de la République en Haïti, il faut remplir les conditions suivantes selon la Constitution de 1987 amendée en 2011  et [1] : 1. Il faut être né haïtien et avoir atteint l'âge de 35 ans [1]. 2. Il faut avoir obtenu la nationalité haïtienne [1]. 3. Il faut avoir exercé le mandat de Président pendant au moins cinq ans [1]. 4. Il faut avoir été élu par l'Assemblée Nationale dans un scrutin qui a lieu quarante-cinq (45) jours au moins et quatre-vingt-dix (90) jours au plus après l'ouverture de la vacance de la Présidence [1]. 5. Il ne peut en aucun cas se porter candidat à la prochaine élection présidentielle [1]. 6. En cas de vacance de la Présidence, le Conseil des Ministres, sous la présidence du Premier Ministre, exerce le Pouvoir Exécutif jusqu'à l'élection d'un autre Président ."
+  },
+  {
+   "id": "art135-explicit",
+   "question": "Que dit l'article 135 de la Constitution ?",
+   "language": "fr",
+   "user": "A",
+   "seconds": 118.14,
+   "status": "success",
+   "code": null,
+   "cited": [
+    "constitution-haiti-amendment-2011-derived | art. 135"
+   ],
+   "warnings": [
+    "demo_unverified",
+    "consolidated_derived_text",
+    "repealed_article"
+   ],
+   "cache_message": null,
+   "answer": "L'article 135 de la Constitution de 1987 stipule que pour être élu Président de la République d'Haïti, il faut : 1) être haïtien d'origine et ne pas avoir renoncé à sa nationalité haïtienne et ne détenir aucune autre nationalité au moment de l'inscription ; 2) être âgé de trente-cinq (35) ans accomplis au jour des élections ; 3) jouir de ses droits civils et politiques et n'avoir jamais été condamné à une peine afflictive et infamante pour crime de droit commun ; 4) être propriétaire en Haïti d'un immeuble au moins et avoir dans le pays une résidence habituelle ; 5) résider dans le pays depuis cinq (5) années consécutives avant la date des élections ; 6) avoir reçu décharge de sa gestion si on a été comptable des denies publics. [1]"
+  },
+  {
+   "id": "art137",
+   "question": "Qui choisit le Premier ministre selon la Constitution ?",
+   "language": "fr",
+   "user": "A",
+   "seconds": 56.9,
+   "status": "success",
+   "code": null,
+   "cited": [
+    "constitution-haiti-amendment-2011-derived | art. 137"
+   ],
+   "warnings": [
+    "demo_unverified",
+    "consolidated_derived_text"
+   ],
+   "cache_message": null,
+   "answer": "Selon la Constitution de 1987 amendée, le Président de la République choisit un Premier Ministre parmi les membres du Parti ayant la majorité absolue au Parlement. En cas de manque de majorité, le Président de la République choisit le Premier Ministre en consultation avec le Président du Sénat et celui de la Chambre des Députés. [1]"
+  },
+  {
+   "id": "cache-user-a-first",
+   "question": "Quelle ville est la capitale de la République d'Haïti ?",
+   "language": "fr",
+   "user": "A",
+   "seconds": 64.56,
+   "status": "success",
+   "code": null,
+   "cited": [
+    "constitution-haiti-1987 | art. 1-1"
+   ],
+   "warnings": [
+    "demo_unverified"
+   ],
+   "cache_message": null,
+   "answer": "La capitale de la République d'Haïti est Port-au-Prince, comme stipulé dans l'article 1-1 de la Constitution de la République d'Haïti du 29 mars 1987."
+  },
+  {
+   "id": "cache-user-a-repeat",
+   "question": "Quelle ville est la capitale de la République d'Haïti ?",
+   "language": "fr",
+   "user": "A",
+   "seconds": 0.25,
+   "status": "success",
+   "code": null,
+   "cited": [
+    "constitution-haiti-1987 | art. 1-1"
+   ],
+   "warnings": [
+    "demo_unverified",
+    "cached_answer"
+   ],
+   "cache_message": "Réponse déjà générée pour vous, pour la même question et avec les mêmes réglages ; elle est réutilisée telle quelle.",
+   "answer": "La capitale de la République d'Haïti est Port-au-Prince, comme stipulé dans l'article 1-1 de la Constitution de la République d'Haïti du 29 mars 1987."
+  },
+  {
+   "id": "cache-user-b",
+   "question": "Quelle ville est la capitale de la République d'Haïti ?",
+   "language": "fr",
+   "user": "B",
+   "seconds": 16.88,
+   "status": "success",
+   "code": null,
+   "cited": [
+    "constitution-haiti-1987 | art. 1-1"
+   ],
+   "warnings": [
+    "demo_unverified"
+   ],
+   "cache_message": null,
+   "answer": "La capitale de la République d'Haïti est Port-au-Prince, comme stipulé dans l'article 1-1 de la Constitution de 1987, qui indique que la Ville de Port-au-Prince est la capitale et le siège du gouvernement de la République d'Haïti."
+  },
+  {
+   "id": "creole-no-openai-credit",
+   "question": "Ki laj yon moun dwe genyen pou li ka vin Prezidan Repiblik la ?",
+   "language": "ht",
+   "user": "A",
+   "seconds": 111.57,
+   "status": "success",
+   "code": null,
+   "cited": [
+    "constitution-haiti-amendment-2011-derived | art. 149"
+   ],
+   "warnings": [
+    "demo_unverified",
+    "language_fallback",
+    "consolidated_derived_text"
+   ],
+   "cache_message": null,
+   "answer": "En cas de vacance de la Présidence de la République, le Conseil des Ministres, sous la présidence du Premier Ministre, exerce le Pouvoir Exécutif jusqu’à l’élection d’un autre Président. Si le Président est dans l'impossibilité temporaire d'exercer ses fonctions, le Conseil des Ministres exerce le Pouvoir Exécutif pendant la durée de l'empêchement. En cas de vacance de la Présidence de la République, le Président de la Cour de Cassation ou, à défaut, le Vice-Président de cette Cour, ou à défaut de ceux-ci, le Juge de l'ordre public de plus ancien, exerce le pouvoir jusqu'à l'élection d'un nouveau Président. La Constitution prévoit également que, si la vacance se produit à partir de la quatriième année du mandat présidentiel, l'Assemblée Nationale se réunit d'office pour élire un nouveau Président Provisoire de la République pour le temps qui reste à courir."
+  }
+ ]
+}

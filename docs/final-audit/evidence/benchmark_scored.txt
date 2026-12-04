@@ -1,0 +1,51 @@
+fr-const-president       fr        ttft=46.87 total=91.6 status=success code=None cited=[('CONST', '135', '25')] expected=['135'] -> attendu cité prec=(1, 1) warnings=['demo_unverified', 'amended_article']
+   stages: {'embed': 42, 'retrieve': 153, 'generate': 89752, 'ground_citations': 1630}
+fr-const-capital         fr        ttft=51.67 total=64.05 status=success code=None cited=[('CONST', '1-1', '2')] expected=['1-1'] -> attendu cité prec=(1, 1) warnings=['demo_unverified']
+   stages: {'embed': 40, 'retrieve': 29, 'generate': 63977, 'ground_citations': 0}
+fr-penal-legality        fr        ttft=33.52 total=48.65 status=success code=None cited=[('PENAL', '3', '4')] expected=['3'] -> attendu cité prec=(1, 1) warnings=['demo_unverified', 'not_in_force']
+   stages: {'embed': 71, 'retrieve': 60, 'generate': 48516, 'ground_citations': 0}
+fr-penal-strict          fr        ttft=30.68 total=70.0 status=success code=None cited=[('PENAL', '7', '4'), ('PENAL', '4', '4')] expected=['4'] -> attendu cité prec=(1, 2) warnings=['demo_unverified', 'not_in_force']
+   stages: {'embed': 364, 'retrieve': 87, 'generate': 68391, 'ground_citations': 1152}
+fr-penal-computer        fr        ttft=41.67 total=57.9 status=success code=None cited=[('PENAL', '', '119')] expected=['588'] -> ATTENDU ABSENT prec=(0, 1) warnings=['demo_unverified', 'not_in_force']
+   stages: {'embed': 102, 'retrieve': 225, 'generate': 57566, 'ground_citations': 0}
+ht-const-age             ht        ttft=8.86 total=99.78 status=partial code=None cited=[('CONST', '147', '27')] expected=['135'] -> ATTENDU ABSENT prec=(0, 1) warnings=['demo_unverified', 'language_fallback', 'unsupported_reference']
+   stages: {'translate_question': 6711, 'embed': 61, 'retrieve': 124, 'generate': 42224, 'ground_citations': 1987, 'translate_answer': 48666}
+ht-const-pm              ht        ttft=41.63 total=224.36 status=success code=None cited=[('CONST', '137', '26'), ('CONST', '159', '28')] expected=['137'] -> attendu cité prec=(1, 2) warnings=['demo_unverified', 'language_fallback', 'amended_article']
+   stages: {'translate_question': 5459, 'embed': 433, 'retrieve': 302, 'generate': 66441, 'ground_citations': 1012, 'translate_answer': 150712}
+ht-const-mandate         ht        ttft=32.72 total=73.88 status=success code=None cited=[('PENAL', '32', '8')] expected=['134-1'] -> ATTENDU ABSENT prec=(0, 1) warnings=['demo_unverified', 'machine_translation', 'not_in_force']
+   stages: {'translate_question': 4966, 'embed': 150, 'retrieve': 119, 'generate': 44811, 'ground_citations': 0, 'translate_answer': 23829}
+ht-const-powers          ht        ttft=36.15 total=199.27 status=partial code=None cited=[('CONST', '59', '13')] expected=['59'] -> attendu cité prec=(1, 1) warnings=['demo_unverified', 'language_fallback', 'unsupported_reference']
+   stages: {'translate_question': 4606, 'embed': 56, 'retrieve': 38, 'generate': 71781, 'ground_citations': 1281, 'translate_answer': 121500}
+ht-penal-legality        ht        ttft=46.1 total=113.19 status=partial code=None cited=[('PENAL', '', '193')] expected=['3'] -> ATTENDU ABSENT prec=(0, 1) warnings=['demo_unverified', 'language_fallback', 'unsupported_reference', 'not_in_force']
+   stages: {'translate_question': 5179, 'embed': 63, 'retrieve': 68, 'generate': 69038, 'ground_citations': 0, 'translate_answer': 38840}
+multi-president-pm       multi     ttft=50.7 total=83.89 status=success code=None cited=[('CONST', '147', '27'), ('CONST', '137', '26')] expected=['135', '137'] -> attendu cité prec=(1, 2) warnings=['demo_unverified', 'amended_article']
+   stages: {'embed': 84, 'retrieve': 83, 'generate': 78815, 'ground_citations': 4899}
+multi-president-mandate  multi     ttft=84.41 total=139.68 status=success code=None cited=[('CONST', '147', '27'), ('CONST', '206', '35'), ('PENAL', '', '193')] expected=['135', '134-1'] -> ATTENDU ABSENT prec=(0, 3) warnings=['demo_unverified', 'not_in_force']
+   stages: {'embed': 178, 'retrieve': 428, 'generate': 136346, 'ground_citations': 2710}
+ooc-france-divorce       ooc       ttft=None total=0.01 status=partial code=insufficient_evidence cited=[] expected=[] -> abstention OK prec=None warnings=['demo_unverified']
+   stages: None
+ooc-tva-2026             ooc       ttft=52.2 total=56.83 status=partial code=insufficient_evidence cited=[] expected=[] -> abstention OK prec=None warnings=['demo_unverified']
+   stages: None
+ambiguous                ambiguous ttft=33.74 total=67.49 status=success code=None cited=[('PENAL', '51', '12')] expected=None -> n/a prec=None warnings=['demo_unverified', 'not_in_force']
+   stages: {'embed': 575, 'retrieve': 221, 'generate': 65442, 'ground_citations': 1246}
+
+FR (5)                       total: n=5 med=64.0 min=48.6 max=91.6 | 1er jeton: n=5 med=41.7 min=30.7 max=51.7
+HT (5)                       total: n=5 med=113.2 min=73.9 max=224.4 | 1er jeton: n=5 med=36.1 min=8.9 max=46.1
+multi (2)                    total: n=2 med=111.8 min=83.9 max=139.7 | 1er jeton: n=2 med=67.6 min=50.7 max=84.4
+hors corpus (2)              total: n=2 med=28.4 min=0.0 max=56.8 | 1er jeton: n=1 med=52.2 min=52.2 max=52.2
+ambigu (1)                   total: n=1 med=67.5 min=67.5 max=67.5 | 1er jeton: n=1 med=33.7 min=33.7 max=33.7
+tous (15)                    total: n=15 med=73.9 min=0.0 max=224.4 p95~199.3 | 1er jeton: n=14 med=41.7 min=8.9 max=84.4 p95~52.2
+FR+multi+ambigu, hors HT     total: n=8 med=68.7 min=48.6 max=139.7 | 1er jeton: n=8 med=44.3 min=30.7 max=84.4
+stage generate             n=13 med=66.4 min=42.2 max=136.3 p95~89.8
+stage translate_question   n=5 med=5.2 min=4.6 max=6.7
+stage translate_answer     n=5 med=48.7 min=23.8 max=150.7
+stage ground_citations     n=13 med=1.2 min=0.0 max=4.9 p95~2.7
+stage embed                n=13 med=0.1 min=0.0 max=0.6 p95~0.4
+stage retrieve             n=13 med=0.1 min=0.0 max=0.4 p95~0.3
+cache: [('fr-const-president', 0.01, ['demo_unverified', 'amended_article', 'cached_answer']), ('ht-const-age', 0.02, ['demo_unverified', 'language_fallback', 'unsupported_reference', 'cached_answer']), ('ooc-tva-2026', 0.01, ['demo_unverified', 'cached_answer'])]
+attendu cité: 7/12 ; précision des citations: 7/17 = 41%
+  fr: attendu 4/5 ; précision 4/6
+  ht: attendu 2/5 ; précision 2/6
+  multi: attendu 1/2 ; précision 1/5
+abstention: [('ooc-france-divorce', 'abstention OK'), ('ooc-tva-2026', 'abstention OK')]
+multi rappel: [('multi-president-pm', ['137']), ('multi-president-mandate', [])]
