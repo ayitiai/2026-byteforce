@@ -32,6 +32,15 @@ export default registerAs('configuration', () => {
       timeoutMs: Number(getEnv('AI_TIMEOUT_MS', '30000')),
       maxRetries: Number(getEnv('AI_MAX_RETRIES', '3')),
     },
+    // Haitian Creole voice (Lambbi). The key stays server-side; unset = disabled.
+    lambbi: {
+      apiKey: getEnv('LAMBBI_API_KEY'),
+      baseUrl: getEnv('LAMBBI_BASE_URL', 'https://www.lambbi.xyz'),
+      ttsModel: getEnv('LAMBBI_TTS_MODEL', 'v3'),
+      ttsVoice: getEnv('LAMBBI_TTS_VOICE', 'female1'),
+      asrEnabled: getEnv('LAMBBI_ASR_ENABLED', 'true') === 'true',
+      timeoutMs: Number(getEnv('LAMBBI_REQUEST_TIMEOUT_MS', '60000')),
+    },
     aiEngine: {
       baseUrl: getEnv('AI_ENGINE_BASE_URL'),
       allowedHosts: getEnv('AI_ENGINE_ALLOWED_HOSTS', ''),

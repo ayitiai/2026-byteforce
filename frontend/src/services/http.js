@@ -95,6 +95,7 @@ export async function apiRequest(path, {
   timeout = DEFAULT_TIMEOUT,
   auth = true,
   notFoundMessage,
+  responseType = 'json',
 } = {}) {
   if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//') || /^[a-z][a-z\d+.-]*:/i.test(path)) {
     throw new ApiError('invalid_request', errorMessage('invalid_request'))
@@ -129,6 +130,8 @@ export async function apiRequest(path, {
     })
     if (!response.ok) throw await toHttpError(response, { notFoundMessage })
     if (response.status === 204) return null
+    // Binary responses (e.g. synthesized speech) are returned as a Blob.
+    if (responseType === 'blob') return await response.blob()
     try {
       return await response.json()
     } catch {

@@ -20,6 +20,7 @@ import { AI_ENGINE_CLIENT, type AIAnalysisResponse, type AIAnswerCitation, type 
 import { AnalyzeRequestDto } from './dto/analyze-request.dto';
 import { ExplainRequestDto } from './dto/explain-request.dto';
 import { AnswerRequestDto } from './dto/answer-request.dto';
+import { LAMBBI_CLIENT, type LambbiClient } from './voice/lambbi.client';
 
 /**
  * Public verification claim (D-03, RAG diagnostic report).
@@ -88,6 +89,8 @@ export class PublicApiService {
     private readonly aiEngine: AIEngineClient,
     @Optional() @Inject(PUBLIC_API_DEMO_MODE)
     private readonly demoMode: boolean = false,
+    @Optional() @Inject(LAMBBI_CLIENT)
+    private readonly lambbi?: LambbiClient,
   ) {}
 
   /** Return corpus availability from sources that are actually searchable. */
@@ -329,8 +332,19 @@ export class PublicApiService {
   }
 
   /** Local speech-to-text, available only in demo mode. Audio is not stored. */
+  /** Haitian Creole speech for an answer (Lambbi). French stays on the browser voice. */
+  async speak(text: string, language: string): Promise<Buffer> {
+    if (language !== 'ht') throw new BadRequestException('Server speech is only available for Haitian Creole');
+    if (!this.lambbi?.configured) {
+      throw new ServiceUnavailableException({ code: 'voice_unavailable', message: 'La voix créole n’est pas configurée sur le serveur.' });
+    }
+    return this.lambbi.speak(text);
+  }
+
   async transcribe(audio: Buffer, contentType: string, language: string): Promise<AITranscription> {
-    if (!this.demoMode || !this.aiEngine.transcribe) {
+    const whisper = this.demoMode && Boolean(this.aiEngine.transcribe);
+    const creoleVoice = language === 'ht' && Boolean(this.lambbi?.asrEnabled);
+    if (!whisper && !creoleVoice) {
       throw new ServiceUnavailableException({
         code: 'speech_unavailable',
         message: 'La transcription vocale n’est pas configurée sur le serveur.',
@@ -340,6 +354,17 @@ export class PublicApiService {
     if (!AUDIO_TYPES.test(contentType)) throw new UnsupportedMediaTypeException('Unsupported audio format');
     if (audio.length === 0) throw new BadRequestException('Empty audio');
     if (audio.length > MAX_AUDIO_BYTES) throw new PayloadTooLargeException('Audio is too large');
+    if (creoleVoice && this.lambbi) {
+      try {
+        return await this.lambbi.transcribe(audio, contentType);
+      } catch (error) {
+        // Provider down, out of credit or audio too long: local Whisper takes over when available.
+        if (!whisper) throw error;
+      }
+    }
+    if (!this.aiEngine.transcribe) {
+      throw new ServiceUnavailableException({ code: 'speech_unavailable', message: 'La transcription vocale n’est pas configurée sur le serveur.' });
+    }
     const result = await this.aiEngine.transcribe(audio, contentType, language);
     if (!result || typeof result.text !== 'string') {
       throw new InternalServerErrorException('AI Engine returned an invalid transcription');

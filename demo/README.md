@@ -120,6 +120,22 @@ Le déroulé minuté est dans `JURY_DEMONSTRATION_SCRIPT.md`.
 - le premier texte arrive à 32-46 s, au lieu de 64-68 s sans streaming ;
 - le temps total est inchangé.
 
+## 6 ter. Voix créole (Lambbi)
+
+**Activation.** Ajouter `LAMBBI_API_KEY=lb_…` à `.env.demo`. Cette clé reste côté serveur. Puis relancer le backend.
+
+**Ce qui change :**
+- « Lire à voix haute » lit les réponses **en créole** avec une voix créole Lambbi.
+- La dictée en créole passe par Lambbi.
+- Le français reste sur la voix du navigateur et sur Whisper.
+
+**En cas de panne Lambbi** (crédit épuisé, limite atteinte, service indisponible) : la lecture repasse sur la voix du navigateur, et la dictée sur Whisper.
+
+**Coût et limites :**
+- 3 minutes gratuites, puis forfait payant ;
+- limites partagées par tout le serveur : 90 lectures et 30 dictées par 10 minutes ;
+- répéter la même réponse ne coûte rien, grâce au cache.
+
 ## 7. Arrêt
 
 Fermer les quatre terminaux (Ctrl+C), puis lancer `docker stop juripredict-demo-pg`. L'index est conservé dans le volume Docker `juripredict-demo-pgdata`.

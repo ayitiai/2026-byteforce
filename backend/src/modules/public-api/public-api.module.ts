@@ -9,6 +9,7 @@ import { PublicApiController } from './public-api.controller';
 import { PUBLIC_API_DEMO_MODE, PUBLIC_API_STREAMING, PublicApiService } from './public-api.service';
 import { AI_ENGINE_CLIENT } from './ai-engine/ai-answer.contract';
 import { createAIEngineClient } from './ai-engine/ai-engine-client.factory';
+import { LAMBBI_CLIENT, LambbiClient } from './voice/lambbi.client';
 
 @Module({
   imports: [AuthModule, LegalSourceModule, TypeOrmModule.forFeature([LegalSource, LegalSourceChunk])],
@@ -19,6 +20,18 @@ import { createAIEngineClient } from './ai-engine/ai-engine-client.factory';
       provide: PUBLIC_API_DEMO_MODE,
       inject: [ConfigService],
       useFactory: (config: ConfigService) => config.get<boolean>('configuration.aiEngine.demoMode', false) === true,
+    },
+    {
+      provide: LAMBBI_CLIENT,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => new LambbiClient({
+        apiKey: config.get<string>('configuration.lambbi.apiKey') || undefined,
+        baseUrl: config.get<string>('configuration.lambbi.baseUrl', 'https://www.lambbi.xyz'),
+        ttsModel: config.get<string>('configuration.lambbi.ttsModel', 'v3'),
+        ttsVoice: config.get<string>('configuration.lambbi.ttsVoice', 'female1'),
+        asrEnabled: config.get<boolean>('configuration.lambbi.asrEnabled', true) === true,
+        timeoutMs: Number(config.get<string | number>('configuration.lambbi.timeoutMs', 60_000)),
+      }),
     },
     {
       provide: PUBLIC_API_STREAMING,

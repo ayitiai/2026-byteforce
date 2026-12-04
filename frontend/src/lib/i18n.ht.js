@@ -1083,4 +1083,6 @@ export const HT = {
   'Le modèle local lit les articles avant d’écrire…': 'Modèl lokal la ap li atik yo anvan l ekri…',
   'Vérification des citations…': 'N ap verifye sitasyon yo…',
   'Traduction de la réponse en créole…': 'N ap tradui repons lan an kreyòl…',
+  'Voix créole indisponible': 'Vwa kreyòl la pa disponib',
+  'La réponse est lue avec la voix du navigateur.': 'Repons lan ap li ak vwa navigatè a.',
 }

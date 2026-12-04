@@ -1,4 +1,4 @@
-﻿import { Body, Controller, Get, HttpCode, HttpException, HttpStatus, Inject, NotFoundException, Param, ParseUUIDPipe, PayloadTooLargeException, Post, Query, Req, Res } from '@nestjs/common';
+﻿import { Body, Controller, Get, HttpCode, HttpException, HttpStatus, Inject, NotFoundException, Param, ParseUUIDPipe, PayloadTooLargeException, Post, Query, Req, Res, StreamableFile } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -10,6 +10,7 @@ import { SearchRequestDto } from './dto/search-request.dto';
 import { MAX_AUDIO_BYTES, PUBLIC_API_STREAMING, PublicApiService, type PublicApiStreamingOptions } from './public-api.service';
 import type { AIStreamEvent } from './ai-engine/ai-answer.contract';
 import { AnswerRequestDto } from './dto/answer-request.dto';
+import { SpeakRequestDto } from './dto/speak-request.dto';
 
 @ApiTags('public-legal-api')
 @Controller('api/v1')
@@ -107,6 +108,18 @@ export class PublicApiController {
       res.off('close', onClose);
       if (!res.writableEnded) res.end();
     }
+  }
+
+  @Post('voice/speak')
+  @UseGuards(AuthGuard)
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Read an answer aloud with the Haitian Creole voice (WAV); the provider key stays server-side' })
+  async speak(@Body() request: SpeakRequestDto, @Res({ passthrough: true }) res: Response): Promise<StreamableFile> {
+    const audio = await this.publicApi.speak(request.text, request.language);
+    res.set({ 'Content-Type': 'audio/wav', 'Cache-Control': 'no-store', 'Content-Length': String(audio.length) });
+    return new StreamableFile(audio);
   }
 
   @Post('voice/transcribe')

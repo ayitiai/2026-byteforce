@@ -14,3 +14,7 @@ export const ANSWER_TIMEOUT_MS = Number.isFinite(answerTimeout) && answerTimeout
 // Progressive answers (POST /api/v1/answers/stream). Off unless the exact string
 // 'true'; when the server has streaming disabled (404) the classic endpoint is used.
 export const AI_STREAMING = env.VITE_AI_STREAMING === 'true'
+
+// Read-aloud voice for Haitian Creole answers: 'server' (Lambbi through
+// POST /api/v1/voice/speak; the provider key stays on the backend) or 'browser'.
+export const VOICE_TTS = env.VITE_VOICE_TTS === 'server' ? 'server' : 'browser'
