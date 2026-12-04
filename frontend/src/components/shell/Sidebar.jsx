@@ -13,6 +13,7 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  Smartphone,
   SquarePen,
   X,
 } from 'lucide-react'
@@ -23,6 +24,7 @@ import { cx } from '../../lib/cx.js'
 import { groupByDate } from '../../lib/dates.js'
 import { useT } from '../../lib/i18n.js'
 import { purgePersonalData } from '../../lib/localData.js'
+import { installMode, promptInstall, usePwa } from '../../lib/pwa.js'
 import { focusComposer, SHORTCUTS } from '../../lib/platform.js'
 import { signOut } from '../../services/auth.js'
 import { stopGeneration } from '../../hooks/useChat.js'
@@ -35,6 +37,31 @@ import LogoMark from '../layout/LogoMark.jsx'
 import Menu from '../ui/Menu.jsx'
 import Tooltip from '../ui/Tooltip.jsx'
 import ConversationItem from './ConversationItem.jsx'
+
+/** « Installer l'application » (PWA): shown only when the browser allows it. */
+function InstallAppItem({ collapsed }) {
+  const t = useT()
+  const mode = usePwa(installMode)
+  if (!mode) return null
+  return (
+    <NavItem
+      icon={Smartphone}
+      label={t('Installer l’application')}
+      collapsed={collapsed}
+      onClick={() => {
+        if (mode === 'prompt') {
+          void promptInstall()
+          return
+        }
+        toast({
+          tone: 'info',
+          title: t('Installer JuriPredict sur l’iPhone'),
+          description: t('Dans Safari, touchez le bouton Partager, puis « Sur l’écran d’accueil ».'),
+        })
+      }}
+    />
+  )
+}
 
 function NavItem({ icon: Icon, label, to, onClick, shortcut, collapsed, end }) {
   const content = (
@@ -308,6 +335,7 @@ export default function Sidebar({ collapsed, isDesktop }) {
 
       <div className={cx('shrink-0 border-t border-line p-2', collapsed && 'flex flex-col items-center')}>
         <ul>
+          <InstallAppItem collapsed={collapsed} />
           <NavItem icon={Settings} label={t('Paramètres')} collapsed={collapsed} onClick={() => {
             setMobileSidebarOpen(false)
             setSettingsOpen(true)

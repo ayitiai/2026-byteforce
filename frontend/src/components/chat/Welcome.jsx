@@ -55,7 +55,7 @@ export default function Welcome({ composer, ephemeral }) {
   if (ephemeral) {
     return (
       <div className="mx-auto flex min-h-full w-full max-w-(--jp-content-width) flex-col justify-center-safe px-4 pb-16 pt-4">
-        <h1 className="mb-3 animate-rise-in text-center text-2xl font-semibold tracking-tight text-fg sm:text-3xl">
+        <h1 className="mb-3 animate-rise-in text-center text-2xl font-semibold tracking-tight text-balance text-fg sm:text-3xl">
           {t('Conversation éphémère')}
         </h1>
         <p className="-mt-1 mb-7 text-center text-sm leading-relaxed text-fg-muted">
@@ -83,7 +83,7 @@ export default function Welcome({ composer, ephemeral }) {
           <Sparkles size={13} className="text-[#12C7B0]" aria-hidden="true" />
           <span>JuriPredict AI · {t('Droit haïtien')}</span>
         </div>
-        <h1 className="text-2xl font-semibold tracking-tight text-fg sm:text-3xl">
+        <h1 className="text-2xl font-semibold tracking-tight text-balance text-fg sm:text-3xl">
           {t('{greeting}. Quelle question juridique examinons-nous ?', {
             greeting: t(greeting()),
           })}

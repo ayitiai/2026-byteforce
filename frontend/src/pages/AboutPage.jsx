@@ -21,7 +21,7 @@ const principles = [
 ]
 
 const team = [
-  { name: 'Desulma Jhonsley', role: 'Développeur frontend' },
+  { name: 'Jhonsley Desulma', role: 'Tech lead du projet' },
   { name: 'Ralph Meus', role: 'Ingénieur IA et données' },
   { name: 'Gassendy John Rene', role: 'Développeur backend' },
 ]

@@ -1,3 +1,4 @@
+import { DOCUMENT_ANALYSIS } from '../services/runtimeOptions.js'
 import { AlertTriangle, ArrowDown, Library, LogIn, MessageCircleDashed, MessageSquareOff, MoreHorizontal, RefreshCw, Share2, Upload } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -240,7 +241,7 @@ function ChatView({ conversationId }) {
     <div
       className="relative flex min-h-0 flex-1 flex-col"
       onDragEnter={(event) => {
-        if (event.dataTransfer.types.includes('Files')) setDragging(true)
+        if (DOCUMENT_ANALYSIS && event.dataTransfer.types.includes('Files')) setDragging(true)
       }}
       onDragOver={(event) => event.preventDefault()}
       onDragLeave={(event) => {
@@ -249,6 +250,7 @@ function ChatView({ conversationId }) {
       onDrop={(event) => {
         event.preventDefault()
         setDragging(false)
+        if (!DOCUMENT_ANALYSIS) return
         const next = toAttachments(event.dataTransfer.files)
         if (next.length) setAttachments((current) => [...current, ...next])
       }}

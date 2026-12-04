@@ -11,8 +11,6 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useAnalysis } from '../context/useAnalysis.js'
-import { analyzeCaseMock } from '../services/api.js'
 import { useT } from '../lib/i18n.js'
 import { legalResources } from '../data/legalResources.js'
 import { COUNTRIES } from '../data/resourceTaxonomy.js'
@@ -59,21 +57,15 @@ const FEATURES = [
   },
 ]
 
-/** Navigate to conversation after sending message from HomePage */
+/**
+ * Opens the assistant with the question already typed in the composer: the
+ * answer comes from the real RAG (sources, warnings), never from a simulation.
+ */
 function useSendAndNavigate() {
   const navigate = useNavigate()
-  const { setFacts, setResult, setStatus } = useAnalysis()
   return function handleSend(text) {
-    const q = text.trim()
-    if (!q) return
-    setFacts(q)
-    setResult(null)
-    setStatus('loading')
-    navigate('/resultat')
-    analyzeCaseMock(q).then((result) => {
-      setResult(result)
-      setStatus(result.status === 'insufficient_information' ? 'insufficient' : 'success')
-    }).catch(() => setStatus('error'))
+    const prompt = text.trim()
+    if (prompt) navigate('/assistant', { state: { prompt } })
   }
 }
 
@@ -125,7 +117,7 @@ function HeroComposer({ onSubmit }) {
             el.style.height = `${el.scrollHeight}px`
           }}
           style={{ resize: 'none', overflow: 'hidden' }}
-          className="block max-h-[30dvh] min-h-[56px] w-full bg-transparent px-5 py-4 pr-14 text-base leading-6 text-slate-800 outline-none placeholder:text-slate-400"
+          className="block max-h-[30dvh] min-h-20 w-full sm:min-h-[56px] bg-transparent px-5 py-4 pr-14 text-base leading-6 text-slate-800 outline-none placeholder:text-slate-400"
         />
         <button
           type="submit"
@@ -141,7 +133,7 @@ function HeroComposer({ onSubmit }) {
         </button>
       </div>
       <div className="mt-3 flex flex-col items-center justify-between gap-2 text-xs text-slate-400 sm:flex-row">
-        <p>{t('Entrée pour envoyer · Shift+Entrée pour un saut de ligne')}</p>
+        <p className="hidden pointer-fine:block">{t('Entrée pour envoyer · Shift+Entrée pour un saut de ligne')}</p>
         <p className="text-center sm:text-right">{t('Évitez de saisir des noms, adresses ou numéros de dossier.')}</p>
       </div>
     </form>

@@ -9,7 +9,7 @@ const STREAM_STAGES = {
   generating: 'Le modèle local lit les articles avant d’écrire…',
   generated: 'Vérification des citations…',
   validating_citations: 'Vérification des citations…',
-  translating_answer: 'Traduction de la réponse en créole…',
+  translating_answer: 'Traduction de la réponse en créole (peut prendre plusieurs minutes)…',
 }
 
 function useElapsedSeconds() {

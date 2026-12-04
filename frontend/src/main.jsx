@@ -5,6 +5,9 @@ import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import App from './App.jsx'
 import { AnalysisProvider } from './context/AnalysisContext.jsx'
+import { setupPwa } from './lib/pwa.js'
+
+setupPwa()
 
 const queryClient = new QueryClient({
   defaultOptions: {

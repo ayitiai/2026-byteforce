@@ -31,6 +31,7 @@ Env vars (template in `.env.example`, read in `src/services/config.js`; bundled 
 - `VITE_AVAILABLE_ENGINES` — deployed answer engines (default `rag-fr,rag-ht,pretrained`); others show as « bientôt disponible ».
 - `VITE_AVAILABLE_CORPORA` — searchable corpora (default `GLOBAL_MULTI_CORPUS_RAG`, i.e. global search only); `CONSTITUTIONAL_RAG`, `PENAL_RAG` enable targeted search. `GET /api/v1/corpora` overrides it when it answers.
 - `VITE_VOICE_ENABLED` — `'true'` enables voice conversations (needs `POST /api/v1/voice/session` and a registered adapter); otherwise the voice panel shows a "not connected" state.
+- `VITE_DOCUMENT_ANALYSIS` — document attachments (PDF/DOCX/TXT/MD) are on unless `'false'`; the jury demo turns them off.
 - `VITE_ADMIN_REQUIRE_MFA` — the Control Center requires a verified TOTP factor unless set to `'false'`.
 
 ## Architecture
@@ -51,6 +52,8 @@ Env vars (template in `.env.example`, read in `src/services/config.js`; bundled 
 - **Control Center** (`src/admin/`, lazy on `/admin/*`, `data-theme="admin"`, guide in [docs/ADMIN.md](docs/ADMIN.md)): `navigation.js` is the single source of menu, routes and per-route permissions; `core/permissions.js` is the role matrix. The role comes from Supabase `app_metadata` only, never `user_metadata`. Demo access exists only when `import.meta.env.DEV` and Supabase is not configured. Data goes through `createResource` (`core/resources.js`): reads use `admin/mocks/` in mock mode, **writes always throw `BackendNotConnectedError` there**, so training, deployment and indexing are never simulated. Hiding a control is ergonomics only; the API must enforce every permission.
 - **Services**: [src/services/chat.js](src/services/chat.js) (`requestAnswer` → `POST /api/v1/answers`, the shared Partie 1 contract: `question`, `jurisdictions`, `language` + optional `conversation_id`, `engine`, `preferences`; response `status`/`answer`/`jurisdictions`/`citations`/`limitations`, shapes in [src/types/api.js](src/types/api.js)) and [src/services/api.js](src/services/api.js) (analyze/search/article/explain with mock fallback). Components never call `fetch` directly.
 - `context/` (AnalysisContext) is split in three files to satisfy `react/only-export-components`; same reason non-component helpers live in `.js` files next to components (e.g. `chat/attachments.js`, `ui/overlay.js`).
+
+- **Installable app (PWA)**: `public/manifest.webmanifest`, icons in `public/icons/`, `public/sw.js`, wiring in [src/lib/pwa.js](src/lib/pwa.js) (install prompt, iOS instructions, online state). The service worker registers in production builds only and never caches `/api/`, `/resources/` (legal PDFs) or other origins; pages are network-first with the cached shell offline (`OfflineBanner` in AppShell). Installing needs HTTPS (deployed site), not the laptop dev server.
 
 ## Specification
 

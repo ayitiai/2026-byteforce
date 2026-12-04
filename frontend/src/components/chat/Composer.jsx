@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 import { cx } from '../../lib/cx.js'
 import { useDictation } from '../../hooks/useDictation.js'
 import { useServerDictation } from '../../hooks/useServerDictation.js'
-import { VOICE_TRANSCRIPTION } from '../../services/runtimeOptions.js'
+import { DOCUMENT_ANALYSIS, VOICE_TRANSCRIPTION } from '../../services/runtimeOptions.js'
 import { answerLanguage } from '../../lib/engines.js'
 import { useT } from '../../lib/i18n.js'
 import { usePreferences } from '../../stores/preferences.store.js'
@@ -85,6 +85,7 @@ export default function Composer({ draft, onDraftChange, attachments, onAttachme
   }, [autoFocus])
 
   function addFiles(fileList) {
+    if (!DOCUMENT_ANALYSIS) return
     const next = toAttachments(fileList)
     if (next.length) onAttachmentsChange([...attachments, ...next])
   }
@@ -156,18 +157,20 @@ export default function Composer({ draft, onDraftChange, attachments, onAttachme
       />
 
       <div className="flex items-center gap-1 pt-1">
-        <Menu
-          label={t('Ajouter')}
-          placement="top-start"
-          items={[
-            { id: 'document', label: t('Joindre un document à analyser'), description: t('PDF, Word (.docx), TXT ou MD · 10 Mo max · un document par question.'), icon: FileText, onSelect: () => fileInputRef.current?.click() },
-          ]}
-          trigger={(triggerProps) => (
-            <IconButton label={t('Ajouter des fichiers')} tooltipPlacement="top" className="rounded-full" {...triggerProps}>
-              <Paperclip size={18} aria-hidden="true" />
-            </IconButton>
-          )}
-        />
+        {DOCUMENT_ANALYSIS && (
+          <Menu
+            label={t('Ajouter')}
+            placement="top-start"
+            items={[
+              { id: 'document', label: t('Joindre un document à analyser'), description: t('PDF, Word (.docx), TXT ou MD · 10 Mo max · un document par question.'), icon: FileText, onSelect: () => fileInputRef.current?.click() },
+            ]}
+            trigger={(triggerProps) => (
+              <IconButton label={t('Ajouter des fichiers')} tooltipPlacement="top" className="rounded-full" {...triggerProps}>
+                <Paperclip size={18} aria-hidden="true" />
+              </IconButton>
+            )}
+          />
+        )}
         {tools}
         <div className="flex-1" />
         {dictation.listening && (

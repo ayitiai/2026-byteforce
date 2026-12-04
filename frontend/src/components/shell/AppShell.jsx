@@ -6,6 +6,7 @@ import { useFontScale, useResolvedTheme } from '../../hooks/useTheme.js'
 import { cx } from '../../lib/cx.js'
 import { focusComposer } from '../../lib/platform.js'
 import { useT } from '../../lib/i18n.js'
+import { usePwa } from '../../lib/pwa.js'
 import { usePreferences } from '../../stores/preferences.store.js'
 import { useUi } from '../../stores/ui.store.js'
 import VoiceConversation from '../chat/VoiceConversation.jsx'
@@ -15,6 +16,18 @@ import Toaster from '../ui/Toaster.jsx'
 import ConversationDialogs from './ConversationDialogs.jsx'
 import SearchDialog from './SearchDialog.jsx'
 import Sidebar from './Sidebar.jsx'
+
+/** Shown when the device is offline: answers need the network (nothing is invented offline). */
+function OfflineBanner() {
+  const t = useT()
+  const online = usePwa((state) => state.online)
+  if (online) return null
+  return (
+    <p role="status" className="shrink-0 border-b border-line bg-warning-soft px-4 py-2 text-center text-sm text-fg print:hidden">
+      {t('Vous êtes hors ligne. Les questions et les sources nécessitent une connexion ; rien n’est inventé hors ligne.')}
+    </p>
+  )
+}
 
 function useGlobalShortcuts() {
   const navigate = useNavigate()
@@ -116,13 +129,14 @@ export default function AppShell() {
             'transition-[width,transform] duration-200 ease-(--jp-ease)',
             isDesktop
               ? collapsed ? 'relative w-(--jp-rail-width)' : 'relative w-(--jp-sidebar-width)'
-              : cx('fixed inset-y-0 left-0 w-[min(85vw,var(--jp-sidebar-width))] shadow-pop', mobileOpen ? 'translate-x-0' : '-translate-x-full'),
+              : cx('fixed inset-y-0 left-0 w-[min(85vw,var(--jp-sidebar-width))]', mobileOpen ? 'translate-x-0 shadow-pop' : '-translate-x-full'),
           )}
         >
           <Sidebar collapsed={collapsed} isDesktop={isDesktop} />
         </aside>
 
         <main id="jp-main" className="flex min-w-0 flex-1 flex-col print:block">
+          <OfflineBanner />
           <Suspense fallback={null}>
             <Outlet />
           </Suspense>
