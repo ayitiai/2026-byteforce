@@ -24,14 +24,14 @@ Validation errors return 400; throttling may return 429; unexpected errors use a
 
 `POST /api/v1/analyze`, `/api/v1/explain`, and `/api/v1/answers` require `Authorization: Bearer <Supabase access token>`. A missing/invalid token returns 401 before request processing. AI-backed requests return 503 for an authenticated caller while the AI Engine is unconfigured or unavailable. The optional private HTTP adapter requires both `AI_ENGINE_BASE_URL` and `AI_ENGINE_SERVICE_TOKEN`; it does not provide the AI model or retrieval system. Public search, article lookup and corpus discovery remain unauthenticated.
 
-Voice sessions and conversation persistence are not implemented.
+Conversation persistence is not implemented.
 
 ## Haitian Creole voice (Lambbi)
 
 The voice provider is Lambbi (`https://www.lambbi.xyz`). Its key (`LAMBBI_API_KEY`) is **backend-only**: never a `VITE_*` variable, never logged. Without a key, both features are disabled.
 
-**`POST /api/v1/voice/speak`** — reads an answer aloud.
-- Body: `{text (≤ 6000 chars), language: "ht"}`. Authenticated, 30 requests/min.
+**`POST /api/v1/voice/speak`** — reads an answer aloud (Creole: Lambbi; French: OpenAI speech, see below).
+- Body: `{text (≤ 6000 chars), language: "ht" | "fr"}`. Authenticated, 30 requests/min.
 - Returns `audio/wav`, with `Cache-Control: no-store`.
 - Before synthesis, citation markers and Markdown are removed, and the text is split at sentence ends into pieces of at most 1,200 characters; the resulting WAV segments are joined into one file.
 - The same text is synthesized once and then served from an in-memory cache, which saves quota and paid minutes.
@@ -47,6 +47,27 @@ The voice provider is Lambbi (`https://www.lambbi.xyz`). Its key (`LAMBBI_API_KE
 **Provider limits:** Lambbi allows 90 TTS and 30 ASR requests per 10 minutes per address. All our calls come from the backend, so these limits are shared by all users.
 
 **Settings:** `LAMBBI_BASE_URL` (https only), `LAMBBI_TTS_MODEL` (default `v3`), `LAMBBI_TTS_VOICE` (default `female1`), `LAMBBI_ASR_ENABLED` (default `true`), `LAMBBI_REQUEST_TIMEOUT_MS` (default `60000`).
+
+## Voice conversation (pipeline)
+
+**`POST /api/v1/voice/session`** — authenticated, 10 requests/min. Body: `{language: "fr" | "ht", conversation_id?, jurisdictions?, engine?, preferences?}`. Returns `{provider: "juripredict-pipeline", language, stt, tts, max_turn_seconds: 60}`:
+- `stt`: `lambbi` (Creole), `openai` (French), or `whisper` (local fallback);
+- `tts`: `lambbi`, `openai`, or `browser` when no server voice is configured.
+- Returns 503 `speech_unavailable` when no transcription is available for that language.
+
+No provider writes the answer. Each turn is: `POST /voice/transcribe?language=…&channel=conversation` → the regular `POST /answers` (corpus search, citation checks, warnings) → `POST /voice/speak`. The frontend falls back to the browser voice if the server voice fails.
+
+**French voice (OpenAI).**
+- `OPENAI_API_KEY` is backend-only and never logged.
+- Transcription uses `/v1/audio/transcriptions` (`gpt-4o-mini-transcribe`, `language=fr`). It applies **only** with `channel=conversation`; French dictation stays on local Whisper.
+- Speech uses `/v1/audio/speech` (`gpt-4o-mini-tts`, voice `coral`, WAV, at most 4,000 characters, cut at a sentence end). The same text is cached in memory.
+- Only the recorded question and the validated answer text are sent; no identity.
+- Errors:
+  - no credit (`insufficient_quota` / `credit_balance_exhausted`): 503 `voice_credit_exhausted`;
+  - rate limit: 429 `voice_rate_limited`;
+  - otherwise: 503 `voice_unavailable`.
+- When OpenAI transcription fails, local Whisper takes over (demo mode).
+- Settings: `OPENAI_VOICE_ENABLED` (default `true`), `OPENAI_TTS_MODEL`, `OPENAI_TTS_VOICE`, `OPENAI_STT_MODEL`, `OPENAI_VOICE_TIMEOUT_MS` (default `60000`).
 
 ## Document analysis
 

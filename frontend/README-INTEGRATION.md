@@ -337,9 +337,18 @@ Reponse minimale :
 
 Garder le texte officiel et l’explication generee visuellement distincts. L’explication ne doit pas modifier la source ni ajouter de citations sans provenance.
 
-### 4.5 Conversation vocale (agent vocal a brancher)
+### 4.5 Conversation vocale
 
-L’interface de conversation vocale est prete ; aucun fournisseur d’agent vocal n’est encore branche. Le branchement se fait en deux parties.
+**Fournisseur branché (3 décembre 2026) : `juripredict-pipeline`.** Le backend répond à `POST /api/v1/voice/session` avec `{ provider: "juripredict-pipeline", language, stt, tts, max_turn_seconds }`. L'adaptateur [src/lib/pipelineVoiceAdapter.js](./src/lib/pipelineVoiceAdapter.js) gère ensuite chaque tour :
+
+1. Il enregistre la question jusqu'à une pause d'environ 1,4 s, avec un tour de 60 s au maximum.
+2. Il envoie l'audio à `POST /api/v1/voice/transcribe?language=…&channel=conversation`. Le créole est transcrit par Lambbi, le français par OpenAI, avec Whisper local en secours.
+3. Il obtient la réponse par le `POST /api/v1/answers` habituel : sources, contrôle des citations, avertissements.
+4. Il fait lire la réponse par `POST /api/v1/voice/speak`, en secours par la voix du navigateur. En français, les avertissements sont lus après la réponse.
+
+Le micro est coupé pendant la préparation et la lecture de la réponse. La réponse est enregistrée dans la conversation avec les mêmes champs qu'une réponse écrite (citations, avertissements) et `channel: 'voice'`. La dictée du compositeur n'est pas concernée : en français, elle reste sur Whisper local.
+
+Le contrat générique ci-dessous reste valable pour un autre fournisseur.
 
 **a) Backend : `POST /api/v1/voice/session`.** Le backend cree la session aupres du fournisseur choisi et garde ses cles. Le navigateur ne doit jamais recevoir de cle d’API permanente, seulement un jeton ephemere ou une URL signee.
 
@@ -372,7 +381,7 @@ Le backend ajoute les champs dont l’adaptateur du fournisseur a besoin (`clien
 | Fonction | Role |
 | --- | --- |
 | `onStatus('listening' \| 'thinking' \| 'speaking')` | Etat affiche a l’utilisateur. |
-| `onTranscript({ role: 'user' \| 'assistant', text, final })` | Transcription. Les textes intermediaires (`final: false`) s’affichent en direct ; les textes finaux sont enregistres dans la conversation avec `channel: 'voice'`. |
+| `onTranscript({ role: 'user' \| 'assistant', text, final, answer? })` | Transcription. Les textes intermediaires (`final: false`) s’affichent en direct ; les textes finaux sont enregistres dans la conversation avec `channel: 'voice'`. `answer` (optionnel) : reponse normalisee de `services/chat.js`, stockee comme une reponse ecrite. |
 | `onCitations(citations)` | Sources de la derniere reponse, au format des citations du chat. Uniquement des passages reellement recuperes. |
 | `onLevel({ input, output })` | Niveaux audio de 0 a 1 (optionnel) pour animer l’indicateur. |
 | `onError(message)` | Message d’erreur non sensible, affiche avec un bouton « Reessayer ». |

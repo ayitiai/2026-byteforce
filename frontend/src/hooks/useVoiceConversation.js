@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { answerLanguage } from '../lib/engines.js'
 import { sanitizeJurisdictions } from '../lib/jurisdictions.js'
 import { getVoiceAdapter } from '../lib/voiceAdapters.js'
+import { answerFields } from './useChat.js'
 import { createVoiceSession, isVoiceConfigured } from '../services/voice.js'
 import { formatConversationTitle, useConversations } from '../stores/conversations.store.js'
 import { usePreferences } from '../stores/preferences.store.js'
@@ -50,18 +51,21 @@ export function useVoiceConversation({ conversationId, onConversationCreated }) 
     return conversation.id
   }
 
-  function recordMessage(session, role, text) {
+  function recordMessage(session, role, text, answer) {
     const content = text.trim()
     if (!content) return
     const id = ensureConversation(role === 'user' ? content : '')
-    const message = {
-      id: crypto.randomUUID(),
-      role,
-      content,
-      channel: 'voice',
-      createdAt: new Date().toISOString(),
-      ...(role === 'assistant' ? { citations: session.pendingCitations } : {}),
-    }
+    // A pipeline answer keeps the same fields as a chat answer (citations, warnings…).
+    const message = role === 'assistant' && answer
+      ? { ...answerFields(answer), id: crypto.randomUUID(), content, channel: 'voice', createdAt: new Date().toISOString() }
+      : {
+          id: crypto.randomUUID(),
+          role,
+          content,
+          channel: 'voice',
+          createdAt: new Date().toISOString(),
+          ...(role === 'assistant' ? { citations: session.pendingCitations } : {}),
+        }
     if (role === 'assistant') {
       session.pendingCitations = []
       session.lastAssistant = { conversationId: id, messageId: message.id }
@@ -126,10 +130,10 @@ export function useVoiceConversation({ conversationId, onConversationCreated }) 
 
       session.controller = connect(details, {
         onStatus: (next) => !session.closed && setStatus(next),
-        onTranscript: ({ role, text, final }) => {
+        onTranscript: ({ role, text, final, answer }) => {
           if (session.closed || (role !== 'user' && role !== 'assistant')) return
           if (final) {
-            recordMessage(session, role, text)
+            recordMessage(session, role, text, answer)
             setLive((current) => ({ ...current, [role]: '' }))
           } else {
             setLive((current) => ({ ...current, [role]: text }))

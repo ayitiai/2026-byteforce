@@ -1,6 +1,6 @@
 import { IsIn, IsString, MaxLength, MinLength } from 'class-validator';
 
-/** Text of an answer to read aloud with the Haitian Creole server voice. */
+/** Text of an answer to read aloud with the server voice (Creole: Lambbi, French: OpenAI). */
 export class SpeakRequestDto {
   @IsString()
   @MinLength(1)
@@ -8,6 +8,6 @@ export class SpeakRequestDto {
   @MaxLength(6000)
   text!: string;
 
-  @IsIn(['ht'])
-  language!: 'ht';
+  @IsIn(['fr', 'ht'])
+  language!: 'fr' | 'ht';
 }

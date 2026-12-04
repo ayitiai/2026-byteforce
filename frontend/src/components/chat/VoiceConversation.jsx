@@ -126,7 +126,8 @@ function VoiceSession({ conversationId, onConversationCreated, onClose }) {
         </div>
         {status !== 'not_configured' && (
           <p className="max-w-md text-center text-xs leading-relaxed text-fg-subtle">
-            {t('Les réponses vocales sont informatives et ne constituent pas un avis juridique. La transcription est enregistrée dans la conversation.')}
+            {t('Les réponses vocales sont informatives et ne constituent pas un avis juridique. La transcription est enregistrée dans la conversation.')}{' '}
+            {t('Voix de synthèse : votre question est transcrite et la réponse lue par un service vocal externe (OpenAI en français, Lambbi en créole) ; la réponse elle-même vient des sources de JuriPredict.')}
           </p>
         )}
       </div>

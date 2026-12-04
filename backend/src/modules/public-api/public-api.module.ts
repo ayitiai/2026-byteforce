@@ -10,6 +10,7 @@ import { PUBLIC_API_DEMO_MODE, PUBLIC_API_STREAMING, PublicApiService } from './
 import { AI_ENGINE_CLIENT } from './ai-engine/ai-answer.contract';
 import { createAIEngineClient } from './ai-engine/ai-engine-client.factory';
 import { LAMBBI_CLIENT, LambbiClient } from './voice/lambbi.client';
+import { OPENAI_SPEECH_CLIENT, OpenAISpeechClient } from './voice/openai-speech.client';
 
 @Module({
   imports: [AuthModule, LegalSourceModule, TypeOrmModule.forFeature([LegalSource, LegalSourceChunk])],
@@ -31,6 +32,18 @@ import { LAMBBI_CLIENT, LambbiClient } from './voice/lambbi.client';
         ttsVoice: config.get<string>('configuration.lambbi.ttsVoice', 'female1'),
         asrEnabled: config.get<boolean>('configuration.lambbi.asrEnabled', true) === true,
         timeoutMs: Number(config.get<string | number>('configuration.lambbi.timeoutMs', 120_000)),
+      }),
+    },
+    {
+      provide: OPENAI_SPEECH_CLIENT,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => new OpenAISpeechClient({
+        apiKey: config.get<string>('configuration.openaiVoice.apiKey') || undefined,
+        enabled: config.get<boolean>('configuration.openaiVoice.enabled', true) === true,
+        ttsModel: config.get<string>('configuration.openaiVoice.ttsModel', 'gpt-4o-mini-tts'),
+        ttsVoice: config.get<string>('configuration.openaiVoice.ttsVoice', 'coral'),
+        sttModel: config.get<string>('configuration.openaiVoice.sttModel', 'gpt-4o-mini-transcribe'),
+        timeoutMs: Number(config.get<string | number>('configuration.openaiVoice.timeoutMs', 60_000)),
       }),
     },
     {

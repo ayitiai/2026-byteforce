@@ -32,6 +32,16 @@ export default registerAs('configuration', () => {
       timeoutMs: Number(getEnv('AI_TIMEOUT_MS', '30000')),
       maxRetries: Number(getEnv('AI_MAX_RETRIES', '3')),
     },
+    // French voice for the voice conversation (OpenAI speech only: answers
+    // still come from the RAG). The key stays server-side; unset = disabled.
+    openaiVoice: {
+      apiKey: getEnv('OPENAI_API_KEY'),
+      enabled: getEnv('OPENAI_VOICE_ENABLED', 'true') === 'true',
+      ttsModel: getEnv('OPENAI_TTS_MODEL', 'gpt-4o-mini-tts'),
+      ttsVoice: getEnv('OPENAI_TTS_VOICE', 'coral'),
+      sttModel: getEnv('OPENAI_STT_MODEL', 'gpt-4o-mini-transcribe'),
+      timeoutMs: Number(getEnv('OPENAI_VOICE_TIMEOUT_MS', '60000')),
+    },
     // Haitian Creole voice (Lambbi). The key stays server-side; unset = disabled.
     lambbi: {
       apiKey: getEnv('LAMBBI_API_KEY'),

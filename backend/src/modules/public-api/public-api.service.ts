@@ -21,6 +21,7 @@ import { AnalyzeRequestDto } from './dto/analyze-request.dto';
 import { ExplainRequestDto } from './dto/explain-request.dto';
 import { AnswerRequestDto } from './dto/answer-request.dto';
 import { LAMBBI_CLIENT, type LambbiClient } from './voice/lambbi.client';
+import { OPENAI_SPEECH_CLIENT, type OpenAISpeechClient } from './voice/openai-speech.client';
 import type { DocumentAnalysisDto } from './dto/document-analysis.dto';
 
 /**
@@ -100,6 +101,8 @@ export class PublicApiService {
     private readonly demoMode: boolean = false,
     @Optional() @Inject(LAMBBI_CLIENT)
     private readonly lambbi?: LambbiClient,
+    @Optional() @Inject(OPENAI_SPEECH_CLIENT)
+    private readonly openaiSpeech?: OpenAISpeechClient,
   ) {}
 
   /** Return corpus availability from sources that are actually searchable. */
@@ -370,20 +373,56 @@ export class PublicApiService {
     });
   }
 
-  /** Local speech-to-text, available only in demo mode. Audio is not stored. */
-  /** Haitian Creole speech for an answer (Lambbi). French stays on the browser voice. */
+  /**
+   * Server voice for an answer: Haitian Creole with Lambbi, French with OpenAI
+   * speech. The frontend falls back to the browser voice on any failure.
+   */
   async speak(text: string, language: string): Promise<Buffer> {
-    if (language !== 'ht') throw new BadRequestException('Server speech is only available for Haitian Creole');
-    if (!this.lambbi?.configured) {
-      throw new ServiceUnavailableException({ code: 'voice_unavailable', message: 'La voix créole n’est pas configurée sur le serveur.' });
+    if (language === 'ht') {
+      if (!this.lambbi?.configured) {
+        throw new ServiceUnavailableException({ code: 'voice_unavailable', message: 'La voix créole n’est pas configurée sur le serveur.' });
+      }
+      return this.lambbi.speak(text);
     }
-    return this.lambbi.speak(text);
+    if (language === 'fr') {
+      if (!this.openaiSpeech?.configured) {
+        throw new ServiceUnavailableException({ code: 'voice_unavailable', message: 'La voix française n’est pas configurée sur le serveur.' });
+      }
+      return this.openaiSpeech.speak(text);
+    }
+    throw new BadRequestException('language must be fr or ht');
   }
 
-  async transcribe(audio: Buffer, contentType: string, language: string): Promise<AITranscription> {
+  /**
+   * Voice conversation session. The conversation is a pipeline: transcription,
+   * then the regular JuriPredict answer (RAG, citation checks, warnings), then
+   * the answer read aloud. No provider writes the answer. Nothing is stored here.
+   */
+  voiceSession(language: string) {
+    if (language !== 'fr' && language !== 'ht') throw new BadRequestException('language must be fr or ht');
+    const whisper = this.demoMode && Boolean(this.aiEngine.transcribe);
+    const stt = language === 'ht'
+      ? (this.lambbi?.asrEnabled ? 'lambbi' : whisper ? 'whisper' : null)
+      : (this.openaiSpeech?.configured ? 'openai' : whisper ? 'whisper' : null);
+    if (!stt) {
+      throw new ServiceUnavailableException({ code: 'speech_unavailable', message: 'La transcription vocale n’est pas configurée sur le serveur.' });
+    }
+    const tts = language === 'ht'
+      ? (this.lambbi?.configured ? 'lambbi' : 'browser')
+      : (this.openaiSpeech?.configured ? 'openai' : 'browser');
+    return { provider: 'juripredict-pipeline', language, stt, tts, max_turn_seconds: 60 };
+  }
+
+  /**
+   * Speech-to-text; audio is not stored. Creole goes to Lambbi; French goes to
+   * OpenAI only for the voice conversation (`channel=conversation`), otherwise
+   * (dictation) to local Whisper. Local Whisper (demo mode) is the fallback.
+   */
+  async transcribe(audio: Buffer, contentType: string, language: string, channel = 'dictation'): Promise<AITranscription> {
     const whisper = this.demoMode && Boolean(this.aiEngine.transcribe);
     const creoleVoice = language === 'ht' && Boolean(this.lambbi?.asrEnabled);
-    if (!whisper && !creoleVoice) {
+    const frenchVoice = language === 'fr' && channel === 'conversation' && Boolean(this.openaiSpeech?.configured);
+    if (!whisper && !creoleVoice && !frenchVoice) {
       throw new ServiceUnavailableException({
         code: 'speech_unavailable',
         message: 'La transcription vocale n’est pas configurée sur le serveur.',
@@ -393,9 +432,10 @@ export class PublicApiService {
     if (!AUDIO_TYPES.test(contentType)) throw new UnsupportedMediaTypeException('Unsupported audio format');
     if (audio.length === 0) throw new BadRequestException('Empty audio');
     if (audio.length > MAX_AUDIO_BYTES) throw new PayloadTooLargeException('Audio is too large');
-    if (creoleVoice && this.lambbi) {
+    const provider = creoleVoice ? this.lambbi : frenchVoice ? this.openaiSpeech : undefined;
+    if (provider) {
       try {
-        return await this.lambbi.transcribe(audio, contentType);
+        return await provider.transcribe(audio, contentType);
       } catch (error) {
         // Provider down, out of credit or audio too long: local Whisper takes over when available.
         if (!whisper) throw error;

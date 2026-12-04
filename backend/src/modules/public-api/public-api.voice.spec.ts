@@ -9,9 +9,9 @@ import { PUBLIC_API_STREAMING, PublicApiService } from './public-api.service';
 const whisperResult = { text: 'kesyon', language: 'ht', duration_seconds: 2, processing_seconds: 3, model: 'faster-whisper-small' };
 const lambbiResult = { text: 'Ki laj pou vin prezidan ?', language: 'ht', duration_seconds: 2, processing_seconds: 1, model: 'lambbi-asr' };
 
-function service({ demo = true, lambbi }: { demo?: boolean; lambbi?: object }) {
+function service({ demo = true, lambbi, openai }: { demo?: boolean; lambbi?: object; openai?: object }) {
   const engine = { answer: jest.fn(), analyze: jest.fn(), explain: jest.fn(), transcribe: jest.fn().mockResolvedValue(whisperResult) };
-  const api = new PublicApiService({} as never, {} as never, {} as never, engine as never, demo, lambbi as never);
+  const api = new PublicApiService({} as never, {} as never, {} as never, engine as never, demo, lambbi as never, openai as never);
   return { api, engine };
 }
 
@@ -43,17 +43,54 @@ describe('PublicApiService — Haitian Creole voice (Lambbi)', () => {
     await expect(api.transcribe(audio, 'audio/webm', 'fr')).rejects.toBeInstanceOf(ServiceUnavailableException);
   });
 
-  it('reads aloud only Creole answers, and only when the voice is configured', async () => {
+  it('reads Creole with Lambbi and French with OpenAI, only when configured', async () => {
     const lambbi = { configured: true, speak: jest.fn().mockResolvedValue(Buffer.from('RIFF')) };
-    await expect(service({ lambbi }).api.speak('Repons', 'ht')).resolves.toEqual(Buffer.from('RIFF'));
-    await expect(service({ lambbi }).api.speak('Réponse', 'fr')).rejects.toMatchObject({ status: 400 });
+    const openai = { configured: true, speak: jest.fn().mockResolvedValue(Buffer.from('RIFFfr')) };
+    await expect(service({ lambbi, openai }).api.speak('Repons', 'ht')).resolves.toEqual(Buffer.from('RIFF'));
+    await expect(service({ lambbi, openai }).api.speak('Réponse', 'fr')).resolves.toEqual(Buffer.from('RIFFfr'));
+    await expect(service({ lambbi }).api.speak('Réponse', 'fr')).rejects.toBeInstanceOf(ServiceUnavailableException);
+    await expect(service({ lambbi, openai }).api.speak('Answer', 'en')).rejects.toMatchObject({ status: 400 });
     await expect(service({ lambbi: { configured: false } }).api.speak('Repons', 'ht')).rejects.toBeInstanceOf(ServiceUnavailableException);
+  });
+});
+
+describe('PublicApiService — voice conversation', () => {
+  const audio = Buffer.from('audio');
+  const openaiResult = { text: 'Quel âge pour être président ?', language: 'fr', duration_seconds: 0, processing_seconds: 1, model: 'gpt-4o-mini-transcribe' };
+
+  it('uses OpenAI for French only in the conversation; dictation keeps local Whisper', async () => {
+    const openai = { configured: true, transcribe: jest.fn().mockResolvedValue(openaiResult) };
+    const { api, engine } = service({ openai });
+    await expect(api.transcribe(audio, 'audio/webm', 'fr', 'conversation')).resolves.toEqual(openaiResult);
+    await expect(api.transcribe(audio, 'audio/webm', 'fr')).resolves.toEqual(whisperResult);
+    expect(openai.transcribe).toHaveBeenCalledTimes(1);
+    expect(engine.transcribe).toHaveBeenCalledTimes(1);
+  });
+
+  it('falls back to local Whisper when OpenAI fails (no credit)', async () => {
+    const openai = { configured: true, transcribe: jest.fn().mockRejectedValue(new ServiceUnavailableException({ code: 'voice_credit_exhausted' })) };
+    await expect(service({ openai }).api.transcribe(audio, 'audio/webm', 'fr', 'conversation')).resolves.toEqual(whisperResult);
+    await expect(service({ demo: false, openai }).api.transcribe(audio, 'audio/webm', 'fr', 'conversation'))
+      .rejects.toMatchObject({ response: { code: 'voice_credit_exhausted' } });
+  });
+
+  it('describes the pipeline session with the available providers', () => {
+    const lambbi = { configured: true, asrEnabled: true };
+    const openai = { configured: true };
+    expect(service({ lambbi, openai }).api.voiceSession('fr')).toEqual({ provider: 'juripredict-pipeline', language: 'fr', stt: 'openai', tts: 'openai', max_turn_seconds: 60 });
+    expect(service({ lambbi, openai }).api.voiceSession('ht')).toMatchObject({ stt: 'lambbi', tts: 'lambbi' });
+    expect(service({}).api.voiceSession('fr')).toMatchObject({ stt: 'whisper', tts: 'browser' });
+    expect(() => service({ demo: false }).api.voiceSession('fr')).toThrow(ServiceUnavailableException);
+    expect(() => service({}).api.voiceSession('en')).toThrow('language must be fr or ht');
   });
 });
 
 describe('POST /api/v1/voice/speak', () => {
   let app: INestApplication;
-  const publicApi = { speak: jest.fn().mockResolvedValue(Buffer.from('RIFFwav')) };
+  const publicApi = {
+    speak: jest.fn().mockResolvedValue(Buffer.from('RIFFwav')),
+    voiceSession: jest.fn().mockReturnValue({ provider: 'juripredict-pipeline', language: 'fr', stt: 'openai', tts: 'openai', max_turn_seconds: 60 }),
+  };
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
@@ -78,6 +115,9 @@ describe('POST /api/v1/voice/speak', () => {
     await request(app.getHttpServer()).post('/api/v1/voice/speak').send({ text: 'Bonjou', language: 'ht' }).expect(401);
     await request(app.getHttpServer()).post('/api/v1/voice/speak').set('Authorization', 'Bearer user-token')
       .send({ text: 'Bonjou', language: 'en' }).expect(400);
+    await request(app.getHttpServer()).post('/api/v1/voice/session').send({ language: 'fr' }).expect(401);
+    await request(app.getHttpServer()).post('/api/v1/voice/session').set('Authorization', 'Bearer user-token')
+      .send({ language: 'de' }).expect(400);
     expect(publicApi.speak).not.toHaveBeenCalled();
   });
 
@@ -87,5 +127,12 @@ describe('POST /api/v1/voice/speak', () => {
     expect(response.headers['content-type']).toBe('audio/wav');
     expect(response.headers['cache-control']).toBe('no-store');
     expect(publicApi.speak).toHaveBeenCalledWith('Bonjou', 'ht');
+  });
+
+  it('opens a voice session with the chat preferences', async () => {
+    const response = await request(app.getHttpServer()).post('/api/v1/voice/session').set('Authorization', 'Bearer user-token')
+      .send({ language: 'fr', conversation_id: null, jurisdictions: ['HT'], engine: 'rag', preferences: { style: 'simple' } }).expect(200);
+    expect(response.body.provider).toBe('juripredict-pipeline');
+    expect(publicApi.voiceSession).toHaveBeenCalledWith('fr');
   });
 });

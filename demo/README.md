@@ -152,6 +152,28 @@ Le déroulé minuté est dans `JURY_DEMONSTRATION_SCRIPT.md`.
 
 **Prérequis.** Le compte OpenAI doit avoir du **crédit**. Sans crédit, l'API répond `429 insufficient_quota` et le moteur utilise la traduction locale.
 
+## 6 quinquies. Conversation vocale
+
+**Activation.** `VITE_VOICE_ENABLED=true` est défini dans `demo/start-frontend.sh`. Le bouton de conversation vocale ouvre le panneau.
+
+**Déroulement d'un tour :**
+1. vous parlez ;
+2. après une pause d'environ 1,5 s, la question est transcrite (créole : Lambbi ; français : OpenAI) ;
+3. JuriPredict répond avec ses sources et ses garde-fous ;
+4. la réponse est lue à voix haute (créole : Lambbi ; français : OpenAI) ;
+5. l'écoute reprend.
+
+OpenAI ne rédige jamais la réponse : il sert seulement à écouter et à parler.
+
+**Durée.** Comptez 1 à 2 minutes par tour sur ce portable. Le micro est coupé pendant ce temps.
+
+**Secours.**
+- Transcription : sans crédit OpenAI ou Lambbi, Whisper local transcrit.
+- Lecture : la voix du navigateur prend le relais.
+- Au 3 décembre 2026, le compte OpenAI n'a **plus de crédit** (`credit_balance_exhausted`). Le français passe donc par Whisper et la voix du navigateur.
+
+**Dictée** (bouton micro du compositeur) : inchangée. Le créole passe par Lambbi, le français par Whisper local.
+
 ## 7. Arrêt
 
 Fermer les quatre terminaux (Ctrl+C), puis lancer `docker stop juripredict-demo-pg`. L'index est conservé dans le volume Docker `juripredict-demo-pgdata`.

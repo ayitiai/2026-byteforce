@@ -13,6 +13,7 @@ import { DocumentAnalysisDto } from './dto/document-analysis.dto';
 import type { AIStreamEvent } from './ai-engine/ai-answer.contract';
 import { AnswerRequestDto } from './dto/answer-request.dto';
 import { SpeakRequestDto } from './dto/speak-request.dto';
+import { VoiceSessionDto } from './dto/voice-session.dto';
 
 @ApiTags('public-legal-api')
 @Controller('api/v1')
@@ -117,11 +118,21 @@ export class PublicApiController {
   @ApiBearerAuth()
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Read an answer aloud with the Haitian Creole voice (WAV); the provider key stays server-side' })
+  @ApiOperation({ summary: 'Read an answer aloud (WAV): Creole with Lambbi, French with OpenAI speech; provider keys stay server-side' })
   async speak(@Body() request: SpeakRequestDto, @Res({ passthrough: true }) res: Response): Promise<StreamableFile> {
     const audio = await this.publicApi.speak(request.text, request.language);
     res.set({ 'Content-Type': 'audio/wav', 'Cache-Control': 'no-store', 'Content-Length': String(audio.length) });
     return new StreamableFile(audio);
+  }
+
+  @Post('voice/session')
+  @UseGuards(AuthGuard)
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Start a voice conversation: transcription, then the regular RAG answer, then the answer read aloud' })
+  voiceSession(@Body() request: VoiceSessionDto) {
+    return this.publicApi.voiceSession(request.language);
   }
 
   @Post('documents/analyze')
@@ -141,10 +152,10 @@ export class PublicApiController {
   @ApiBearerAuth()
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Transcribe a short voice question locally (demo mode only; audio is not stored)' })
-  async transcribe(@Req() request: Request, @Query('language') language = 'fr') {
+  @ApiOperation({ summary: 'Transcribe a short voice question (Creole: Lambbi; French: OpenAI for the voice conversation, local Whisper otherwise); audio is not stored' })
+  async transcribe(@Req() request: Request, @Query('language') language = 'fr', @Query('channel') channel = 'dictation') {
     const audio = await readBody(request, MAX_AUDIO_BYTES);
-    return this.publicApi.transcribe(audio, request.headers['content-type'] ?? '', language);
+    return this.publicApi.transcribe(audio, request.headers['content-type'] ?? '', language, channel === 'conversation' ? 'conversation' : 'dictation');
   }
 }
 

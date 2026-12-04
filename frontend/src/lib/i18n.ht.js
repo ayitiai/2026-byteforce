@@ -804,6 +804,7 @@ export const HT = {
   'Réessayez depuis le formulaire de description.': 'Eseye ankò nan fòm deskripsyon an.',
   'Retour': 'Retounen',
   'Le thème système suit le réglage de votre appareil.': 'Tèm sistèm nan swiv paramèt aparèy ou an.',
+  'Voix de synthèse : votre question est transcrite et la réponse lue par un service vocal externe (OpenAI en français, Lambbi en créole) ; la réponse elle-même vient des sources de JuriPredict.': 'Vwa sentetik : yon sèvis vwa deyò (OpenAI an franse, Lambbi an kreyòl) transkri kesyon ou epi li repons lan ; repons lan menm soti nan sous JuriPredict yo.',
   'Les réponses vocales sont informatives et ne constituent pas un avis juridique. La transcription est enregistrée dans la conversation.': 'Repons vwa yo se enfòmasyon; yo pa yon konsèy legal. Transkripsyon an anrejistre nan konvèsasyon an.',
   'Lien non vérifié': 'Lyen ki poko verifye',
   'Mon espace': 'Espas pa m',

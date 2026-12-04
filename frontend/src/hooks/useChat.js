@@ -14,7 +14,7 @@ import { toast } from '../stores/toast.store.js'
 // Requests live outside React so they survive navigation between conversations.
 const controllers = new Map()
 
-function chatPreferences(ephemeral) {
+export function chatPreferences(ephemeral) {
   const { engine, responseLanguage, style, audience, jurisdictions, ephemeralPersonalization, corpusSelection } = usePreferences.getState()
   // Unavailable corpora are dropped; with none left the search is global.
   const scope = corpusRequestFields(sanitizeCorpusSelection(corpusSelection, useCorpora.getState().corpora))
@@ -29,6 +29,29 @@ function chatPreferences(ephemeral) {
     preferences: ephemeral && !ephemeralPersonalization
       ? {}
       : { response_language: responseLanguage, style, audience },
+  }
+}
+
+/** Stored fields of an assistant message, from a normalized answer (services/chat.js). */
+export function answerFields(result) {
+  return {
+    id: result.id ?? crypto.randomUUID(),
+    role: 'assistant',
+    content: result.content,
+    citations: result.citations,
+    limitations: result.limitations,
+    jurisdictions: result.jurisdictions,
+    engine: result.engine,
+    language: result.language,
+    // Multi-corpus fields: kept only when the service sent them.
+    ...(result.warnings?.length ? { warnings: result.warnings } : {}),
+    ...(result.searchMode ? { searchMode: result.searchMode } : {}),
+    ...(result.corporaRequested?.length ? { corporaRequested: result.corporaRequested } : {}),
+    ...(result.corporaUsed?.length ? { corporaUsed: result.corporaUsed } : {}),
+    ...(result.processing ? { processing: result.processing } : {}),
+    ...(result.requestId ? { requestId: result.requestId } : {}),
+    ...(result.partial ? { partial: true } : {}),
+    ...(result.demo ? { demo: true } : {}),
   }
 }
 
@@ -55,26 +78,7 @@ async function requestReply(conversationId, userMessage, files) {
     })
     useConversations.getState().setMessages(conversationId, (messages) => [
       ...messages,
-      {
-        id: result.id ?? crypto.randomUUID(),
-        role: 'assistant',
-        content: result.content,
-        citations: result.citations,
-        limitations: result.limitations,
-        jurisdictions: result.jurisdictions,
-        engine: result.engine,
-        language: result.language,
-        // Multi-corpus fields: kept only when the service sent them.
-        ...(result.warnings?.length ? { warnings: result.warnings } : {}),
-        ...(result.searchMode ? { searchMode: result.searchMode } : {}),
-        ...(result.corporaRequested?.length ? { corporaRequested: result.corporaRequested } : {}),
-        ...(result.corporaUsed?.length ? { corporaUsed: result.corporaUsed } : {}),
-        ...(result.processing ? { processing: result.processing } : {}),
-        ...(result.requestId ? { requestId: result.requestId } : {}),
-        ...(result.partial ? { partial: true } : {}),
-        ...(result.demo ? { demo: true } : {}),
-        createdAt: new Date().toISOString(),
-      },
+      { ...answerFields(result), createdAt: new Date().toISOString() },
     ])
   } catch (error) {
     if (error.name !== 'AbortError') {

@@ -6,7 +6,7 @@ import { useConversations } from '../stores/conversations.store.js'
 import { usePreferences } from '../stores/preferences.store.js'
 import { useVoiceConversation } from './useVoiceConversation.js'
 
-vi.mock('../services/voice.js', () => ({ isVoiceConfigured: vi.fn(), createVoiceSession: vi.fn() }))
+vi.mock('../services/voice.js', () => ({ isVoiceConfigured: vi.fn(), createVoiceSession: vi.fn(), transcribeAudio: vi.fn(), synthesizeSpeech: vi.fn() }))
 
 let handlers
 let controller
@@ -63,6 +63,34 @@ describe('useVoiceConversation', () => {
     ])
     expect(conversation.messages[1].citations).toEqual([{ id: 's1', document_title: 'Constitution' }])
     expect(result.current.live.user).toBe('')
+  })
+
+  it('stores a pipeline answer with its sources and warnings, like a chat answer', async () => {
+    await startSession()
+    act(() => handlers.onTranscript({ role: 'user', text: 'Quel âge ?', final: true }))
+    act(() => handlers.onTranscript({
+      role: 'assistant',
+      text: 'Il faut 35 ans [1].',
+      final: true,
+      answer: {
+        content: 'Il faut 35 ans [1].',
+        citations: [{ id: 's1' }],
+        warnings: [{ type: 'not_in_force', message: 'Non en vigueur.' }],
+        limitations: [],
+        jurisdictions: ['HT'],
+        engine: 'rag',
+        language: 'fr',
+      },
+    }))
+    const [conversation] = useConversations.getState().conversations
+    expect(conversation.messages[1]).toMatchObject({
+      role: 'assistant',
+      channel: 'voice',
+      content: 'Il faut 35 ans [1].',
+      citations: [{ id: 's1' }],
+      warnings: [{ type: 'not_in_force', message: 'Non en vigueur.' }],
+      engine: 'rag',
+    })
   })
 
   it('mutes the microphone and ends the session', async () => {
