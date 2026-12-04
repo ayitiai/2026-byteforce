@@ -9,6 +9,7 @@ from app.api.routes.internal_admin import router as admin_router
 from app.api.routes.internal_stream import router as stream_router
 from app.api.routes.internal_documents import router as documents_router
 from app.demo.evaluation import EvaluationRunner
+from app.demo.translation import OpenAITranslator
 from app.core.config import Settings
 from app.embedding.runtime import EmbeddingRuntime
 from app.retrieval.service import RetrievalService
@@ -74,6 +75,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         passage_chars=demo.passage_chars,
         first_passage_chars=demo.first_passage_chars,
         citation_grounding=demo.citation_grounding,
+        translator=OpenAITranslator.from_env() if demo.enabled else None,
     ) if demo.enabled else None
     app.state.transcriber = LocalTranscriber() if demo.enabled else None
     app.state.evaluation_runner = EvaluationRunner(

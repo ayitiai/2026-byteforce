@@ -38,7 +38,7 @@ export async function synthesizeSpeech(text, { signal } = {}) {
     method: 'POST',
     body: { text, language: 'ht' },
     signal,
-    timeout: 120_000,
+    timeout: 150_000, // backend waits up to 120 s for the provider
     responseType: 'blob',
     notFoundMessage: 'La voix créole n’est pas configurée sur le serveur.',
   })

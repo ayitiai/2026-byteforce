@@ -1089,5 +1089,7 @@ export const HT = {
   'Vérification des citations…': 'N ap verifye sitasyon yo…',
   'Traduction de la réponse en créole…': 'N ap tradui repons lan an kreyòl…',
   'Voix créole indisponible': 'Vwa kreyòl la pa disponib',
+  'Préparation de la voix créole…': 'N ap prepare vwa kreyòl la…',
+  'La lecture peut mettre jusqu’à une minute à démarrer.': 'Lekti a ka pran jiska yon minit pou l kòmanse.',
   'La réponse est lue avec la voix du navigateur.': 'Repons lan ap li ak vwa navigatè a.',
 }

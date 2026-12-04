@@ -39,7 +39,7 @@ export default registerAs('configuration', () => {
       ttsModel: getEnv('LAMBBI_TTS_MODEL', 'v3'),
       ttsVoice: getEnv('LAMBBI_TTS_VOICE', 'female1'),
       asrEnabled: getEnv('LAMBBI_ASR_ENABLED', 'true') === 'true',
-      timeoutMs: Number(getEnv('LAMBBI_REQUEST_TIMEOUT_MS', '60000')),
+      timeoutMs: Number(getEnv('LAMBBI_REQUEST_TIMEOUT_MS', '120000')),
     },
     aiEngine: {
       baseUrl: getEnv('AI_ENGINE_BASE_URL'),

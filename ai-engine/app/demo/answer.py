@@ -176,6 +176,15 @@ def document_limitations(document, analysed_chars: int) -> list[str]:
     return notes
 
 
+def _faithful(source: str, translated: str) -> bool:
+    """A Creole translation must keep every source marker and every number."""
+    if not translated or looks_french(translated):
+        return False
+    if sorted(_MARKER.findall(translated)) != sorted(_MARKER.findall(source)):
+        return False
+    return sorted(_NUMBER.findall(translated)) == sorted(_NUMBER.findall(source))
+
+
 def _stage(stages: dict[str, float], name: str, since: float) -> float:
     now = time.perf_counter()
     stages[name] = (now - since) * 1000
@@ -190,7 +199,11 @@ def _norm_article(value: str) -> str:
 class DemoAnswerService:
     def __init__(self, embedding_runtime, repository: DemoRetrievalRepository, llm: OllamaClient, *,
                  candidates: int, top_k: int, passage_chars: int = 600, first_passage_chars: int = 1200,
-                 citation_grounding: bool = True, answer_words: int = 150):
+                 citation_grounding: bool = True, answer_words: int = 150, translator=None):
+        # Optional external Creole translator (OpenAI). When set, the local model
+        # writes in French (its strongest language) and the validated answer is
+        # translated; otherwise the local model is asked to answer in Creole.
+        self._translator = translator
         # Output length drives latency on CPU (~6.4 tokens/s): the answer is capped.
         self._answer_words = answer_words
         self._citation_grounding = citation_grounding
@@ -214,6 +227,7 @@ class DemoAnswerService:
             "first_passage_chars": self._first_passage_chars,
             "citation_grounding": self._citation_grounding,
             "answer_words": self._answer_words,
+            "creole_translation": self._translator.model if self._translator else "local",
         }
 
     def configure(self, *, top_k: int | None = None, passage_chars: int | None = None,
@@ -339,7 +353,7 @@ class DemoAnswerService:
             f"{_clip(p['content'], self._first_passage_chars if index == 0 else self._passage_chars)}"
             for index, (label, p) in enumerate(labels.items())
         )
-        target = "créole haïtien (kreyòl ayisyen)" if language == "ht" else "français"
+        target = "créole haïtien (kreyòl ayisyen)" if language == "ht" and self._translator is None else "français"
         user = f"Question : {request.question}\n\nLangue de la réponse : {target}\n\nSources :\n{context}"
         if document is not None:
             user = (
@@ -390,13 +404,17 @@ class DemoAnswerService:
         warnings: list = [DEMO_WARNING]
         if language == "ht" and looks_french(answer):
             await stage("translating_answer")
-            translated = await self._translate_to_creole(answer)
+            translated, provider = await self._translate_to_creole(answer)
             mark = _stage(stages, "translate_answer", mark)
             if translated is not None:
                 answer = translated
                 warnings.append({
                     "type": "machine_translation",
-                    "message": "Réponse traduite automatiquement du français vers le créole haïtien ; traduction non relue.",
+                    "message": (
+                        "Réponse traduite automatiquement du français vers le créole haïtien"
+                        + (" par un service externe (OpenAI)" if provider == "openai" else "")
+                        + " ; traduction non relue."
+                    ),
                 })
             else:
                 warnings.append({
@@ -509,12 +527,20 @@ class DemoAnswerService:
         logger.info("citation_grounding kept=%s dropped=%s", grounded, [label for label in used if label not in keep])
         return grounded or used
 
-    async def _translate_to_creole(self, answer: str) -> str | None:
-        """Second pass when the model answered in French to a Creole question.
+    async def _translate_to_creole(self, answer: str) -> tuple[str | None, str]:
+        """French answer → Creole: external translator first, then the local model.
 
-        The translation is kept only if it preserves the citation markers and
-        article numbers exactly; otherwise the French answer is returned.
+        A translation is kept only if it preserves the citation markers and
+        numbers exactly (checked for both providers); otherwise the French
+        answer is returned. Returns (translation or None, provider).
         """
+        if self._translator is not None:
+            external = await self._translator.to_creole(answer)
+            if external is not None and _faithful(answer, external):
+                return external, "openai"
+        return await self._translate_to_creole_locally(answer), "local"
+
+    async def _translate_to_creole_locally(self, answer: str) -> str | None:
         try:
             output = await self._llm.generate_json(
                 system=(
@@ -530,15 +556,13 @@ class DemoAnswerService:
             # A failed translation must not discard a grounded answer.
             return None
         translated = str(output.get("kreyol", "")).strip()
-        if not translated or looks_french(translated):
-            return None
-        if sorted(_MARKER.findall(translated)) != sorted(_MARKER.findall(answer)):
-            return None
-        if sorted(_NUMBER.findall(translated)) != sorted(_NUMBER.findall(answer)):
-            return None
-        return translated
+        return translated if _faithful(answer, translated) else None
 
     async def _translate_for_search(self, question: str) -> str:
+        if self._translator is not None:
+            french = await self._translator.to_french(question)
+            if french:
+                return french
         output = await self._llm.generate_json(
             system="Traduis fidèlement la question du créole haïtien vers le français. Ne réponds pas à la question.",
             user=question,

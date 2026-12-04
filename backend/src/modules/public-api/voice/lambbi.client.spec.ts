@@ -95,6 +95,15 @@ describe('Lambbi voice client', () => {
     expect((limited as HttpException).getStatus()).toBe(429);
   });
 
+  it('does not retry after its own timeout (a cold start already takes about a minute)', async () => {
+    global.fetch = jest.fn((_url: string, init: RequestInit) => new Promise((_resolve, reject) => {
+      init.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+    })) as never;
+    const client = new LambbiClient({ ...options, timeoutMs: 20 });
+    await expect(client.speak('Bonjou.')).rejects.toMatchObject({ response: { code: 'voice_timeout' } });
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
   it('is disabled without a key and refuses non-https endpoints', async () => {
     const disabled = new LambbiClient({ ...options, apiKey: undefined });
     expect(disabled.configured).toBe(false);

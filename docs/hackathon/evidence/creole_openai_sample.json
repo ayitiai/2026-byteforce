@@ -1,0 +1,44 @@
+{
+ "status": "partial",
+ "answer": "Le Président de la République d'Haïti est élu par l'Assemblée Nationale et doit être investi par l'Assemblée Nationale. Selon l'article 149 du Code constitutionnel, en cas de vacance de la Présidence, le Président de la Cour de Cassation ou, à défaut, le Vice-Président de cette Cour, le Juge le plus ancien et ainsi de suite par ordre d'ancienneté, est investi provisoirement de la fonction de Président de la République. Ce Président provisoire ne peut en aucun cas se porter candidat à la prochaine élection présidentielle. Le Président de la République choisit un Premier Ministre parmi les membres du parti ayant la majorité au Parlement, ou en consultation avec le Président du Sénat et celui de la Chambre des Députés, qui doit être ratifié par le Parlement.",
+ "jurisdictions": [
+  "HT"
+ ],
+ "citations": [
+  {
+   "source_id": "4d608cdb-69c2-48ee-9d96-8f767bf7f93b",
+   "relevance_score": 0.927
+  }
+ ],
+ "limitations": [
+  "Corpus de démonstration non vérifié juridiquement ; les textes peuvent contenir des erreurs d'extraction ou d'OCR.",
+  "Vérifiez toujours le texte officiel publié au Moniteur avant toute utilisation.",
+  "Texte original de 1987 issu de la couche texte du PDF (qualité OCR dégradée). La loi constitutionnelle de 2011 (Moniteur n° 96 du 19 juin 2012) n'est pas indexée : plusieurs articles, dont 134 et 135, ont été modifiés. Applicabilité non vérifiée."
+ ],
+ "warnings": [
+  {
+   "type": "demo_unverified",
+   "message": "Mode démonstration : corpus non vérifié juridiquement (texte extrait automatiquement, parfois par OCR non relu). Réponse générée par un modèle local ; ce n'est pas un avis juridique."
+  },
+  {
+   "type": "language_fallback",
+   "message": "La réponse n'a pas pu être traduite en créole de façon fiable ; elle est présentée en français."
+  },
+  {
+   "type": "unsupported_reference",
+   "message": "La réponse mentionne l'article ou les articles 149, absents des passages cités : à vérifier."
+  }
+ ],
+ "engine": "rag",
+ "language": "ht",
+ "corpora_used": [
+  "CONSTITUTIONAL_RAG"
+ ],
+ "search_mode": "global",
+ "processing": {
+  "retrieval_mode": "hybrid_e5_fts_rrf_demo",
+  "retrieved_documents": 4
+ },
+ "_seconds": 259.6,
+ "_label": "live-ht-openai"
+}
