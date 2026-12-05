@@ -112,6 +112,10 @@ Ce sont des textes officiels publics. Aucun droit de redistribution distinct n'a
 
 Les versions exactes sont dans `frontend/package.json`, `backend/package.json` et `ai-engine/requirements*.txt`.
 
+### Outils de développement
+
+Un assistant de code IA a servi pendant le développement : écriture et revue de code, tests, audits et documentation. L'équipe a relu, testé et intégré chaque modification.
+
 ## Résilience (sans réseau, sans courant)
 
 - **Sans Internet**, la recherche et la génération tournent en local (Ollama, PostgreSQL) : une question obtient sa réponse. Seuls la connexion Supabase, la voix Lambbi et OpenAI s'arrêtent.
