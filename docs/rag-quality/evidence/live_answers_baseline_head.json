@@ -1,0 +1,118 @@
+[
+ {
+  "id": "ht-arrest-without-warrant",
+  "language": "ht",
+  "seconds": 84.7,
+  "code": null,
+  "cited": [
+   "CONST:100",
+   "CONST:129-3",
+   "PENAL:280",
+   "PENAL:457"
+  ],
+  "targets_covered": "0/1",
+  "warnings": [
+   "demo_unverified",
+   "language_fallback",
+   "not_in_force"
+  ],
+  "answer": "Dapre Kòd penal 2020 a (dekrè ki pibliye men ki pa an vigè ; se pa lalwa penal k ap aplike kounye a) :\n\nSelon la Constitution de la République d'Haïti, les séances de l'Assemblée Nationale peuvent avoir lieu à huis clos sur la demande de cinq membres, mais doivent être reprise en public à la majorité absolue. Pour l'interpellation, il faut le soutien de cinq membres du corps concerné pour que cela aboutisse à un vote de confiance ou de censure. Concernant le droit pénal, les violences avec usage ou menace d'arme sur des fonctionnaires publics sont punies de 20 à 30 ans de réclusion criminelle. Soustraire une mineure sans violence aux parents ou aux personnes chargées de sa garde est puni d'un emprisonnement de 6 à 1 an et d'une amende de 10 000 à 25 000 gourdes. Ces informations sont tirées des articles 100, 129-3, 280 et 457 du Code pénal de 2020."
+ },
+ {
+  "id": "ht-theft-law",
+  "language": "ht",
+  "seconds": 46.1,
+  "code": null,
+  "cited": [
+   "PENAL:476",
+   "PENAL:?"
+  ],
+  "targets_covered": "1/1",
+  "warnings": [
+   "demo_unverified",
+   "language_fallback",
+   "not_in_force"
+  ],
+  "answer": "Dapre Kòd penal 2020 a (dekrè ki pibliye men ki pa an vigè ; se pa lalwa penal k ap aplike kounye a) :\n\nLe vol est la soustraction frauduleuse de la chose d'autrui, puni de la réclusion criminelle à perpétuité si précédé, accompagné ou suivi de violences ayant entraîné la mort, tortures ou actes de barbarie. Les peines peuvent aller jusqu'à 7 ans d'emprisonnement et 150 000 gourdes d'amende selon le Code pénal de 2020."
+ },
+ {
+  "id": "ht-48-hours-before-judge",
+  "language": "ht",
+  "seconds": 105.3,
+  "code": null,
+  "cited": [
+   "CONST:291",
+   "PENAL:324",
+   "PENAL:?"
+  ],
+  "targets_covered": "0/1",
+  "warnings": [
+   "demo_unverified",
+   "language_fallback",
+   "not_in_force",
+   "amended_article"
+  ],
+  "answer": "Dapre Kòd penal 2020 a (dekrè ki pibliye men ki pa an vigè ; se pa lalwa penal k ap aplike kounye a) :\n\nLes personnes qui ont été notoirement connues pour avoir été des artisans de la dictature pendant les 29 dernières années, ceux qui étaient comptables des deniers publics durant la dictature avec une présomption d'illérité, et ceux qui ont été dénoncés par la clameur publique pour avoir pratiqué la torture sur les prisonniers politiques ou commis des assassinats politiques peuvent être interdits de briguer des fonctions publiques pendant 10 ans. En ce qui concerne le fait d'entraver volontairement l'arrivée de secours destinés à soustraire une personne à un péril imminent ou à combattre un sinistre présentant un danger pour la sécurité des personnes, cela est puni d'un emprisonnement de trois à cinq ans et d'une amende de 50 000 à 75 000 gourdes. La provocation non publique à la discrimination, à la haine ou à la violence à raison de l'origine, de l'appartenance ou de la non-appartenance à une éthnie, une nation, une race, une religion, un parti politique est punie d'une amende, tandis que la provocation non publique à la haine ou à la violence à raison de sexe, orientation sexuelle ou handicap est punie de la même peine."
+ },
+ {
+  "id": "fr-multi-explicit-three",
+  "language": "fr",
+  "seconds": 77.1,
+  "code": "insufficient_evidence",
+  "cited": [],
+  "targets_covered": "0/3",
+  "warnings": [
+   "demo_unverified"
+  ],
+  "answer": "Les sources disponibles ne permettent pas de répondre de manière fiable à cette question. Aucune réponse n'a été inventée. Reformulez la question ou consultez un professionnel du droit."
+ },
+ {
+  "id": "fr-multi-cross-document",
+  "language": "fr",
+  "seconds": 57.7,
+  "code": null,
+  "cited": [
+   "CONST:21",
+   "CONST:24-3"
+  ],
+  "targets_covered": "1/2",
+  "warnings": [
+   "demo_unverified"
+  ],
+  "answer": "Une arrestation sans mandat n'est pas permise par la Constitution de la République d'Haïti. Selon l'article 21 de la Constitution, une arrestation est interdite si elle n'est pas motivée et notifiée conformément aux articles 21-1 et 24-3. En ce qui concerne le vol, le Code pénal prévoit une peine de travaux forcés à perpétuité sans commutation de peine pour ce crime. [1, 2]"
+ },
+ {
+  "id": "fr-president-conditions",
+  "language": "fr",
+  "seconds": 70.1,
+  "code": null,
+  "cited": [
+   "CONST:135"
+  ],
+  "targets_covered": "1/1",
+  "warnings": [
+   "demo_unverified",
+   "amended_article"
+  ],
+  "answer": "Pour être élu Président de la République d'Haïti, il faut respecter les conditions suivantes basées sur les articles 135 de la Constitution de 1987 et 149 de la même Constitution, ainsi que les articles 509 et 1000 du Code pénal de 2020 (les articles 509 et 1000 n'ont pas été trouvés dans les sources fournies) : a) Être haïtien d'origine et n'avoir jamais renoncé à sa nationalité; b) Être âgé de trente-cinq (35) ans au jour des élections; c) Être en possession de ses droits civils et politiques et n'avoir jamais été condamné à une peine pénale; d) Être propriétaire d'un immeuble en Haïti et avoir une résidence habituelle dans le pays; e) Être résident dans le pays pendant cinq (5) années consécutives avant la date des élections. Les articles 509 et 1000 du Code pénal de 2020 n'ont pas été trouvés dans les sources fournies, donc leur contenu n'est pas disponible pour être inclus dans la réponse. Used_sources: [1]"
+ },
+ {
+  "id": "ht-pm-choice",
+  "language": "ht",
+  "seconds": 73.7,
+  "code": null,
+  "cited": [
+   "CONST:159",
+   "CONST:169-1",
+   "PENAL:1030"
+  ],
+  "targets_covered": "0/1",
+  "warnings": [
+   "demo_unverified",
+   "language_fallback",
+   "not_in_force",
+   "amended_article"
+  ],
+  "answer": "Dapre Kòd penal 2020 a (dekrè ki pibliye men ki pa an vigè ; se pa lalwa penal k ap aplike kounye a) :\n\nPremier Ministre chosit les Ministres et les Secrétaires d'État, mais ils restent responsables pour leurs fonctions. Le Premier Ministre exécute les lois et peut exercer un pouvoir réglementaire, mais ne peut jamais suspendre, interdire ou se dispenser de les exécuter. Les Ministres nomment certains agents de la Fonction Publique par délégation du Premier Ministre. Le décret du 11 mars 2020 prévoyait des séminaires de formation sur le Code pénal pour les magistrats et autres fonctionnaires."
+ }
+]

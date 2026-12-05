@@ -1,0 +1,126 @@
+# JuriPredict — private demonstration deployment (one server, CPU).
+#
+#   docker compose --env-file deploy/.env.deploy -f deploy/docker-compose.yml up -d --build
+#
+# All services share ONE network namespace (the "db" service), exactly like the
+# laptop demo: PostgreSQL, Ollama and the AI engine are reachable on 127.0.0.1
+# only, so the engine's guardrails (loopback *_test database, loopback LLM) stay
+# active unchanged. Only Caddy's 80/443 are published.
+#
+# Corpus: deploy/corpus/demo-corpus.sql.gz (versioned, checksummed by
+# MANIFEST.json) is loaded on the first start of an empty "pgdata" volume.
+# Legal status: unreviewed demo corpus. The backend runs with NODE_ENV=staging;
+# with NODE_ENV=production it disables demo mode by design (see deploy/README.md).
+name: juripredict
+
+services:
+  db:
+    image: pgvector/pgvector:0.8.7-pg17-trixie
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env.deploy}
+      POSTGRES_DB: juripredict_demo_test
+    command: ["postgres", "-c", "listen_addresses=127.0.0.1"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/initdb:/docker-entrypoint-initdb.d:ro
+      - ./corpus:/corpus:ro
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "juripredict_demo_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 60s
+
+  ollama:
+    image: ollama/ollama:0.40.21
+    restart: unless-stopped
+    network_mode: service:db
+    depends_on: { db: { condition: service_started } }
+    environment:
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
+      OLLAMA_KEEP_ALIVE: 30m
+    entrypoint: ["sh", "/deploy/ollama/entrypoint.sh"]
+    volumes:
+      - ollama:/root/.ollama
+      - ./ollama:/deploy/ollama:ro
+
+  ai-engine:
+    build: { context: ../ai-engine }
+    restart: unless-stopped
+    network_mode: service:db
+    depends_on:
+      db: { condition: service_healthy }
+      ollama: { condition: service_started }
+    environment:
+      AI_ENGINE_SERVICE_TOKEN: ${AI_ENGINE_SERVICE_TOKEN:?set AI_ENGINE_SERVICE_TOKEN}
+      AI_ENGINE_DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@127.0.0.1:5432/juripredict_demo_test
+      AI_ENGINE_DEMO_MODE: unverified_local_demo
+      AI_ENGINE_OLLAMA_BASE_URL: http://127.0.0.1:11434
+      AI_ENGINE_OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
+      AI_ENGINE_LOCAL_CREOLE_TRANSLATION: "false"
+      AI_ENGINE_CONSTITUTION_AMENDMENT: "false"
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+
+  backend:
+    build: { context: ../backend }
+    restart: unless-stopped
+    network_mode: service:db
+    depends_on:
+      db: { condition: service_healthy }
+      ai-engine: { condition: service_started }
+    environment:
+      NODE_ENV: staging
+      HOST: 127.0.0.1
+      PORT: "3000"
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@127.0.0.1:5432/juripredict_demo_test
+      DB_HOST: 127.0.0.1
+      DB_PORT: "5432"
+      DB_USER: postgres
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_DATABASE: juripredict_demo_test
+      DB_SSL: "false"
+      SUPABASE_URL: ${SUPABASE_URL:?set SUPABASE_URL}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:?set SUPABASE_ANON_KEY}
+      CORS_ORIGINS: https://${DOMAIN}
+      AI_ENGINE_BASE_URL: http://127.0.0.1:8000
+      AI_ENGINE_SERVICE_TOKEN: ${AI_ENGINE_SERVICE_TOKEN}
+      AI_ENGINE_DEMO_MODE: unverified_local_demo
+      AI_ENGINE_ALLOWED_HOSTS: 127.0.0.1
+      AI_ENGINE_ALLOWED_PORTS: "8000"
+      AI_ENGINE_ALLOW_LOCALHOST: "true"
+      AI_ENGINE_ANSWER_TIMEOUT_MS: "300000"
+      AI_ENGINE_ANALYSIS_TIMEOUT_MS: "120000"
+      AI_STREAMING_ENABLED: ${AI_STREAMING_ENABLED:-false}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      LAMBBI_API_KEY: ${LAMBBI_API_KEY:-}
+      OBSERVE_ENABLED: "false"
+
+  web:
+    build:
+      context: ../frontend
+      args:
+        VITE_API_BASE_URL: https://${DOMAIN:?set DOMAIN}
+        VITE_SUPABASE_URL: ${SUPABASE_URL}
+        VITE_SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
+        VITE_AI_STREAMING: ${AI_STREAMING_ENABLED:-false}
+    restart: unless-stopped
+    network_mode: service:db
+    depends_on: { backend: { condition: service_started } }
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  ollama:
+  caddy_data:
+  caddy_config:

@@ -1,6 +1,27 @@
 from collections.abc import Sequence
 
 
+def reciprocal_rank_fusion_many(
+    rankings: Sequence[Sequence[dict]], *, constant: int = 60, limit: int,
+    weights: Sequence[float] | None = None,
+) -> list[dict]:
+    """Fuse independently ranked query lists without flattening their rank positions."""
+    if constant < 1 or limit < 1:
+        raise ValueError("constant and limit must be positive")
+    if weights is not None and (len(weights) != len(rankings) or any(weight < 0 for weight in weights)):
+        raise ValueError("weights must be non-negative and match the number of rankings")
+    merged: dict[str, dict] = {}
+    for query_index, ranking in enumerate(rankings):
+        weight = weights[query_index] if weights is not None else 1.0
+        for rank, row in enumerate(ranking, start=1):
+            item = merged.setdefault(row["chunk_id"], {**row, "rrf_score": 0.0})
+            item["rrf_score"] += weight / (constant + rank)
+    ranked = sorted(merged.values(), key=lambda item: (-item["rrf_score"], item["chunk_id"]))[:limit]
+    for final_rank, item in enumerate(ranked, start=1):
+        item["final_rank"] = final_rank
+    return ranked
+
+
 def reciprocal_rank_fusion(
     dense: Sequence[dict], lexical: Sequence[dict], *, constant: int = 60, limit: int
 ) -> list[dict]:
