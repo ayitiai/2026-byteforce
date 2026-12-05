@@ -1,0 +1,108 @@
+[
+ {
+  "id": "ht-arrest-without-warrant",
+  "language": "ht",
+  "seconds": 88.4,
+  "code": null,
+  "cited": [
+   "PENAL:771"
+  ],
+  "targets_covered": "0/1",
+  "warnings": [
+   "demo_unverified",
+   "language_fallback",
+   "not_in_force"
+  ],
+  "answer": "Dapre Kòd penal 2020 a (dekrè ki pibliye men ki pa an vigè ; se pa lalwa penal k ap aplike kounye a) :\n\nL'évasion est punissable selon le Code pénal de 2020. Une personne détenue peut être condamnée à un emprisonnement de 1 à 3 ans et une amende de 50 000 à 100 000 gourdes pour évasion. Si l'évasion est commise avec violence, effraction ou corruption, la peine est de 3 à 5 ans d'emprisonnement et une amende de 100 000 à 150 000 gourdes. Les autres infractions pénales sont également régies par ce code."
+ },
+ {
+  "id": "ht-theft-law",
+  "language": "ht",
+  "seconds": 85.5,
+  "code": null,
+  "cited": [
+   "PENAL:476"
+  ],
+  "targets_covered": "0/1",
+  "warnings": [
+   "demo_unverified",
+   "language_fallback",
+   "unsupported_reference",
+   "not_in_force"
+  ],
+  "answer": "Dapre Kòd penal 2020 a (dekrè ki pibliye men ki pa an vigè ; se pa lalwa penal k ap aplike kounye a) :\n\nLe vol est défini comme la soustraction frauduleuse de la chose d'autrui dans le Code pénal haïtien. Cette définition est trouvée dans le Code pénal (Décret du 11 mars 2020, Le Moniteur spécial n° 10 du 24 juin 2020) — Article 451, pages PDF 100-101."
+ },
+ {
+  "id": "ht-48-hours-before-judge",
+  "language": "ht",
+  "seconds": 98.1,
+  "code": null,
+  "cited": [
+   "CONST:26"
+  ],
+  "targets_covered": "1/1",
+  "warnings": [
+   "demo_unverified",
+   "language_fallback"
+  ],
+  "answer": "La Constitution de la République d'Haïti stipule que personne ne peut être maintenu en détention s'il n'a pas comparu devant un juge dans les 48 heures suivant son arrestation et si ce juge n'a pas confirmé la détention par décision motivée. En cas de délit ou de crime, le prévenu peut se pourvoir devant le Doyen du Tribunal de Première Instance sans permission préalable, sur simple mémoire, pour statuer sur la légalité de l'arrestation et de la détention. Les articles 129 et 46 du Code pénal prévoient des sanctions pour les personnes déjà condamées pour des infractions passibles d'emprisonnement de dix ans qui commettent une infraction similaire dans un délai de cinq ou dix ans respectivement. Ces articles ne couvrent pas les cas où le prévenu n'a pas comparu devant un juge dans les 48 heures suivant son arrestation, ce qui est la base de la question posée."
+ },
+ {
+  "id": "fr-multi-explicit-three",
+  "language": "fr",
+  "seconds": 56.8,
+  "code": "insufficient_evidence",
+  "cited": [],
+  "targets_covered": "0/3",
+  "warnings": [
+   "demo_unverified"
+  ],
+  "answer": "Les sources disponibles ne permettent pas de répondre de manière fiable à cette question. Aucune réponse n'a été inventée. Reformulez la question ou consultez un professionnel du droit."
+ },
+ {
+  "id": "fr-multi-cross-document",
+  "language": "fr",
+  "seconds": 76.5,
+  "code": null,
+  "cited": [
+   "CONST:21"
+  ],
+  "targets_covered": "0/2",
+  "warnings": [
+   "demo_unverified",
+   "unsupported_reference"
+  ],
+  "answer": "Une arrestation sans mandat n'est pas permise par la Constitution haïtienne. Selon l'article 21-1 de la Constitution, le crime de Haute Trahison est puni de la peine des Travaux forcés à perpétuité sans commutation de peine. Cependant, la Constitution n'interdit pas formellement une arrestation sans mandat. Pour ce qui est du vol, le Code pénal prévoit une peine de 1 à 5 ans de prison pour les infractions de vol, conformément à l'article 476 du Code pénal ."
+ },
+ {
+  "id": "fr-president-conditions",
+  "language": "fr",
+  "seconds": 93.9,
+  "code": null,
+  "cited": [
+   "CONST:135",
+   "CONST:147"
+  ],
+  "targets_covered": "1/1",
+  "warnings": [
+   "demo_unverified",
+   "amended_article"
+  ],
+  "answer": "Pour être élu Président de la République d'Haïti, il faut : a) Etre haïtien d'origine et n'avoir jamais renoncé à sa nationalité; b) Etre âgé de trente-cinq (35) ans au jour des élections; c) Jouir de ses droits civils et politiques et n'avoir jamais été condamné à une peine pénale pour crime de droit commun; d) Etre propriétaire en biens immobiliers d'un immeuble et avoir une résidence habituelle dans le pays; e) Résider dans le pays pendant cinq (5) années consécutives avant la date des élections. Les autres conditions sont définies dans les articles 149 et 149-1 de la Constitution de 1987, qui stipulent que le Président provisoire ne peut se porter candidat à la prochaine élection présidentielle. Les articles du Code pénal ne sont pas pertinents pour cette question."
+ },
+ {
+  "id": "ht-pm-choice",
+  "language": "ht",
+  "seconds": 62.3,
+  "code": null,
+  "cited": [
+   "CONST:159"
+  ],
+  "targets_covered": "0/1",
+  "warnings": [
+   "demo_unverified",
+   "amended_article"
+  ],
+  "answer": "Premier Ministre chwazi kiyès ki fè exécuter les Lois. Difèrèntiye, il pa fè exécuter les Lois, Actes et Décrets, pa suspendre, pa interrompre ou pa se dispenser de les exécuter. Premier Ministre pa paie exécuter kiyès ki fè exécuter par Président de la République."
+ }
+]

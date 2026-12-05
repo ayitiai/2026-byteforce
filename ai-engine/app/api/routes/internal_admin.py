@@ -39,6 +39,8 @@ class RetrievalTest(BaseModel):
     query: str = Field(min_length=3, max_length=1000)
     corpus: CorpusId = "GLOBAL_MULTI_CORPUS_RAG"
     top_k: int = Field(default=4, ge=1, le=20)
+    language: Literal["fr", "ht"] = "fr"
+    translated_query: str | None = Field(default=None, min_length=3, max_length=1000)
 
 
 class EvaluationStart(BaseModel):
@@ -111,7 +113,10 @@ async def retrieval_test(body: RetrievalTest, request: Request, authorization: s
     authenticate(request, authorization)
     service, _, _ = _state(request)
     try:
-        passages, routed = await service.search(body.query, [body.corpus], body.top_k)
+        passages, routed = await service.search(
+            body.query, [body.corpus], body.top_k, language=body.language,
+            translated_question=body.translated_query,
+        )
     except (DemoRetrievalUnavailable, EmbeddingRuntimeNotReady):
         raise HTTPException(status_code=503, detail={"code": "retrieval_not_ready"}) from None
     return {

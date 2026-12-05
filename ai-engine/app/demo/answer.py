@@ -28,6 +28,8 @@ from app.demo.constitution_versions import (
 from app.demo.legal_time import FUTURE_VERSION_WARNING, penal_applicability_refusal, temporal_intent
 from app.demo.llm import LLMUnavailable, OllamaClient
 from app.demo.retrieval import CORPORA, DemoRetrievalRepository
+from app.demo.query_expansion import SearchPlan, creole_gloss, plan_search, split_subquestions
+from app.retrieval.fusion import reciprocal_rank_fusion, reciprocal_rank_fusion_many
 
 logger = logging.getLogger(__name__)
 
@@ -113,7 +115,9 @@ _FOREIGN = re.compile(
 _CONSTITUTIONAL_CUE = re.compile(r"(?i)\b(constitution\w*|konstitisyon\w*)\b")
 _PENAL_CUE = re.compile(
     r"(?i)\b(p[ée]nal\w*|peines?|infractions?|crimes?|d[ée]lits?|contraventions?|emprisonnement|amendes?|"
-    r"krim|prizon|vol(?:eur)?s?|meurtres?|assassinats?|viols?)\b"
+    # "prizon" (prison) is not a penal cue: detention guarantees are constitutional
+    # (art. 24 to 27), so a question about prison is searched in both corpora.
+    r"krim|vol(?:eur)?s?|meurtres?|assassinats?|viols?)\b"
 )
 
 
@@ -285,15 +289,18 @@ class DemoAnswerService:
 
     @property
     def settings(self) -> dict:
+        translation_models = []
+        if self._translator is not None:
+            translation_models.append(self._translator.model)
+        if self._local_creole_translation:
+            translation_models.append("local")
         return {
             "top_k": self._top_k,
             "passage_chars": self._passage_chars,
             "first_passage_chars": self._first_passage_chars,
             "citation_grounding": self._citation_grounding,
             "answer_words": self._answer_words,
-            "creole_translation": "+".join(
-                [self._translator.model] * bool(self._translator) + ["local"] * self._local_creole_translation
-            ) or "off",
+            "creole_translation": "+".join(translation_models) or "off",
         }
 
     def configure(self, *, top_k: int | None = None, passage_chars: int | None = None,
@@ -312,11 +319,38 @@ class DemoAnswerService:
         if first_passage_chars is not None:
             self._first_passage_chars = first_passage_chars
 
-    async def search(self, question: str, corpora: list[str], top_k: int | None = None) -> tuple[list[dict], bool]:
-        """Retrieval exactly as answers use it (routing, corpus balance), without generation."""
-        corpora, routed = route_corpora(question, [c for c in corpora if c != "GLOBAL_MULTI_CORPUS_RAG"])
-        vector = await self._embedding.embed_query(question)
-        return await self._search(question, vector, corpora, top_k), routed
+    async def search(
+        self, question: str, corpora: list[str], top_k: int | None = None, *, language: str = "fr",
+        translated_question: str | None = None,
+    ) -> tuple[list[dict], bool]:
+        """Retrieval exactly as answers use it (query plan, routing, corpus balance), without generation."""
+        corpora = [c for c in corpora if c != "GLOBAL_MULTI_CORPUS_RAG"]
+        translated = translated_question
+        if language == "ht" and translated is None and self._needs_model_translation(question):
+            translated = await self._search_translation(question)
+        plan = plan_search(question, translated, language=language)
+        corpora, routed = route_corpora(" ".join(plan.queries), corpora)
+        passages, _ = await self._search_plan(plan, corpora, top_k)
+        return passages, routed
+
+    def _needs_model_translation(self, question: str) -> bool:
+        """Whether to translate a Creole question for search.
+
+        The local model mistranslates Creole (docs/rag-quality/), so when the
+        deterministic gloss recognises the question only an external translator
+        is tried (no local fallback); the local model is asked only when the gloss
+        recognises nothing.
+        """
+        return self._translator is not None or not creole_gloss(question)
+
+    async def _search_translation(self, question: str) -> str | None:
+        if creole_gloss(question):
+            return await self._translator.to_french(question) if self._translator is not None else None
+        return await self._translate_for_search(question)
+
+    def _context_limit(self, question: str, translated: str | None = None) -> int:
+        """Passages given to the model: one more per extra explicit sub-question (max 8)."""
+        return min(8, self._top_k + max(0, len(split_subquestions(question)) - 1))
 
     def _cache_key(self, request: AnswerRequest) -> tuple:
         question = " ".join(request.question.lower().split())
@@ -400,20 +434,18 @@ class DemoAnswerService:
         # retrieval only; the answer is still written in Creole.
         stages: dict[str, float] = {}
         mark = time.perf_counter()
-        search_question = request.question
-        if language == "ht":
+        translated = None
+        if language == "ht" and self._needs_model_translation(request.question):
             await stage("translating_question")
-            search_question = await self._translate_for_search(request.question)
+            translated = await self._search_translation(request.question)
             mark = _stage(stages, "translate_question", mark)
         excerpt = document.text[:DOCUMENT_EXCERPT_CHARS] if document is not None else ""
-        if document is not None:
-            # The corpus is searched with the question and the start of the document.
-            search_question = f"{search_question} {excerpt[:DOCUMENT_SEARCH_CHARS]}"
-        corpora, routed = route_corpora(f"{request.question} {search_question}", corpora)
-        vector = await self._embedding.embed_query(search_question)
-        mark = _stage(stages, "embed", mark)
+        # With a document, the corpus is searched with the question and the start of the document.
+        document_hint = excerpt[:DOCUMENT_SEARCH_CHARS] if document is not None else ""
+        plan = plan_search(request.question, translated, language=language, document_hint=document_hint)
+        corpora, routed = route_corpora(" ".join(plan.queries), corpora)
         await stage("retrieving")
-        passages, repealed = await self._search_versions(search_question, vector, corpora)
+        passages, repealed = await self._search_plan(plan, corpora, self._context_limit(request.question))
         await stage("retrieved", passages=len(passages))
         mark = _stage(stages, "retrieve", mark)
         base = {
@@ -472,7 +504,9 @@ class DemoAnswerService:
         # The small model cites nearly every source it was given (inline and in
         # used_sources): keep only the passages that best support some sentence.
         await stage("validating_citations")
-        used = await self._ground_citations(answer, used, labels)
+        # Each explicit part of a multi-part question keeps its closest cited source.
+        grounding_queries = tuple(plan.queries[i] for i in plan.facet_indexes)
+        used = await self._ground_citations(answer, used, labels, grounding_queries)
         mark = _stage(stages, "ground_citations", mark)
 
         # Renumber inline markers to the citation order shown by the frontend.
@@ -546,6 +580,39 @@ class DemoAnswerService:
     async def _search(self, question: str, vector: list[float], corpora: list[str], top_k: int | None = None) -> list[dict]:
         return (await self._search_versions(question, vector, corpora, top_k))[0]
 
+    async def _search_plan(
+        self, plan: SearchPlan, corpora: list[str], top_k: int | None = None,
+    ) -> tuple[list[dict], list[str]]:
+        """Searches every query of the plan and fuses the rankings (weighted RRF).
+
+        The best passage of each facet (explicit sub-question) keeps a place in
+        the result, so a multi-part question does not lose one of its parts.
+        """
+        limit = top_k or self._top_k
+        rankings: list[list[dict]] = []
+        repealed: set[str] = set()
+        # Each query is searched to the final limit (searching twice as deep was
+        # measured worse on multi-article questions: docs/rag-quality/).
+        for query in plan.queries:
+            vector = await self._embedding.embed_query(query)
+            passages, removed = await self._search_versions(query, vector, corpora, limit)
+            rankings.append(passages)
+            repealed.update(removed)
+        unique = len({p["chunk_id"] for ranking in rankings for p in ranking})
+        if not unique:
+            return [], sorted(repealed)
+        fused = reciprocal_rank_fusion_many(rankings, constant=60, limit=unique, weights=plan.weights)
+        guaranteed: list[str] = []
+        for index in plan.facet_indexes:
+            best = next((p for p in rankings[index] if p["chunk_id"] not in guaranteed), None)
+            if best is not None:
+                guaranteed.append(best["chunk_id"])
+        guaranteed = guaranteed[:limit]
+        kept = [p for p in fused if p["chunk_id"] in guaranteed]
+        kept += [p for p in fused if p["chunk_id"] not in guaranteed][:limit - len(kept)]
+        kept.sort(key=lambda p: -p["rrf_score"])
+        return kept, sorted(repealed)
+
     async def _search_versions(
         self, question: str, vector: list[float], corpora: list[str], top_k: int | None = None
     ) -> tuple[list[dict], list[str]]:
@@ -604,14 +671,17 @@ class DemoAnswerService:
         replacements = await self._repository.source_articles(AMENDMENT_SOURCE_KEY, wanted) if wanted else {}
         return select_versions(passages, question, replacements)
 
-    async def _ground_citations(self, answer: str, used: list[str], labels: dict[str, dict]) -> list[str]:
+    async def _ground_citations(self, answer: str, used: list[str], labels: dict[str, dict],
+                                questions: tuple[str, ...] = ()) -> list[str]:
         """Keeps the cited passages that actually support the answer.
 
         The main passage is the one closest to the whole answer (E5 query vs the
         passages as shown to the model). Another cited passage is kept only if,
         for at least one claim (sentence or enumerated item), it scores at least
-        GROUNDING_MARGIN above the main passage. At least one passage always
-        remains; on any embedding error the model's own citations are kept.
+        GROUNDING_MARGIN above the main passage, or if it is the cited passage
+        closest to one of the question's explicit parts (`questions`): a
+        multi-part answer keeps one source per part. At least one passage
+        always remains; on any embedding error the model's own citations are kept.
         """
         if not self._citation_grounding or len(used) <= 1:
             return used
@@ -627,6 +697,9 @@ class DemoAnswerService:
             main = whole.index(max(whole))
             keep = {used[main]}
             logger.debug("citation_grounding whole=%s", [round(x, 3) for x in whole])
+            for query in questions:
+                scores = scores_for(await self._embedding.embed_query(query))
+                keep.add(used[scores.index(max(scores))])
             for claim in split_claims(answer):
                 scores = scores_for(await self._embedding.embed_query(claim))
                 logger.debug("citation_grounding claim=%r deltas=%s", claim[:40],

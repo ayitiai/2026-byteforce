@@ -1,0 +1,12 @@
+{
+  "file": "demo-corpus.sql.gz",
+  "sha256": "4a83d2881544099444eaee854ca78decc6470fc106360c83aae06093d804bbf0",
+  "bytes": 3386121,
+  "exported_on": "2026-12-05",
+  "content": "pg_dump --schema=demo (sources, passages, embeddings) of the hackathon demo index",
+  "postgres_major": 17,
+  "pgvector": "0.8.7",
+  "embedding": {"model" : "intfloat/multilingual-e5-small", "revision" : "fd1525a9fd15316a2d503bf26ab031a61d056e98", "preprocessing" : "e5-prefix-normalize-v1", "dimensions" : 384},
+  "legal_status": "unreviewed / not legally verified (enforced by CHECK constraints)",
+  "sources": [{"source_key" : "constitution-haiti-1987", "corpus_id" : "CONSTITUTIONAL_RAG", "source_sha256" : "aa09a9c5d3d979b69dc84f3624a375a22e1226bd167c22d322b2adc7ff351221", "extraction_method" : "embedded_text_layer", "review_status" : "unreviewed", "legal_verification" : "not_verified", "chunks" : 460, "embeddings" : 460}, {"source_key" : "constitution-haiti-amendment-2011-derived", "corpus_id" : "CONSTITUTIONAL_RAG", "source_sha256" : "3932f6a3a9c808f978839aed820456b12e9a39578c7da84574bf8da8efa74ccb", "extraction_method" : "tesseract_ocr_fra", "review_status" : "unreviewed", "legal_verification" : "not_verified", "chunks" : 82, "embeddings" : 82}, {"source_key" : "penal-code-2020", "corpus_id" : "PENAL_RAG", "source_sha256" : "0a29240986269f0a370585b416755d613811b3e90e6386ad4e89a6c562c893fe", "extraction_method" : "tesseract_ocr_fra", "review_status" : "unreviewed", "legal_verification" : "not_verified", "chunks" : 1011, "embeddings" : 1011}]
+}
