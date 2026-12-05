@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT))
 import asyncpg  # noqa: E402
 
 from app.demo.layout_segmentation import segment_two_column_pages  # noqa: E402
-from app.demo.segmentation import DemoPassage, segment_by_page, segment_pages  # noqa: E402
+from app.demo.segmentation import DemoPassage, apply_header_corrections, segment_by_page, segment_pages  # noqa: E402
 from app.embedding.multilingual_e5_small import (  # noqa: E402
     APPROVED_MODEL_REVISION,
     MODEL_ID,
@@ -35,6 +35,10 @@ from app.embedding.multilingual_e5_small import (  # noqa: E402
 MAX_PASSAGE_TOKENS = 480  # below the 512-token E5 limit, prefix included
 
 SOURCES = {
+    # Demo default: the embedded text layer (run-20261125), kept because the new
+    # segmentation separates article 149 (vacancy) from 147, which pushes
+    # article 135 out of the top passages for "conditions pour être élu
+    # Président" until a reranker is added (docs/legal-corpus/CONSTITUTION_1987_RESEGMENTATION.md).
     "constitution-haiti-1987": {
         "pages": ROOT / "data/document-artifacts/constitution-haiti-1987/run-20261125/extracted-pages.jsonl",
         "pdf": ROOT / "data/source-originals/constitution/constitution-haiti-1987-dgb.pdf",
@@ -49,6 +53,30 @@ SOURCES = {
             "Texte original de 1987 issu de la couche texte du PDF (qualité OCR dégradée). La loi constitutionnelle "
             "de 2011 (Moniteur n° 96 du 19 juin 2012) n'est pas indexée : plusieurs articles, dont 134 et 135, ont été "
             "modifiés. Applicabilité non vérifiée."
+        ),
+    },
+    # Re-segmented 1987 text (opt-in): new OCR (Tesseract fra, 300 dpi, 5 Dec 2026)
+    # of the same verified PDF; all 499 articles separate (1-298 complete, 149
+    # apart from 147). Article numbers corrected only where checked on the page
+    # image (header-corrections.json); article text unchanged. Loaded under the
+    # same source key: build_demo_index.py constitution-haiti-1987-reocr
+    "constitution-haiti-1987-reocr": {
+        "source_key": "constitution-haiti-1987",
+        "pages": ROOT / "data/document-artifacts/constitution-haiti-1987/run-20261205-ocr/extracted-pages.jsonl",
+        "header_corrections": ROOT / "data/document-artifacts/constitution-haiti-1987/run-20261205-ocr/header-corrections.json",
+        "strip_header_noise": True,
+        "pdf": ROOT / "data/source-originals/constitution/constitution-haiti-1987-dgb.pdf",
+        "sha256": "aa09a9c5d3d979b69dc84f3624a375a22e1226bd167c22d322b2adc7ff351221",
+        "corpus_id": "CONSTITUTIONAL_RAG",
+        "title": "Constitution de la République d'Haïti du 29 mars 1987",
+        "document_type": "constitution",
+        "document_version": "PDF publié par la DGB (budget.gouv.ht) ; OCR Tesseract du 5 décembre 2026, non relu",
+        "official_url": "https://budget.gouv.ht/storage/app/uploads/public/5f4/5d6/08d/5f45d608db0a3669745147.pdf",
+        "extraction_method": "tesseract_ocr_fra",
+        "applicability_note": (
+            "Texte original de 1987 (OCR non relu ; numéros d'articles corrigés seulement après contrôle sur l'image). "
+            "La loi constitutionnelle de 2011 (Moniteur n° 96 du 19 juin 2012) a modifié ou abrogé plusieurs articles, "
+            "dont 134, 135, 137 et 149. Applicabilité non vérifiée."
         ),
     },
     "penal-code-2020": {
@@ -117,8 +145,14 @@ async def _load_source(conn, key: str, spec: dict, provider, mode: str | None = 
         passages = segment_two_column_pages(records)
     else:
         pages = [json.loads(line) for line in spec["pages"].read_text(encoding="utf-8").splitlines() if line.strip()]
-        segmenter = segment_by_page if mode == "page" else segment_pages
-        passages = segmenter([(p["pdf_page"], p["text_original"]) for p in pages])
+        records = [(p["pdf_page"], p["text_original"]) for p in pages]
+        if mode == "page":
+            passages = segment_by_page(records)
+        else:
+            passages = segment_pages(records, strip_noise=spec.get("strip_header_noise", False))
+            if spec.get("header_corrections"):
+                corrections = json.loads(spec["header_corrections"].read_text(encoding="utf-8"))["corrections"]
+                passages = apply_header_corrections(passages, corrections)
     tokenizer = provider._encoder.tokenizer  # tokenizer of the pinned model
     count = lambda text: len(tokenizer(f"passage: {text}", add_special_tokens=True)["input_ids"])  # noqa: E731
 
@@ -134,12 +168,13 @@ async def _load_source(conn, key: str, spec: dict, provider, mode: str | None = 
         print(f"{key}: embedded {min(start + 16, len(texts))}/{len(texts)}", flush=True)
 
     async with conn.transaction():
-        await conn.execute("DELETE FROM demo.source WHERE source_key = $1", key)
+        source_key = spec.get("source_key", key)
+        await conn.execute("DELETE FROM demo.source WHERE source_key = $1", source_key)
         source_id = await conn.fetchval(
             """INSERT INTO demo.source (source_key, corpus_id, title, document_type, source_sha256,
                    document_version, official_url, extraction_method, applicability_note)
                VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id""",
-            key, spec["corpus_id"], spec["title"], spec["document_type"], spec["sha256"],
+            source_key, spec["corpus_id"], spec["title"], spec["document_type"], spec["sha256"],
             spec["document_version"], spec["official_url"], spec["extraction_method"], spec["applicability_note"],
         )
         for (index, passage, part_index, part_count, text), vector in zip(rows, vectors, strict=True):
@@ -151,7 +186,7 @@ async def _load_source(conn, key: str, spec: dict, provider, mode: str | None = 
                        structure_context, text_original, text_normalized, text_sha256,
                        chunker_version, normalizer_version)
                    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING id""",
-                source_id, f"{key}:{index:04d}:{part_index}", passage.article_number,
+                source_id, f"{source_key}:{index:04d}:{part_index}", passage.article_number,
                 passage.article_number_status, label, passage.header_raw, part_index, part_count,
                 passage.page_start, passage.page_end, passage.structure_context,
                 passage.text_original, text, checksum, passage.chunker_version, passage.normalizer_version,

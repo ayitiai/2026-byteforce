@@ -1,0 +1,71 @@
+{
+ "settings": {
+  "top_k": 4,
+  "passage_chars": 600,
+  "first_passage_chars": 1200,
+  "citation_grounding": true,
+  "answer_words": 150,
+  "creole_translation": "gpt-5.4-mini-2026-03-17",
+  "llm_model": "qwen2.5:3b",
+  "temperature": 0.1,
+  "abstain_without_sources": true
+ },
+ "cases": [
+  {
+   "id": "art135-global",
+   "question": "Quelles sont les conditions pour être élu Président de la République ?",
+   "language": "fr",
+   "user": "A",
+   "seconds": 96.27,
+   "status": "success",
+   "code": null,
+   "cited": [
+    "constitution-haiti-1987 | art. 135",
+    "constitution-haiti-1987 | art. 147"
+   ],
+   "warnings": [
+    "demo_unverified",
+    "amended_article"
+   ],
+   "cache_message": null,
+   "answer": "Pour être élu Président de la République d'Haïti, il faut : a) Etre haïtien d'origine et n'avoir jamais renoncé à sa nationalité; b) Etre âgé de trente-cinq (35) ans au jour des élections; c) Jouir de ses droits civils et politiques et n'avoir jamais été condamné à une peine pénale; d) Etre propriétaire en biens immobiliers d'un immeuble et avoir une résidence habituelle dans le pays; e) Résider dans le pays pendant cinq (5) années consécutives avant la date des élections. Les autres conditions mentionnées dans les articles 147 et 149 de la Constitution sont liées à l'exercice du pouvoir exécutif et à la vacance de la présidence, mais ne sont pas requises pour être élu. Concernant les articles du Code pénal, ils ne sont pas pertinents pour la question de l'élection du Président. [1], [2]"
+  },
+  {
+   "id": "art135-explicit",
+   "question": "Que dit l'article 135 de la Constitution ?",
+   "language": "fr",
+   "user": "A",
+   "seconds": 83.24,
+   "status": "success",
+   "code": null,
+   "cited": [
+    "constitution-haiti-1987 | art. 135"
+   ],
+   "warnings": [
+    "demo_unverified",
+    "amended_article"
+   ],
+   "cache_message": null,
+   "answer": "Article 135 de la Constitution de la République d'Haïti stipule que pour être élu Président de la République, il faut : être d'origine haïtienne et n'avoir jamais renoncé à sa nationalité [1]; avoir 35 ans ou plus au jour des élections [1]; disposer de ses droits civils et politiques et n'avoir jamais été condamné à une peine pénale [1]; posséder un immeuble en propriété dans le pays et avoir une résidence habituelle [1]; résider dans le pays pendant cinq années consécutives avant les élections [1]; avoir obtenu une décharge de gestion si on a été comptable de deniers publics [1]."
+  },
+  {
+   "id": "art137",
+   "question": "Qui choisit le Premier ministre selon la Constitution ?",
+   "language": "fr",
+   "user": "A",
+   "seconds": 73.55,
+   "status": "success",
+   "code": null,
+   "cited": [
+    "constitution-haiti-1987 | art. 137",
+    "constitution-haiti-1987 | art. 159"
+   ],
+   "warnings": [
+    "demo_unverified",
+    "amended_article"
+   ],
+   "cache_message": null,
+   "answer": "Selon les articles [1] et [2], le Président de la République choisit le Premier Ministre. Dans le cas où il n'y a pas de majorité au Parlement pour désigner un Premier Ministre, le Président de la République choisit son Premier Ministre en consultation avec le Président du Sénat et celui de la Chambre des Députés. Le choix doit être ratifié par le Parlement. [1] indique que le Premier Ministre exécute les lois et préside le Conseil des Ministres, mais ne peut jamais suspendre, interdire ou se dispenser de les exécuter. [2] précise que le Président de la République choisit un Premier Ministre parmi les membres du parti ayant la majorité au Parlement. Si aucun parti ne remporte la majorité, le Président de la République choisit son Premier Ministre en consultation avec le Président du Sénat et celui de la Chambre des Députés.  et  ne font pas directement référence au processus de nomination du Premier Ministre, mais couvrent d'autres aspects du gouvernement."
+  }
+ ]
+}

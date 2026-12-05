@@ -1,0 +1,17 @@
+== amendment=false split=balanced completed {'source_recall': 0.933, 'hit_at_1': 0.6, 'mrr': 0.733, 'citation_precision': None, 'abstention': None, 'avg_latency_s': None, 'errors': 0}
+   fr-const-president ['135'] ['147', '135', '137', '94-2'] 2
+   fr-const-capital ['1-1'] ['8', '1-1', '135', '147'] 2
+   fr-const-explicit ['135'] ['135', '285-1', '108', '98-3'] 1
+   fr-penal-legality ['3'] ['3', '160', '1056', '51'] 1
+   fr-penal-strict ['4'] ['7', '1056', '17', '4'] 4
+   fr-penal-computer ['588'] [None, None, '391', '588'] 4
+   fr-penal-explicit ['588'] ['588', '563', None, '941'] 1
+   fr-global-president ['135'] ['135', '147', '409', '7'] 1
+   ht-const-president ['135'] ['147', '135', '137', '94-2'] 2
+   ht-penal-legality ['3'] ['3', '1056', '209', None] 1
+   ht-const-age ['135'] ['135', '147', '409', '7'] 1
+   ht-const-pm ['137'] ['137', '1056', '159', None] 1
+   ht-const-mandate ['134-1'] ['147', '134-3', '150', '1056'] None
+   ht-const-capital ['1-1'] ['1-1', '1056', '298', '1056'] 1
+   ht-const-powers ['59'] ['59', '97', '98-3', '136'] 1
+done
