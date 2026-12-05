@@ -58,11 +58,13 @@ def _canonical_number(match: re.Match) -> tuple[str, bool]:
     suffix = (match.group("suffix") or "").strip().lower()
     spaced = any(" " in match.group(name) for name in ("main", "sub") if match.group(name))
     raw_main = re.sub(r"\s+", "", match.group("main"))
+    one_like = f"[{re.escape(_ONE_LIKE)}]"
     if main.endswith("mier") or main == "1er":
-        repaired = main not in {"premier", "1er"} or spaced
+        # "Article premier-l" (sub-article 1 read as "l"): the sub is repaired too.
+        repaired = main not in {"premier", "1er"} or spaced or re.search(one_like, sub) is not None
         main = "1"
+        sub = re.sub(one_like, "1", sub)
     else:
-        one_like = f"[{re.escape(_ONE_LIKE)}]"
         repaired = spaced or re.search(one_like, raw_main + sub) is not None
         main = re.sub(one_like, "1", raw_main)
         sub = re.sub(one_like, "1", sub)

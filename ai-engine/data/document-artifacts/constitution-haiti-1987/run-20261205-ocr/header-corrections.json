@@ -1,0 +1,70 @@
+{
+ "report_version": "juripredict-header-corrections/v1",
+ "document_id": "constitution-haiti-1987",
+ "source_sha256": "aa09a9c5d3d979b69dc84f3624a375a22e1226bd167c22d322b2adc7ff351221",
+ "ocr_run": "run-20261205-ocr",
+ "checked_on": "2026-12-05",
+ "method": "Each header line was located on the 300 dpi page render and read on the image. Only the article number is corrected; the article text is kept exactly as OCR produced it. Status in the index: 'repaired'. Legal review pending.",
+ "corrections": [
+  {
+   "page": 8,
+   "header_raw": "Article 35-3*",
+   "article_number": "35-3",
+   "evidence": "image p. 8 : « Article 35-3: La liberté syndicale est garantie » (OCR « 35-3* »)"
+  },
+  {
+   "page": 13,
+   "header_raw": "Article ‘63-1",
+   "article_number": "63-1",
+   "evidence": "image p. 13 : « Article 63-1: Le Conseil d'Administration de la Section Communale » (OCR « ‘63-1 »)"
+  },
+  {
+   "page": 14,
+   "header_raw": "Article 68 Le Mandat",
+   "article_number": "68",
+   "evidence": "image p. 14 : « Article 68 Le Mandat du Conseil Municipal » (aucun séparateur imprimé)"
+  },
+  {
+   "page": 15,
+   "header_raw": "Article \"79",
+   "article_number": "79",
+   "evidence": "image p. 15 : « Article 79: Le membre du Conseil Départemental » (OCR « \"79 »)"
+  },
+  {
+   "page": 15,
+   "header_raw": "Article 80-i",
+   "article_number": "80-1",
+   "evidence": "image p. 15 : « Article 80-1: Ont accès aux réunions » (OCR « 80-i »)"
+  },
+  {
+   "page": 21,
+   "header_raw": "Article 111—7",
+   "article_number": "111-7",
+   "evidence": "image p. 21 : « Article 111-7: Dans la huitaine de la réception » (OCR « 111—7 »)"
+  },
+  {
+   "page": 22,
+   "header_raw": "Article -113",
+   "article_number": "113",
+   "evidence": "image p. 22 : « Article 113: Sera déchu de sa qualité de Député » (OCR « -113 »)"
+  },
+  {
+   "page": 22,
+   "header_raw": "Article 1ll14-1",
+   "article_number": "114-1",
+   "evidence": "image p. 22 : « Article 114-1: Ils ne peuvent être en aucun temps poursuivis » (OCR « 1ll14-1 »)"
+  },
+  {
+   "page": 23,
+   "header_raw": "Article. 122",
+   "article_number": "122",
+   "evidence": "image p. 23 : « Article 122: Le droit d'objection doit être exercé » (OCR « Article. 122 »)"
+  },
+  {
+   "page": 43,
+   "header_raw": "Article ”?68-1",
+   "article_number": "268-1",
+   "evidence": "image p. 43 : premier chiffre endommagé à l'impression (« ?68-1 »). 268-1 déduit de l'ordre des articles (suit l'article 268, même page) et du contenu (auto-défense armée) — À VÉRIFIER sur une autre édition"
+  }
+ ]
+}

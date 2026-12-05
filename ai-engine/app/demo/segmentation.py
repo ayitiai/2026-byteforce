@@ -6,6 +6,7 @@ duplicated article number, yields a passage whose article is "unresolved" and
 whose label quotes the raw header. No article number is invented.
 """
 
+import re
 from collections import Counter
 from dataclasses import dataclass, field
 
@@ -67,11 +68,57 @@ def segment_by_page(pages: list[tuple[int, str]]) -> list[DemoPassage]:
     return passages
 
 
-def segment_pages(pages: list[tuple[int, str]]) -> list[DemoPassage]:
+# OCR noise in front of an article header ("• Article 231:", ", Article 45:",
+# "“- Article 96:", "» Article 44:"): 1 to 3 punctuation marks, including
+# typographic quotes, that are not part of the text.
+_HEADER_NOISE = re.compile(r"^(?P<indent>\s*)[,;:.·•*'\"`\-–—°?«»“”‘’„]{1,3}\s*(?=Article\b)")
+
+
+def strip_header_noise(text: str) -> str:
+    """Removes stray OCR punctuation before "Article" at the start of a line (text unchanged otherwise)."""
+    return "\n".join(_HEADER_NOISE.sub(r"\g<indent>", line) for line in text.split("\n"))
+
+
+def apply_header_corrections(passages: list["DemoPassage"], corrections: list[dict]) -> list["DemoPassage"]:
+    """Gives a number to unresolved headers checked by a person against the page image.
+
+    Each correction names the page, the header as extracted and the article
+    number read on the image. A matched passage becomes "repaired" and keeps the
+    raw header and the evidence in its notes. Unmatched corrections raise, so a
+    re-extraction never silently applies a correction to another passage.
+    """
+    used: set[int] = set()
+    for passage in passages:
+        if passage.article_number is not None or passage.header_raw is None:
+            continue
+        for index, correction in enumerate(corrections):
+            if index in used or passage.page_start != correction["page"]:
+                continue
+            if passage.header_raw.strip().startswith(correction["header_raw"]):
+                used.add(index)
+                passage.article_number = correction["article_number"]
+                passage.article_number_status = "repaired"
+                passage.article_label = f"Article {correction['article_number']}"
+                passage.notes = [*passage.notes, "article_number_from_image_checked_correction",
+                                 f"evidence: {correction['evidence']}"]
+                break
+    unused = [c for i, c in enumerate(corrections) if i not in used]
+    if unused:
+        raise ValueError(f"header corrections not matched: {unused}")
+    numbers = Counter(p.article_number for p in passages if p.article_number)
+    duplicated = sorted(n for n, c in numbers.items() if c > 1)
+    if duplicated:
+        raise ValueError(f"header corrections create duplicate article numbers: {duplicated}")
+    return passages
+
+
+def segment_pages(pages: list[tuple[int, str]], *, strip_noise: bool = False) -> list[DemoPassage]:
     """Segment (page_number, text) pairs into labelled article passages."""
     raw_lines: list[str] = []
     line_pages: list[int] = []
     for page_number, text in pages:
+        if strip_noise:
+            text = strip_header_noise(text)
         page_lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
         raw_lines.extend(page_lines)
         line_pages.extend([page_number] * len(page_lines))

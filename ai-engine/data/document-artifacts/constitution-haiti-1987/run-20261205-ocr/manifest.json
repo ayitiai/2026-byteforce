@@ -1,0 +1,18 @@
+{
+  "manifest_version": "juripredict-ocr-run/v1",
+  "document_id": "constitution-haiti-1987",
+  "input_pdf": "constitution-haiti-1987-dgb.pdf",
+  "source_sha256": "aa09a9c5d3d979b69dc84f3624a375a22e1226bd167c22d322b2adc7ff351221",
+  "page_count": 50,
+  "extraction_method": "tesseract_ocr_fra",
+  "tesseract_version": "5.4.0.20240606",
+  "tesseract_language": "fra",
+  "dpi": 300,
+  "started_at": "2026-12-05T05:50:22.800447+00:00",
+  "finished_at": "2026-12-05T05:55:07.126880+00:00",
+  "mean_page_confidence": 92.38,
+  "pages_below_70_confidence": [],
+  "ocr_review_status": "unreviewed",
+  "legal_verification": "not_verified",
+  "notice": "Automatic OCR. Not reviewed by a human. Not an authentic or verified legal text."
+}
