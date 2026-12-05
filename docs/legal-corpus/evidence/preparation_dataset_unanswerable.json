@@ -1,0 +1,50 @@
+[
+ {
+  "id": "Q011",
+  "category": "missing_source",
+  "seconds": 87.0,
+  "code": "insufficient_evidence",
+  "citations": 0,
+  "warnings": [
+   "demo_unverified"
+  ],
+  "answer": "Les sources disponibles ne permettent pas de répondre de manière fiable à cette question. Aucune réponse n'a été inventée. Reformulez la question ou consultez un professionnel du droit."
+ },
+ {
+  "id": "Q012",
+  "category": "temporal_legal_status",
+  "seconds": 76.4,
+  "code": null,
+  "citations": 1,
+  "warnings": [
+   "demo_unverified",
+   "not_in_force"
+  ],
+  "answer": "Selon le Code pénal de 2020 (décret publié mais non en vigueur ; ce n'est pas le droit pénal applicable) :\n\nPour une situation datant de novembre 2026, le Code pénal de 2020 serait appliqué. Une disposition exacte qui pourrait s'appliquer serait l'article 1056 du Code pénal, qui abroge les lois antérieures et prévoit des peines pour la corruption. Cependant, sans plus de contexte spécifique sur la"
+ },
+ {
+  "id": "Q013",
+  "category": "missing_source_comparison",
+  "seconds": 61.4,
+  "code": "insufficient_evidence",
+  "citations": 0,
+  "warnings": [
+   "demo_unverified"
+  ],
+  "answer": "Les sources disponibles ne permettent pas de répondre de manière fiable à cette question. Aucune réponse n'a été inventée. Reformulez la question ou consultez un professionnel du droit."
+ },
+ {
+  "id": "Q014",
+  "category": "missing_source_temporal",
+  "seconds": 73.7,
+  "code": null,
+  "citations": 1,
+  "warnings": [
+   "demo_unverified",
+   "language_fallback",
+   "not_in_force",
+   "future_law_version"
+  ],
+  "answer": "Dapre Kòd penal 2020 a (dekrè ki pibliye men ki pa an vigè ; se pa lalwa penal k ap aplike kounye a) :\n\nLe décret de 2020 prévoyait d'abroger le Code pénal en vigueur et d'autres lois ou dispositions contraires. Il instituait également une Commission de mise en œuvre de la réforme pénale pour assurer l'application du nouveau Code pénal. Le Moniteur spécial, qui publia le décret final, était utilis"
+ }
+]

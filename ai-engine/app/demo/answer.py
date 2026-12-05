@@ -386,7 +386,7 @@ class DemoAnswerService:
         penal_question = corpora == ["PENAL_RAG"] or (
             not corpora and bool(_PENAL_CUE.search(request.question)) and not _CONSTITUTIONAL_CUE.search(request.question)
         )
-        refusal = penal_applicability_refusal(intent, year) if penal_question else None
+        refusal = penal_applicability_refusal(intent, year, request.question) if penal_question else None
         if refusal:
             result = self._abstain(
                 {"jurisdictions": ["HT"], "engine": "rag", "language": language, "search_mode": request.search_mode or "global",

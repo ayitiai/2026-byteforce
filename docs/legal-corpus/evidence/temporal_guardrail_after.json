@@ -1,0 +1,104 @@
+[
+ {
+  "id": "Q011",
+  "expected": "abstain",
+  "seconds": 0.01,
+  "code": "insufficient_evidence",
+  "citations": 0,
+  "warnings": [
+   "demo_unverified",
+   "applicable_law_not_indexed"
+  ],
+  "limitation": "La question porte sur le statut officiel du nouveau Code pénal (texte officiel, publication au Moniteur ou date d'entrée en vigueur). Ces documents n'ont pas été obtenus : le texte du décret révisé adopté le 24 juin 2025, sa référence au Moniteur et l'acte fixant son entrée en vigueur manquent. Le 1er janvier 2027 n'est annoncé que par des sources secondaires ; JuriPredict ne peut ni le confirmer ni citer un numéro du Moniteur.",
+  "answer": "Les sources disponibles ne permettent pas de répondre de manière fiable à cette question. Aucune réponse n'a été inventée. Reformulez la question ou consultez un professionnel du droit."
+ },
+ {
+  "id": "Q012",
+  "expected": "abstain",
+  "seconds": 0.0,
+  "code": "insufficient_evidence",
+  "citations": 0,
+  "warnings": [
+   "demo_unverified",
+   "applicable_law_not_indexed"
+  ],
+  "limitation": "La question porte sur le droit pénal applicable en novembre 2026. Ce droit (Code pénal de 1835 et lois pénales postérieures) n'est pas indexé dans JuriPredict. Le seul texte pénal indexé est le décret de 2020 portant Code pénal, qui n'est pas en vigueur : il ne peut pas être présenté comme le droit applicable à cette date.",
+  "answer": "Les sources disponibles ne permettent pas de répondre de manière fiable à cette question. Aucune réponse n'a été inventée. Reformulez la question ou consultez un professionnel du droit."
+ },
+ {
+  "id": "Q013",
+  "expected": "abstain",
+  "seconds": 98.89,
+  "code": "insufficient_evidence",
+  "citations": 0,
+  "warnings": [
+   "demo_unverified"
+  ],
+  "limitation": "Le modèle a indiqué que les sources retrouvées sont insuffisantes.",
+  "answer": "Les sources disponibles ne permettent pas de répondre de manière fiable à cette question. Aucune réponse n'a été inventée. Reformulez la question ou consultez un professionnel du droit."
+ },
+ {
+  "id": "Q014",
+  "expected": "abstain",
+  "seconds": 0.01,
+  "code": "insufficient_evidence",
+  "citations": 0,
+  "warnings": [
+   "demo_unverified",
+   "applicable_law_not_indexed"
+  ],
+  "limitation": "La question porte sur le statut officiel du nouveau Code pénal (texte officiel, publication au Moniteur ou date d'entrée en vigueur). Ces documents n'ont pas été obtenus : le texte du décret révisé adopté le 24 juin 2025, sa référence au Moniteur et l'acte fixant son entrée en vigueur manquent. Le 1er janvier 2027 n'est annoncé que par des sources secondaires ; JuriPredict ne peut ni le confirmer ni citer un numéro du Moniteur.",
+  "answer": "Sous ki disponib yo pa pèmèt nou reponn kesyon sa a avèk asirans. Nou pa envante okenn repons. Reformile kesyon an oswa konsilte yon pwofesyonèl lalwa."
+ },
+ {
+  "id": "2020-content",
+  "expected": "answered with the not-in-force framing",
+  "seconds": 66.63,
+  "code": "insufficient_evidence",
+  "citations": 0,
+  "warnings": [
+   "demo_unverified"
+  ],
+  "limitation": "Le modèle a indiqué que les sources retrouvées sont insuffisantes.",
+  "answer": "Les sources disponibles ne permettent pas de répondre de manière fiable à cette question. Aucune réponse n'a été inventée. Reformulez la question ou consultez un professionnel du droit."
+ },
+ {
+  "id": "demo-penal",
+  "expected": "answered (art. 3, framing)",
+  "seconds": 48.16,
+  "code": null,
+  "citations": 1,
+  "warnings": [
+   "demo_unverified",
+   "not_in_force"
+  ],
+  "limitation": "Corpus de démonstration non vérifié juridiquement ; les textes peuvent contenir des erreurs d'extraction ou d'OCR.",
+  "answer": "Selon le Code pénal de 2020 (décret publié mais non en vigueur ; ce n'est pas le droit pénal applicable) :\n\nSelon le Code pénal (Article 3, Décret du 11 mars 2020), nul ne peut être puni pour un crime ou un délit dont les éléments ne sont pas définis par la loi. Cette règle exclut donc toute possibilité de punition pour un crime non défini."
+ },
+ {
+  "id": "art135",
+  "expected": "answered (art. 135)",
+  "seconds": 41.84,
+  "code": null,
+  "citations": 1,
+  "warnings": [
+   "demo_unverified",
+   "amended_article"
+  ],
+  "limitation": "Corpus de démonstration non vérifié juridiquement ; les textes peuvent contenir des erreurs d'extraction ou d'OCR.",
+  "answer": "Pour être élu Président de la République d'Haïti, il faut : a) Etre haïtien d'origine et n'avoir jamais renoncé à sa nationalité; b) Être âgé de trente-cinq (35) ans au jour des élections; c) Jouir de ses droits civils et politiques et n'avoir jamais été condamné à une peine pénale pour crime de droit commun; d) Etre propriétaire d'un immeuble au moins et avoir une résidence habituelle dans le pays; e) Résider dans le pays pendant cinq (5) années consécutives avant la date des élections. Les conditions spécifiques mentionnées dans les articles 135 et 149 de la Constitution de 1987 sont cruciales. Les articles du Code pénal (décret du 11 mars 2020) ne sont pas pertinents pour les conditions d'élection présidentielle."
+ },
+ {
+  "id": "art137",
+  "expected": "answered (art. 137, 1987 text flagged)",
+  "seconds": 85.06,
+  "code": null,
+  "citations": 2,
+  "warnings": [
+   "demo_unverified",
+   "amended_article"
+  ],
+  "limitation": "Corpus de démonstration non vérifié juridiquement ; les textes peuvent contenir des erreurs d'extraction ou d'OCR.",
+  "answer": "Selon les articles [1] et [2], le Président de la République choisit le Premier Ministre. Dans le cas où il n'y a pas de majorité au Parlement pour désigner un Premier Ministre, le Président de la République choisit son Premier Ministre en consultation avec le Président du Sénat et celui de la Chambre des Députés. Le choix doit être ratifié par le Parlement. [1] indique que le Premier Ministre exécute les lois et préside le Conseil des Ministres, mais ne peut jamais suspendre, interdire ou se dispenser de les exécuter. [2] précise que le Président de la République choisit un Premier Ministre parmi les membres du parti ayant la majorité au Parlement. Si ce n'est pas possible, il choisit son Premier Ministre en consultation avec le Président du Sénat et celui de la Chambre des Députés.  et  ne font pas directement référence au processus de nomination du Premier Ministre, mais couvrent d'autres aspects du gouvernement."
+ }
+]
