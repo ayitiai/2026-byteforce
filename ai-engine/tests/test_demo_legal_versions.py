@@ -149,7 +149,9 @@ class PenalTimeTests(unittest.TestCase):
 
     def assert_answered(self, question, language="fr"):
         # A Creole question is first translated for retrieval by the local model.
-        outputs = ([{"french": "Question traduite."}] if language == "ht" else []) + [dict(ANSWER)]
+        probe = service([], dict(ANSWER))
+        translated = language == "ht" and probe._needs_model_translation(question)
+        outputs = ([{"french": "Question traduite."}] if translated else []) + [dict(ANSWER)]
         svc = service([passage("p", "3", corpus="PENAL_RAG")], *outputs)
         result = run(svc, question=question, language=language)
         self.assertNotEqual(result.get("code"), "insufficient_evidence", question)

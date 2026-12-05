@@ -1,0 +1,12 @@
+node_modules
+dist
+coverage
+test
+docs
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+*.pem
+*.crt
+*.key

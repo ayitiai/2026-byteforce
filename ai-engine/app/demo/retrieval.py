@@ -17,7 +17,14 @@ from app.embedding.multilingual_e5_small import APPROVED_MODEL_REVISION, MODEL_I
 from app.retrieval.fusion import reciprocal_rank_fusion
 
 CORPORA = ("CONSTITUTIONAL_RAG", "PENAL_RAG")
-_ARTICLE_REF = re.compile(r"(?i)\bart(?:icle|\.)?\s*(premier|1er|\d+(?:\s*-\s*\d+)?)\b")
+_ARTICLE_NUMBER = r"(?:premier|1er|\d+(?:\s*[-.]\s*\d+)?)"
+# "article 135", "art. 24-2", "articles 24-2, 26 et 27", "atik 24-2 ak 26" (Creole).
+_ARTICLE_REF = re.compile(
+    rf"(?i)\b(?:art(?:icles?|\.)?|atik)\s*({_ARTICLE_NUMBER}(?:\s*(?:,|et|ak|and|&)\s*{_ARTICLE_NUMBER})*)\b"
+)
+# Table-of-contents passages (rows of leader dots): their titles match almost any
+# question in full-text search, but they hold no legal provision.
+_NOT_TOC = " AND c.text_normalized !~ '([.…]{4,}.*){3}'"
 
 _SELECT = """
     SELECT c.id::text AS chunk_id, s.id::text AS document_id, s.source_key, s.title AS document_title,
@@ -36,9 +43,10 @@ class DemoRetrievalUnavailable(RuntimeError):
 def article_references(question: str) -> list[str]:
     refs = []
     for match in _ARTICLE_REF.finditer(question):
-        value = re.sub(r"\s+", "", match.group(1).lower())
-        refs.append("1" if value in {"premier", "1er"} else value)
-    return refs
+        for number in re.findall(_ARTICLE_NUMBER, match.group(1), flags=re.IGNORECASE):
+            value = re.sub(r"\s+", "", number.lower()).replace(".", "-")
+            refs.append("1" if value in {"premier", "1er"} else value)
+    return list(dict.fromkeys(refs))
 
 
 class DemoRetrievalRepository:
@@ -74,7 +82,7 @@ class DemoRetrievalRepository:
                 _SELECT + """
                   JOIN demo.embedding e ON e.chunk_id = c.id
                  WHERE s.corpus_id = ANY($2::text[]) AND NOT (s.source_key = ANY($7::text[]))
-                   AND NOT (c.id = ANY($8::uuid[]))
+                   AND NOT (c.id = ANY($8::uuid[]))""" + _NOT_TOC + """
                    AND e.embedding_model = $3 AND e.model_revision = $4 AND e.preprocessing_version = $5
                    AND e.chunk_checksum = c.text_sha256
                  ORDER BY e.embedding OPERATOR(extensions.<=>) $1::extensions.vector, c.id
@@ -97,7 +105,7 @@ class DemoRetrievalRepository:
                 _SELECT + """,
                    LATERAL (SELECT NULLIF(replace(plainto_tsquery('french', $1)::text, '&', '|'), '')::tsquery AS q) query
                  WHERE s.corpus_id = ANY($2::text[]) AND query.q IS NOT NULL AND c.search @@ query.q
-                   AND NOT (s.source_key = ANY($4::text[])) AND NOT (c.id = ANY($5::uuid[]))
+                   AND NOT (s.source_key = ANY($4::text[])) AND NOT (c.id = ANY($5::uuid[]))""" + _NOT_TOC + """
                  ORDER BY ts_rank_cd(c.search, query.q) DESC, c.id
                  LIMIT $3""",
                 question, corpora, candidates, excluded, excluded_chunks,

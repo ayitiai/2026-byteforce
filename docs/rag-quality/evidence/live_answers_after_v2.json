@@ -1,0 +1,117 @@
+[
+ {
+  "id": "ht-arrest-without-warrant",
+  "language": "ht",
+  "seconds": 67.4,
+  "code": null,
+  "cited": [
+   "PENAL:771"
+  ],
+  "targets_covered": "0/1",
+  "warnings": [
+   "demo_unverified",
+   "language_fallback",
+   "not_in_force"
+  ],
+  "answer": "Dapre Kòd penal 2020 a (dekrè ki pibliye men ki pa an vigè ; se pa lalwa penal k ap aplike kounye a) :\n\nL'évasion est punissable selon le Code pénal de 2020. Elle est passible d'un emprisonnement de 1 à 3 ans et d'une amende de 50 000 à 100 000 gourdes. Si l'évasion est commise avec violence, effraction ou corruption, l'emprisonnement est de 3 à 5 ans et l'amende de 100 000 à 150 000 gourdes. La Constitution de 1987 stipule que pour que le mandat puisse être exécuté, il doit être notifié à la personne prévenue et qu'elle a droit à un avocat à toutes les phases de l'instruction."
+ },
+ {
+  "id": "ht-theft-law",
+  "language": "ht",
+  "seconds": 69.5,
+  "code": null,
+  "cited": [
+   "PENAL:476",
+   "PENAL:?"
+  ],
+  "targets_covered": "1/1",
+  "warnings": [
+   "demo_unverified",
+   "language_fallback",
+   "not_in_force"
+  ],
+  "answer": "Dapre Kòd penal 2020 a (dekrè ki pibliye men ki pa an vigè ; se pa lalwa penal k ap aplike kounye a) :\n\nLe vol est défini comme la soustraction frauduleuse de la chose d'autrui, puni de la réclusion criminelle à perpétuité lorsqu'il est précédé, accompagné ou suivi de violences ayant entraîné la mort, de tortures ou d'actes de barbarie. Selon le Code pénal de 2020, le vol est passible d'un emprisonnement de 1 à 3 ans et d'une amende de 50 000 à 100 000 gourdes. Le vol simple et les vols aggravés sont également punis par des peines complémentaires, comme le suivi de violences, la confiscation de biens, ou un stage de sensibilisation aux dangers de l'usage de produits stupéfiants."
+ },
+ {
+  "id": "ht-48-hours-before-judge",
+  "language": "ht",
+  "seconds": 114.1,
+  "code": null,
+  "cited": [
+   "CONST:26",
+   "CONST:26-1",
+   "PENAL:46",
+   "PENAL:129"
+  ],
+  "targets_covered": "1/1",
+  "warnings": [
+   "demo_unverified",
+   "language_fallback",
+   "not_in_force"
+  ],
+  "answer": "Dapre Kòd penal 2020 a (dekrè ki pibliye men ki pa an vigè ; se pa lalwa penal k ap aplike kounye a) :\n\nEn Haïti, selon l'article 26 de la Constitution de 1987, un individu ne peut être maintenu en détention s'il n'a pas comparu devant un juge dans les 48 heures suivant son arrestation et si ce juge n'a pas confirmé la détention par une décision motivée. En cas de contravention, l'inculpé est déféré devant le Juge de Paix, qui statue définitivement. Pour les délits ou crimes, le prévenu peut se pourvoir devant le Doyen du Tribunal de Première Instance, qui statue à l'extraordinaire, sans remise de rôle. Les délits passibles d'une peine de dix ans ou plus encourus par une personne déjà condamnée pour un précédent crime ou délit peuvent voir leur peine doublée. L'interdiction d'exercer une activité professionnelle ou sociale est applicable pour une durée de trois ans, sauf dans certains cas spécifiques, comme l'exercice d'un mandat électif ou de responsabilités syndicales, ou en matière de délit de presse."
+ },
+ {
+  "id": "fr-multi-explicit-three",
+  "language": "fr",
+  "seconds": 64.3,
+  "code": null,
+  "cited": [
+   "CONST:24-2",
+   "CONST:26",
+   "CONST:27"
+  ],
+  "targets_covered": "3/3",
+  "warnings": [
+   "demo_unverified"
+  ],
+  "answer": "Les articles 24-2, 26 et 27 de la Constitution haïtienne stipulent : Article 24-2 prévoit que l'arrestation et la détention, sauf en cas de flagrant délit, doivent être effectuées sur un mandat écrit d'un fonctionnaire légalement compétent [3]. Article 26 stipule que nul ne peut être maintenu en détention s'il n'a pas comparu dans les quarante-huit (48) heures qui suivent son arrestation par devant un juge appelé à statuer sur la légalité de l'arrestation et si ce juge n'a pas confirmé la détention par décision motivée [1]. Article 27 indique que toutes violations des dispositions relatives à la liberté individuelle sont des actes arbitraires et que les personnes lésées peuvent se référer aux Tribunaux compétents pour poursuivre les auteurs et exécuteurs de ces actes arbitraires, quel que soient leurs qualités et à quelque corps qu'ils appartiennent [2]."
+ },
+ {
+  "id": "fr-multi-cross-document",
+  "language": "fr",
+  "seconds": 53.3,
+  "code": null,
+  "cited": [
+   "CONST:21",
+   "PENAL:476"
+  ],
+  "targets_covered": "0/2",
+  "warnings": [
+   "demo_unverified",
+   "not_in_force"
+  ],
+  "answer": "Selon le Code pénal de 2020 (décret publié mais non en vigueur ; ce n'est pas le droit pénal applicable) :\n\nUne arrestation sans mandat n'est pas permise par la Constitution haïtienne. Elle nécessite un mandat formel exprimant les motifs de l'arrestation et la disposition de loi punissant le fait imputé, notifié à la personne prévenue et à son avocat. En revanche, le Code pénal prévoit une peine de 10 à 20 ans de travaux forcés pour le vol [2, 1]."
+ },
+ {
+  "id": "fr-president-conditions",
+  "language": "fr",
+  "seconds": 71.0,
+  "code": null,
+  "cited": [
+   "CONST:135"
+  ],
+  "targets_covered": "1/1",
+  "warnings": [
+   "demo_unverified",
+   "amended_article"
+  ],
+  "answer": "Pour être élu Président de la République d'Haïti, il faut respecter les conditions suivantes basées sur les articles 135 de la Constitution de 1987 et 149 de la Constitution de 1987, ainsi que les articles 509 et 996-1 du Code pénal de 2020 [1] : a) Être haïtien d'origine et avoir toujours conservé sa nationalité [1]; b) Être âgé de 35 ans au jour des élections [1]; c) Être en bonne et due forme civile et politique et n'avoir jamais été condamné à une peine pénale [1]; d) Être propriétaire d'un immeuble en Haïti et avoir une résidence habituelle dans le pays [1]; e) Être résident dans le pays pendant cinq années consécutives avant les élections [1]. Il est important de noter que le Code pénal ne concerne pas directement les conditions d'élection présidentielle, mais il définit certaines peines pénales . Il est recommandé de consulter des sources juridiques spécialisées pour obtenir une compréhension plus approfondie de la constitution haïtienne et du droit pénal."
+ },
+ {
+  "id": "ht-pm-choice",
+  "language": "ht",
+  "seconds": 86.6,
+  "code": null,
+  "cited": [
+   "CONST:137"
+  ],
+  "targets_covered": "1/1",
+  "warnings": [
+   "demo_unverified",
+   "language_fallback",
+   "amended_article"
+  ],
+  "answer": "Premier Ministre (Ministre Premier) est désigné par le Président de la République. Selon le [1], le Président de la République choisit un Premier Ministre parmi les membres du parti ayant la majorité au Parlement. En cas de manque de majorité, il choisit son Premier Ministre en consultation avec le Président du Sénat et celui de la Chambre des Députés. Le choix doit être ratifié par le Parlement."
+ }
+]

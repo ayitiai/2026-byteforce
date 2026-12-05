@@ -16,8 +16,12 @@ def passage(chunk_id, article, corpus="CONSTITUTIONAL_RAG"):
 
 
 class FakeEmbedding:
+    def __init__(self):
+        self.texts = []
+
     async def embed_query(self, text):
         self.text = text
+        self.texts.append(text)
         return [0.0] * 384
 
 
@@ -54,6 +58,9 @@ def service(rows, *outputs, embedding=None):
 
 
 class DemoAnswerTests(unittest.TestCase):
+    def test_settings_work_without_an_optional_creole_translator(self):
+        self.assertEqual(service([]).settings["creole_translation"], "local")
+
     def test_abstains_without_retrieved_passages(self):
         result = run(service([]))
         self.assertEqual((result["status"], result["code"], result["citations"]), ("partial", "insufficient_evidence", []))
@@ -95,7 +102,7 @@ class DemoAnswerTests(unittest.TestCase):
         self.assertEqual(svc._llm.calls, [])
 
     def test_french_answer_to_a_creole_question_is_translated_with_a_warning(self):
-        svc = service([passage("a", "135")], {"french": "Conditions pour être Président ?"},
+        svc = service([passage("a", "135")],
                       {"answer": "Il doit être âgé de 35 ans et il doit être haïtien [S1].", "used_sources": ["S1"], "insufficient_evidence": False},
                       {"kreyol": "Li dwe gen 35 an epi li dwe ayisyen [1]."})
         result = run(svc, question="Ki kondisyon pou yon moun vin Prezidan ?", language="ht")
@@ -132,14 +139,26 @@ class DemoAnswerTests(unittest.TestCase):
         self.assertEqual(len(svc._llm.calls), 2)
         self.assertNotIn("machine_translation", [w["type"] for w in result["warnings"] if isinstance(w, dict)])
 
-    def test_creole_question_is_translated_for_retrieval_only(self):
+    def test_creole_question_is_searched_with_the_gloss_and_its_original_wording(self):
+        # The local model mistranslates Creole: when the gloss recognises the
+        # question, it is not asked to translate it for search.
         embedding = FakeEmbedding()
-        svc = service([passage("a", "17")], {"french": "Quel âge faut-il pour voter ?"},
+        svc = service([passage("a", "17")],
                       {"answer": "Fò w gen 18 an [S1].", "used_sources": ["S1"], "insufficient_evidence": False}, embedding=embedding)
         result = run(svc, question="Ki laj pou vote ?", language="ht")
-        self.assertEqual(embedding.text, "Quel âge faut-il pour voter ?")
+        self.assertEqual(embedding.texts[0], "âge ans")
+        self.assertIn("Ki laj pou vote ?", embedding.texts)
         self.assertEqual(result["language"], "ht")
-        self.assertIn("créole haïtien", svc._llm.calls[1])
+        self.assertEqual(len(svc._llm.calls), 1)  # the answer only
+        self.assertIn("créole haïtien", svc._llm.calls[0])
+
+    def test_unrecognised_creole_question_is_still_translated_for_retrieval(self):
+        embedding = FakeEmbedding()
+        svc = service([passage("a", "17")], {"french": "Question traduite ?"},
+                      {"answer": "Repons [S1].", "used_sources": ["S1"], "insufficient_evidence": False}, embedding=embedding)
+        run(svc, question="Ki jan pou m fè sa ?", language="ht")
+        self.assertEqual(embedding.texts[0], "Ki jan pou m fè sa ?")
+        self.assertEqual(len(svc._llm.calls), 2)  # translation for search, then the answer
 
 
 class LegalStatusWarningTests(unittest.TestCase):
@@ -275,6 +294,20 @@ class CitationGroundingTests(unittest.TestCase):
                              embedding=GroundingEmbedding()))
         self.assertEqual([c["source_id"] for c in result["citations"]], ["a", "b"])
 
+    def test_multi_part_question_keeps_the_cited_source_of_each_part(self):
+        rows = [
+            topic_passage("a", "135", "Pour être élu président il faut être haïtien."),
+            topic_passage("b", "95", "Le sénateur est élu pour six ans."),
+        ]
+        # The answer is written almost only from S1: claim-level grounding alone would drop S2.
+        answer = "Pour être élu président, il faut être haïtien ; le président réside au pays [S1, S2]."
+        output = {"answer": answer, "used_sources": ["S1", "S2"], "insufficient_evidence": False}
+        single = run(service(rows, dict(output), embedding=GroundingEmbedding()), question="Conditions du président ?")
+        self.assertEqual([c["source_id"] for c in single["citations"]], ["a"])
+        multi = run(service(rows, dict(output), embedding=GroundingEmbedding()),
+                    question="Quelles conditions pour le président ; quel mandat pour le sénateur ?")
+        self.assertEqual([c["source_id"] for c in multi["citations"]], ["a", "b"])
+
     def test_keeps_the_model_citations_when_grounding_fails_or_is_disabled(self):
         rows = [passage("a", "135"), passage("b", "136")]
         output = {"answer": "Conditions [S1, S2].", "used_sources": ["S1", "S2"], "insufficient_evidence": False}
@@ -288,3 +321,59 @@ class CitationGroundingTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SearchPlanTests(unittest.TestCase):
+    def test_every_facet_keeps_its_best_passage_in_the_results(self):
+        from app.demo.query_expansion import SearchPlan
+
+        class FacetRepository(FakeRepository):
+            async def hybrid_search(self, question, vector, corpora, *, candidates, top_k, exclude_sources=None, exclude_chunk_ids=None):
+                if question == "facette rare":
+                    return [passage("rare", "27")]
+                return [passage(f"common{i}", str(100 + i)) for i in range(top_k)]
+
+        svc = service([])
+        svc._repository = FacetRepository([])
+        plan = SearchPlan()
+        plan.add("question complète", 1.0)
+        plan.add("autre formulation", 0.6)
+        plan.add("facette rare", 0.75, facet=True)
+        passages, _ = asyncio.run(svc._search_plan(plan, ["CONSTITUTIONAL_RAG"], 4))
+        self.assertEqual(len(passages), 4)
+        self.assertIn("rare", [p["chunk_id"] for p in passages])
+
+    def test_explicit_article_lists_and_creole_references_are_parsed(self):
+        from app.demo.retrieval import article_references
+        self.assertEqual(article_references("Que disent les articles 24-2, 26 et 27 de la Constitution ?"), ["24-2", "26", "27"])
+        self.assertEqual(article_references("Kisa atik 24-2 ak 26 di ?"), ["24-2", "26"])
+        self.assertEqual(article_references("article 32.1"), ["32-1"])
+        self.assertEqual(article_references("en 2024 et 2025"), [])
+
+    def test_table_of_contents_passages_are_excluded_from_dense_and_full_text_search(self):
+        import inspect
+        from app.demo import retrieval
+        source = inspect.getsource(retrieval.DemoRetrievalRepository.hybrid_search)
+        self.assertEqual(source.count("_NOT_TOC"), 2)
+
+    def test_prison_questions_are_not_routed_to_the_penal_code_only(self):
+        from app.demo.answer import route_corpora
+        self.assertEqual(route_corpora("Eske yon moun ka nan prizon san jijman?", []), ([], False))
+
+
+class SearchTranslationTests(unittest.TestCase):
+    def test_recognised_creole_is_never_sent_to_the_local_model_for_search(self):
+        class NoCredit:
+            model = "gpt-test"
+
+            async def to_french(self, text):
+                return None  # external translator unavailable (no credit)
+
+        svc = service([])
+        svc._translator = NoCredit()
+        self.assertIsNone(asyncio.run(svc._search_translation("Eske lapolis gen dwa arete mwen san manda?")))
+        self.assertEqual(svc._llm.calls, [])  # no local translation fallback
+
+    def test_unrecognised_creole_still_falls_back_to_the_local_model(self):
+        svc = service([], {"french": "Question traduite ?"})
+        self.assertEqual(asyncio.run(svc._search_translation("Ki jan pou m fè sa ?")), "Question traduite ?")

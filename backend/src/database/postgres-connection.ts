@@ -32,11 +32,13 @@ export function postgresConnectionOptions(env: NodeJS.ProcessEnv = process.env):
     }
     // Keep SSL policy in one place. pg-connection-string otherwise parses
     // sslmode from the URL and can replace the explicit, verified TLS object.
-    const caPath = env.DB_SSL_CA_PATH?.trim() || parsed.searchParams.get('sslrootcert') || undefined;
+    // CA path precedence: PG_SSL_CA_PATH, DB_SSL_CA_PATH (legacy), then sslrootcert in the URL.
+    const caPath =
+      env.PG_SSL_CA_PATH?.trim() || env.DB_SSL_CA_PATH?.trim() || parsed.searchParams.get('sslrootcert') || undefined;
     for (const parameter of ['sslmode', 'sslrootcert', 'sslcert', 'sslkey', 'sslpassword', 'ssl']) {
       parsed.searchParams.delete(parameter);
     }
-    const tlsEnv = caPath ? { ...env, DB_SSL_CA_PATH: caPath } : env;
+    const tlsEnv = caPath ? { ...env, PG_SSL_CA_PATH: caPath } : env;
     return { url: parsed.toString(), ssl: postgresTlsOptions(tlsEnv) };
   }
 

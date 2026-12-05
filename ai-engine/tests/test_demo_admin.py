@@ -45,15 +45,15 @@ class FakeService:
             if value is not None:
                 self.settings[key] = value
 
-    async def search(self, question, corpora, top_k=None):
+    async def search(self, question, corpora, top_k=None, **kwargs):
         await self.gate.wait()
         expected = next(c["expected"] for c in CASES if question in (c["q"], c.get("search_fr")))
-        article = expected[0] if expected else "999"
+        articles = expected or ["999"]
         return [{
-            "chunk_id": "c1", "document_title": "Constitution", "article_label": f"Article {article}",
+            "chunk_id": f"c{i}", "document_title": "Constitution", "article_label": f"Article {article}",
             "article_number": article, "corpus_id": "CONSTITUTIONAL_RAG", "page_start": 1, "page_end": 1,
             "content": "Texte", "rrf_score": 0.03,
-        }], bool(corpora)
+        } for i, article in enumerate(articles)], bool(corpora)
 
     async def answer(self, request, *, use_cache=True):
         assert use_cache is False, "benchmarks must never read the answer cache"
@@ -118,6 +118,22 @@ class AdminRouteTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((passage["article"], passage["score"]), ("Article 135", 0.03))
         self.assertEqual(self.service.answers, 0)
 
+    async def test_retrieval_test_accepts_a_creole_question_and_reference_translation(self):
+        case = {"id": "test-creole-query", "lang": "ht", "corpus": "CONSTITUTIONAL_RAG",
+                "expected": ["24-2"], "q": "Eske lapolis gen dwa arete mwen san manda?",
+                "search_fr": "La police peut-elle arrêter une personne sans mandat ?"}
+        CASES.append(case)
+        try:
+            response = await self.client.post(
+                "/internal/v1/admin/rag/retrieval-test", headers=TOKEN,
+                json={"query": case["q"], "translated_query": case["search_fr"],
+                      "language": "ht", "corpus": case["corpus"], "top_k": 4},
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json()["passages"][0]["article"], "Article 24-2")
+        finally:
+            CASES.remove(case)
+
     async def test_retrieval_benchmark_runs_in_background_and_reports_metrics(self):
         self.service.gate.clear()
         started = await self.client.post("/internal/v1/admin/rag/evaluations", headers=TOKEN, json={"name": "base", "kind": "retrieval"})
@@ -131,7 +147,25 @@ class AdminRouteTests(unittest.IsolatedAsyncioTestCase):
         job = (await self.client.get("/internal/v1/admin/rag/evaluations", headers=TOKEN)).json()["items"][0]
         self.assertEqual(job["status"], "completed")
         self.assertEqual(job["metrics"]["source_recall"], 1.0)
+        self.assertEqual(job["metrics"]["recall_at_5"], 1.0)
+        self.assertEqual(job["metrics"]["recall_at_10"], 1.0)
+        self.assertIn("precision_at_5", job["metrics"])
+        self.assertIn("ndcg_at_10", job["metrics"])
         self.assertEqual(job["progress"]["done"], job["progress"]["total"])
+
+    async def test_retrieval_benchmark_reports_multi_article_coverage(self):
+        case = {"id": "test-multi", "lang": "fr", "corpus": "CONSTITUTIONAL_RAG",
+                "expected": ["24-2", "24-3"], "q": "Question multi-articles de test ?"}
+        CASES.append(case)
+        try:
+            runner = EvaluationRunner(self.service, FakeRepository(), self.llm)
+            runner.start("multi", "retrieval")
+            await asyncio.sleep(0.05)
+            job = runner.jobs[0]
+            self.assertEqual(job["status"], "completed")
+            self.assertEqual(job["metrics"]["multi_article_coverage_at_10"], 1.0)
+        finally:
+            CASES.remove(case)
 
     async def test_answer_benchmark_scores_citations_and_abstention(self):
         await self.client.post("/internal/v1/admin/rag/evaluations", headers=TOKEN, json={"name": "llm", "kind": "answers"})

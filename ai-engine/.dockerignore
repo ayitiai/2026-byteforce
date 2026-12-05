@@ -1,0 +1,13 @@
+.venv
+**/__pycache__
+**/*.pyc
+.pytest_cache
+tests
+scripts
+docs
+demo
+data
+!data/document-artifacts/constitution-amendment-crosswalk
+.env
+.env.*
+!.env.example

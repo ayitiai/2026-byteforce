@@ -22,6 +22,7 @@ from datetime import datetime, timezone
 
 from app.contracts.internal import AnswerRequest
 from app.demo.llm import LLMUnavailable
+from app.evaluation.retrieval_metrics import ndcg_at_k, precision_at_k, recall_at_k
 
 logger = logging.getLogger(__name__)
 
@@ -142,23 +143,53 @@ class EvaluationRunner:
 
     async def _run_retrieval(self, job: dict, cases: list[dict]) -> None:
         ranks = []
+        precisions = []
+        recalls5 = []
+        recalls10 = []
+        ndcgs10 = []
+        multi_article_coverage = []
+        latencies = []
         for case in cases:
-            question = case.get("search_fr", case["q"])
+            question = case["q"] if case["lang"] == "ht" else case.get("search_fr", case["q"])
             corpora = [case["corpus"]] if case["corpus"] else []
-            passages, _ = await self._service.search(question, corpora)
-            found = [p["article_number"] for p in passages]
-            rank = next((i for i, n in enumerate(found, 1) if n in case["expected"]), None)
+            started = time.perf_counter()
+            passages, _ = await self._service.search(
+                question, corpora, top_k=10, language=case["lang"],
+                translated_question=case.get("search_fr") if case["lang"] == "ht" else None,
+            )
+            latency = time.perf_counter() - started
+            latencies.append(latency)
+            found = list(dict.fromkeys(p["article_number"] for p in passages if p.get("article_number")))
+            expected = set(case["expected"])
+            legacy_k = int(self._service.settings.get("top_k", 4))
+            rank = next((i for i, n in enumerate(found[:legacy_k], 1) if n in expected), None)
             ranks.append(rank)
-            job["cases"].append({"id": case["id"], "expected": case["expected"], "retrieved": found, "rank": rank})
+            recalls5.append(recall_at_k(found, expected, 5))
+            recalls10.append(recall_at_k(found, expected, 10))
+            precisions.append(precision_at_k(found, expected, 5))
+            ndcgs10.append(ndcg_at_k(found, expected, 10))
+            if len(expected) > 1:
+                multi_article_coverage.append(recall_at_k(found, expected, 10))
+            job["cases"].append({
+                "id": case["id"], "expected": case["expected"], "retrieved": found,
+                "rank": rank, "recall_at_5": round(recalls5[-1], 3),
+                "recall_at_10": round(recalls10[-1], 3), "latency_s": round(latency, 3),
+            })
             job["progress"]["done"] += 1
         n = len(ranks)
         job["metrics"] = {
             "source_recall": round(sum(1 for r in ranks if r) / n, 3),
             "hit_at_1": round(sum(1 for r in ranks if r == 1) / n, 3),
             "mrr": round(sum(1 / r for r in ranks if r) / n, 3),
+            "recall_at_5": round(sum(recalls5) / n, 3),
+            "recall_at_10": round(sum(recalls10) / n, 3),
+            "precision_at_5": round(sum(precisions) / n, 3),
+            "ndcg_at_10": round(sum(ndcgs10) / n, 3),
+            "multi_article_coverage_at_10": round(sum(multi_article_coverage) / len(multi_article_coverage), 3)
+            if multi_article_coverage else None,
             "citation_precision": None,
             "abstention": None,
-            "avg_latency_s": None,
+            "avg_latency_s": round(sum(latencies) / n, 3),
             "errors": 0,
         }
 
