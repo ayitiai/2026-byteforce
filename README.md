@@ -1,4 +1,16 @@
-# JuriPredict AI — Comprendre le droit haïtien, sources à l'appui
+# BYTEFORCE — JuriPredict AI
+
+**Ayiti AI Hackathon 2026** · December 4 – 6, 2026
+
+**Frontier:** Open track / Piste ouverte
+
+Theme: *AI beyond ideal conditions.* / *L’IA au-delà des conditions idéales.*
+
+[ayiti.ai](https://www.ayiti.ai)
+
+---
+
+## JuriPredict AI — Comprendre le droit haïtien, sources à l'appui
 
 Équipe **ByteForce** · Hackathon Ayiti AI 2026 (4 au 6 décembre 2026)
 
