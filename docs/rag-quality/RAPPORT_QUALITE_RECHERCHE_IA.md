@@ -121,6 +121,36 @@ Temps de réponse : 53 à 114 s par question, dans les deux versions. C'est le c
 6. **Couverture de la glose :** elle est limitée à un lexique d'environ 90 entrées, donc un créole hors lexique dépend encore de la traduction du modèle.
 7. **Reranker non activé :** l'option gratuite et locale `bge-reranker-v2-m3` serait trop lente sur CPU pour la démo.
 8. **Gold set :** il n'est pas encore validé par un juriste.
+9. **Peines du vol : phrases sans source (constaté le 6 décembre 2026 sur le pod RunPod).** Le moteur cite un passage réel, mais une partie de la réponse ne vient d'aucun passage cité. Le contrôle des citations vérifie que chaque passage cité existe dans le corpus ; il ne vérifie pas que chaque phrase s'appuie sur un passage cité. Les cas, détaillés ci-dessous, sont dans `evidence/live_answers_theft_runpod.json`.
+10. **Formulation longue mal comprise.** « Quelles sont les peines prévues pour le vol dans le Code pénal haïtien ? » ne fait pas remonter les articles sur le vol (459, 490, 491, 493, 495…), alors qu'ils sont dans le corpus. Les mots « peines », « prévues », « Code pénal » et « haïtien » attirent des passages hors sujet, et la plupart des articles sur le vol ont un numéro mal extrait (« Article non identifié »). Le résultat varie : abstention « sources insuffisantes », ou réponse qui dit que le vol n'est pas traité. Les questions courtes (« Quelle est la peine pour le vol ? ») retrouvent les bons articles.
+
+### 8.1 Cas « peines du vol » : réponses comparées aux articles cités
+
+Méthode : moteur du pod RunPod (qwen2.5:3b sur GPU, corpus `deploy/corpus/demo-corpus.sql.gz`), appel direct de `/internal/v1/answers` en français, sans cache, puis lecture du texte de chaque passage cité dans l'export du corpus.
+
+| Question | Passages cités | Constat |
+|---|---|---|
+| Quelles sont les peines prévues pour le vol dans le Code pénal haïtien ? | « Article 996 » (extraction, partie 1/4), hors sujet | ❌ Recherche ratée : réponse « le vol n'est pas mentionné ». Via le site, la même question a donné une abstention. |
+| Quelle est la peine pour le vol ? | Article 495 (vol avec arme : 15 à 20 ans) | ⚠️ La partie « vol avec arme » est juste. La phrase « vol simple : 1 à 3 ans et 50 000 à 100 000 gourdes » ne vient pas de l'article cité ; le passage extrait sous l'en-tête « 459 » prévoit 2 à 3 ans et 75 000 à 100 000 gourdes. Le modèle a mélangé des passages. |
+| Le vol est passible de quelle peine ? | Article 495 | ⚠️ Même mélange que la question précédente. |
+| Quelle peine pour un vol commis avec violence ? | En-têtes extraits « 459 » et « 495 » | ⚠️ Perpétuité (violences mortelles, tortures) et 2 à 3 ans : appuyés par les passages cités. La dernière phrase (suivi socio-judiciaire, stage sur les stupéfiants) ne vient d'aucun passage cité. |
+| Quelle est la peine pour le vol de récoltes ou d'animaux d'élevage ? | En-tête extrait « 4585 » (probablement 458) | ✅ Conforme au passage : 1 à 3 ans, 25 000 à 50 000 gourdes, mêmes peines pour l'acheteur de mauvaise foi. |
+
+**Ce qu'il faudrait pour corriger** (non fait avant le gel du code, car il faut modifier le moteur et reconstruire l'image RunPod) :
+
+- contrôler chaque phrase de la réponse contre les passages cités, avec un modèle de vérification ou une comparaison des montants et des durées. Une phrase sans appui serait retirée, ou la réponse passerait en abstention ;
+- renuméroter les articles du Code pénal à partir de la mise en page, et non de l'OCR, pour que les articles sur le vol soient cités sous leur vrai numéro ;
+- retirer de la requête de recherche les mots trop généraux (« peines prévues », « Code pénal haïtien ») ou leur donner moins de poids.
+
+### 8.2 Questions vérifiées pour la démonstration
+
+Les réponses à ces questions ont été comparées au texte des passages cités le 6 décembre 2026 :
+
+- « Quelles sont les conditions pour être élu Président de la République ? » : article 135.
+- « Quelle est la durée du mandat du Président de la République ? » : article 134-3.
+- « Quelle est la peine pour le vol de récoltes ou d'animaux d'élevage ? » : passage pénal extrait sous l'en-tête « 4585 ».
+
+À éviter devant un public : les questions générales sur « la peine pour le vol », et la question sur le vol avec violence, pour les raisons du tableau 8.1.
 
 ## 9. Score qualité /100
 
@@ -129,6 +159,6 @@ Temps de réponse : 53 à 114 s par question, dans les deux versions. C'est le c
 | Compréhension du créole | **14/20** | Recall@5 créole : 0,244 → 0,867. En réponses réelles, 3 cibles créoles sur 4, mais l'arrestation reçoit une réponse fausse. La réponse est rendue en français. |
 | Pertinence | **14/20** | nDCG@10 global : 0,319 → 0,709. Français à 1,0 sans régression. Précision@5 encore basse (0,274). |
 | Multi-articles | **12/20** | Recall dans le contexte : 0,361 → 0,708. Question à 3 articles : 0/3 → 3/3. Question croisée : 0/2. |
-| Citations | **13/20** | Les citations ne proviennent que des passages récupérés (aucune invention). Cibles couvertes en réponse réelle : 7/10. Une citation hors sujet (arrestation). Numérotation pénale peu fiable. |
+| Citations | **11/20** | Les citations ne proviennent que des passages récupérés : aucun passage n'est inventé. Cibles couvertes en réponse réelle : 7/10. Une citation hors sujet (arrestation). Numérotation pénale peu fiable. Révisé de 13 à 11 le 6 décembre 2026 : des phrases de réponse sans appui dans les passages cités (peines du vol, §8.1). |
 | Robustesse / performance | **12/20** | 197 tests OK. Échec sûr (abstention, citations du modèle conservées en cas d'erreur d'embedding). Recherche à 2 s. Génération à 53–114 s sur CPU. |
-| **Total** | **65/100** | Avant, avec le même barème : environ 40/100 (créole 5, pertinence 10, multi 7, citations 9, robustesse 11). |
+| **Total** | **63/100** | Score initial 65/100, ramené à 63 après le constat du §8.1. Avant les améliorations, avec le même barème : environ 40/100 (créole 5, pertinence 10, multi 7, citations 9, robustesse 11). |

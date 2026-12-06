@@ -1,0 +1,97 @@
+{
+  "date": "2026-12-06",
+  "engine": "RunPod pod nn9qwav90pa68k, image juripredict-runpod@sha256:e4f34b33..., qwen2.5:3b on GPU, demo corpus deploy/corpus/demo-corpus.sql.gz",
+  "method": "POST /internal/v1/answers, language fr, fresh cache_scope per question (no cached answer)",
+  "results": [
+    {
+      "question": "Quelles sont les peines prévues pour le vol dans le Code pénal haïtien ?",
+      "status": "success",
+      "code": null,
+      "answer": "Selon le Code pénal de 2020 (décret publié mais non en vigueur ; ce n'est pas le droit pénal applicable) :\n\nLe vol n'est pas explicitement mentionné dans les sources fournies. Les sources traitent plutôt de contraventions et de peines pour des infractions comme la falsification de pièces monétaires et l'utilisation de poids ou mesures différents. Pour obtenir des informations sur le vol, il faudrait consulter spécifiquement le titre ou le chapitre relatif aux infractions contre le patrimoine dans le Code pénal de 2020.",
+      "citations": [
+        {
+          "source_id": "c3c182ca-416b-4a9d-b734-7efdb0d492b0",
+          "article_label": "Article non identifié (en-tête extrait : « Article 996&.- ») (partie 1/4)",
+          "relevance_score": 0.469
+        }
+      ],
+      "warnings": [
+        "demo_unverified",
+        "not_in_force"
+      ]
+    },
+    {
+      "question": "Quelle est la peine pour le vol ?",
+      "status": "success",
+      "code": null,
+      "answer": "Selon le Code pénal de 2020 (décret publié mais non en vigueur ; ce n'est pas le droit pénal applicable) :\n\nLe vol simple est puni d'un emprisonnement de 1 à 3 ans et d'une amende de 50 000 à 100 000 gourdes . Le vol aggravé, commis avec usage ou menace d'une arme ou par une personne porteuse d'une arme, est puni de 15 à 20 ans de réclusion criminelle [1].",
+      "citations": [
+        {
+          "source_id": "f0b6199d-4fa4-42cd-9ae6-d9bdb4a80dd0",
+          "article_label": "Article 495",
+          "relevance_score": 0.484
+        }
+      ],
+      "warnings": [
+        "demo_unverified",
+        "not_in_force"
+      ]
+    },
+    {
+      "question": "Le vol est passible de quelle peine ?",
+      "status": "success",
+      "code": null,
+      "answer": "Selon le Code pénal de 2020 (décret publié mais non en vigueur ; ce n'est pas le droit pénal applicable) :\n\nLe vol est passible d'une peine d'emprisonnement de 1 à 3 ans et d'une amende de 50 000 à 100 000 gourdes . Le vol avec usage ou menace d'une arme, ou par une personne porteuse d'une arme, est passible de 15 à 20 ans de réclusion criminelle [1].",
+      "citations": [
+        {
+          "source_id": "f0b6199d-4fa4-42cd-9ae6-d9bdb4a80dd0",
+          "article_label": "Article 495",
+          "relevance_score": 0.484
+        }
+      ],
+      "warnings": [
+        "demo_unverified",
+        "not_in_force"
+      ]
+    },
+    {
+      "question": "Quelle peine pour un vol commis avec violence ?",
+      "status": "success",
+      "code": null,
+      "answer": "Selon le Code pénal de 2020 (décret publié mais non en vigueur ; ce n'est pas le droit pénal applicable) :\n\nUn vol commis avec violence peut être puni d'une réclusion criminelle à perpétuité si le vol est précédé, accompagné ou suivi de violences ayant entraîné la mort, de tortures ou d'actes de barbarie. Sinon, la peine est d'un emprisonnement de deux (2) ans à trois (3) ans et d'une amende de 75 000 à 100 000 gourdes. Les peines peuvent être complétées par un suivi socio-judiciaire ou un stage de sensibilisation aux dangers de l'usage de produits stupéfiants selon les articles du Code pénal.",
+      "citations": [
+        {
+          "source_id": "884afb28-51e0-4adc-9699-d53d21fda970",
+          "article_label": "Article non identifié (en-tête extrait : « Article 459 ») (partie 1/2)",
+          "relevance_score": 0.492
+        },
+        {
+          "source_id": "504d517c-437d-4770-b624-18aec2f0ce30",
+          "article_label": "Article non identifié (en-tête extrait : « Article 495 »)",
+          "relevance_score": 0.484
+        }
+      ],
+      "warnings": [
+        "demo_unverified",
+        "not_in_force"
+      ]
+    },
+    {
+      "question": "Quelle est la peine pour le vol de récoltes ou d'animaux d'élevage ?",
+      "status": "success",
+      "code": null,
+      "answer": "Selon le Code pénal de 2020 (décret publié mais non en vigueur ; ce n'est pas le droit pénal applicable) :\n\nLe vol de récoltes sur pied et d'animaux d'élevage est passible d'un emprisonnement de un (1) an à trois (3) ans et d'une amende de 25 000 gourdes à 50 000 gourdes. De plus, la personne qui achète ces biens sachant qu'ils ont été volés est également passible des mêmes peines. [1]",
+      "citations": [
+        {
+          "source_id": "c21f7a22-8bff-4f39-a527-b6be372f6859",
+          "article_label": "Article non identifié (en-tête extrait : « Article 4585 »)",
+          "relevance_score": 0.492
+        }
+      ],
+      "warnings": [
+        "demo_unverified",
+        "not_in_force"
+      ]
+    }
+  ]
+}
