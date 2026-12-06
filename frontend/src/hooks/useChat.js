@@ -1,5 +1,5 @@
 import { corpusRequestFields, sanitizeCorpusSelection } from '../lib/corpora.js'
-import { answerLanguage } from '../lib/engines.js'
+import { answerLanguage, isEngineAvailable } from '../lib/engines.js'
 import { sanitizeJurisdictions } from '../lib/jurisdictions.js'
 import { translateNow } from '../lib/i18n.js'
 import { requestAnswer } from '../services/chat.js'
@@ -18,13 +18,16 @@ export function chatPreferences(ephemeral) {
   const { engine, responseLanguage, style, audience, jurisdictions, ephemeralPersonalization, corpusSelection } = usePreferences.getState()
   // Unavailable corpora are dropped; with none left the search is global.
   const scope = corpusRequestFields(sanitizeCorpusSelection(corpusSelection, useCorpora.getState().corpora))
+  const language = answerLanguage(responseLanguage).code
   return {
     jurisdictions: sanitizeJurisdictions(jurisdictions),
     searchMode: scope.search_mode,
     corpora: scope.corpora,
     // Contract language ('fr' | 'ht'); it also selects the French or Kreyòl RAG.
-    language: answerLanguage(responseLanguage).code,
-    engine,
+    language,
+    // A saved engine that this deployment does not offer (e.g. Standard when only
+    // the RAG is deployed) falls back to Pro instead of failing with a 503.
+    engine: isEngineAvailable(engine, language) ? engine : 'rag',
     ...(ephemeral ? { ephemeral: true } : {}),
     preferences: ephemeral && !ephemeralPersonalization
       ? {}
