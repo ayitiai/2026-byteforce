@@ -93,7 +93,7 @@ function HeroComposer({ onSubmit }) {
       <div
         className={`relative overflow-hidden rounded-[1.75rem] bg-white transition-all duration-200 ${
           focused
-            ? 'ring-2 ring-[#12C7B0] ring-offset-2 ring-offset-[#0B1930] shadow-[0_8px_32px_-8px_rgba(0,0,0,0.5)]'
+            ? 'ring-2 ring-info ring-offset-2 ring-offset-navy shadow-[0_8px_32px_-8px_rgba(0,0,0,0.5)]'
             : 'shadow-[0_8px_32px_-8px_rgba(0,0,0,0.3)]'
         }`}
       >
@@ -125,7 +125,7 @@ function HeroComposer({ onSubmit }) {
           aria-label={t('Envoyer la question')}
           className={`absolute bottom-2.5 right-2.5 grid size-9 place-items-center rounded-full transition-all duration-150 ${
             draft.trim()
-              ? 'bg-[#2457E6] text-white shadow-[0_4px_12px_rgba(36,87,230,0.4)] hover:bg-[#1d49c6] cursor-pointer'
+              ? 'bg-brand text-white shadow-[0_4px_12px_rgba(36,87,230,0.4)] hover:bg-brand-hover cursor-pointer'
               : 'bg-slate-100 text-slate-400 cursor-not-allowed'
           }`}
         >
@@ -152,7 +152,7 @@ function SuggestionGrid({ onSelect }) {
           onClick={() => onSelect(text)}
           className="group flex items-start gap-3 rounded-2xl border border-white/15 bg-white/5 p-4 text-left text-sm text-slate-200 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-white/30 hover:bg-white/10"
         >
-          <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-xl bg-[#12C7B0]/15 text-[#12C7B0]">
+          <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-xl bg-info/15 text-info">
             <Icon size={14} aria-hidden="true" />
           </span>
           <span className="leading-snug">{t(text)}</span>
@@ -170,7 +170,7 @@ function ConversationalHero() {
   return (
     <section
       aria-labelledby="hero-heading"
-      className="relative isolate overflow-hidden rounded-[2rem] bg-[#0B1930] px-4 py-9 text-white shadow-[0_28px_60px_rgba(11,25,48,0.35)] sm:rounded-[2.5rem] sm:px-10 sm:py-16 lg:py-20"
+      className="relative isolate overflow-hidden rounded-[2rem] bg-navy px-4 py-9 text-white shadow-[0_28px_60px_rgba(11,25,48,0.35)] sm:rounded-[2.5rem] sm:px-10 sm:py-16 lg:py-20"
     >
       {/* Background gradient */}
       <div
@@ -185,7 +185,7 @@ function ConversationalHero() {
       <div className="relative mx-auto w-full max-w-2xl text-center">
         {/* Badge */}
         <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm font-medium text-slate-200">
-          <Sparkles size={14} className="text-[#12C7B0]" aria-hidden="true" />
+          <Sparkles size={14} className="text-info" aria-hidden="true" />
           <span>
             <strong className="font-semibold text-white">JuriPredict AI</strong>
             {' · '}
@@ -200,7 +200,7 @@ function ConversationalHero() {
           style={{ lineHeight: 1.1 }}
         >
           {t('Comment puis-je vous aider')}
-          <span className="mt-1 block text-[#12C7B0]">{t("aujourd'hui ?")}</span>
+          <span className="mt-1 block text-info">{t("aujourd'hui ?")}</span>
         </h1>
 
         <p className="mx-auto mt-5 max-w-lg text-base leading-7 text-slate-300">
@@ -250,11 +250,11 @@ function CountryStrip() {
   return (
     <section
       aria-labelledby="country-strip-heading"
-      className="rounded-[2rem] bg-[#0B1930] p-5 text-white shadow-[0_12px_32px_rgba(11,25,48,0.10)] sm:p-6"
+      className="rounded-[2rem] bg-navy p-5 text-white shadow-[0_12px_32px_rgba(11,25,48,0.10)] sm:p-6"
     >
       <div className="mb-4 flex items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#12C7B0]">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-info">
             {t('Haïti et la diaspora')}
           </p>
           <h2
@@ -266,7 +266,7 @@ function CountryStrip() {
         </div>
         <Link
           to="/ressources"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#12C7B0] hover:text-[#3dddcf]"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-info hover:text-[#3dddcf]"
         >
           {t('Tout voir')} <ArrowRight size={15} aria-hidden="true" />
         </Link>
@@ -276,7 +276,7 @@ function CountryStrip() {
           <li key={code}>
             <Link
               to={`/ressources?pays=${code}`}
-              className="flex h-full flex-col rounded-2xl border border-white/10 bg-white/5 p-4 transition duration-200 hover:-translate-y-0.5 hover:border-[#12C7B0]/50 hover:bg-white/8"
+              className="flex h-full flex-col rounded-2xl border border-white/10 bg-white/5 p-4 transition duration-200 hover:-translate-y-0.5 hover:border-info/50 hover:bg-white/8"
             >
               <CountryFlag code={code} className="h-6" />
               <span className="mt-2 text-sm font-semibold text-white">{t(label)}</span>
@@ -300,7 +300,7 @@ function FeatureCards() {
       className="rounded-[2rem] bg-white/5 p-5 sm:p-7"
     >
       <div className="mb-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#12C7B0]">
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-info">
           {t('Une aide à la recherche')}
         </p>
         <h2
@@ -314,9 +314,9 @@ function FeatureCards() {
         {FEATURES.map(({ icon: Icon, title, text }) => (
           <article
             key={title}
-            className="group rounded-[1.5rem] border border-white/10 bg-[#122541] p-6 shadow-[0_8px_20px_rgba(0,0,0,0.15)] transition duration-200 hover:-translate-y-1 hover:border-[#12C7B0]/40 hover:shadow-[0_16px_32px_rgba(0,0,0,0.25)]"
+            className="group rounded-[1.5rem] border border-white/10 bg-navy-2 p-6 shadow-[0_8px_20px_rgba(0,0,0,0.15)] transition duration-200 hover:-translate-y-1 hover:border-info/40 hover:shadow-[0_16px_32px_rgba(0,0,0,0.25)]"
           >
-            <span className="grid size-11 place-items-center rounded-2xl bg-[#12C7B0]/10 text-[#12C7B0] ring-1 ring-inset ring-[#12C7B0]/20">
+            <span className="grid size-11 place-items-center rounded-2xl bg-info/10 text-info ring-1 ring-inset ring-info/20">
               <Icon size={20} aria-hidden="true" />
             </span>
             <h3 className="mt-4 font-semibold text-white">{t(title)}</h3>
@@ -334,7 +334,7 @@ function CorpusInfo() {
   return (
     <section
       aria-labelledby="corpus-heading"
-      className="rounded-[2rem] border border-white/10 bg-[#122541] p-5 sm:p-7"
+      className="rounded-[2rem] border border-white/10 bg-navy-2 p-5 sm:p-7"
     >
       <h2 id="corpus-heading" className="text-lg font-bold text-white">
         {t('Corpus juridiques disponibles')}
@@ -357,7 +357,7 @@ function CorpusInfo() {
       <div className="mt-5 flex flex-wrap gap-3">
         <Link
           to="/assistant"
-          className="inline-flex items-center gap-2 rounded-xl bg-[#2457E6] px-4 py-2.5 text-sm font-semibold text-white shadow-[0_6px_18px_rgba(36,87,230,0.28)] transition hover:-translate-y-0.5 hover:bg-[#1d49c6]"
+          className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-[0_6px_18px_rgba(36,87,230,0.28)] transition hover:-translate-y-0.5 hover:bg-brand-hover"
         >
           <MessageSquareText size={15} aria-hidden="true" />
           {t("Ouvrir l'assistant IA")}

@@ -33,13 +33,13 @@ export default function SearchPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-7">
       <header>
-        <p className="text-sm font-semibold uppercase tracking-wide text-brand">
+        <p className="text-sm font-semibold uppercase tracking-wide text-primary">
           {t('Corpus juridique')}
         </p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-navy">
+        <h1 className="mt-2 text-3xl font-bold tracking-tight text-fg">
           {t('Base juridique')}
         </h1>
-        <p className="mt-3 max-w-2xl leading-7 text-slate-600">
+        <p className="mt-3 max-w-2xl leading-7 text-fg-muted">
           {t('Recherchez un mot-clé pour parcourir les textes disponibles et consulter les références originales.')}
         </p>
       </header>
@@ -48,7 +48,7 @@ export default function SearchPage() {
 
       <form
         onSubmit={handleSubmit}
-        className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row"
+        className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:flex-row"
         role="search"
       >
         <label className="sr-only" htmlFor="article-search">
@@ -57,7 +57,7 @@ export default function SearchPage() {
         <div className="relative min-w-0 flex-1">
           <Search
             size={18}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle"
             aria-hidden="true"
           />
           <input
@@ -68,12 +68,12 @@ export default function SearchPage() {
               setDraft({ query, value: event.target.value })
             }
             placeholder={t('Ex. : vol, propriété, contrat…')}
-            className="w-full rounded-xl border border-slate-300 py-3 pl-10 pr-3 text-sm"
+            className="w-full rounded-xl border border-line-strong py-3 pl-10 pr-3 text-sm"
           />
         </div>
         <button
           type="submit"
-          className="rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-white hover:bg-blue-600"
+          className="rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-on-primary hover:bg-primary-hover"
         >
           {t('Rechercher')}
         </button>
@@ -82,7 +82,7 @@ export default function SearchPage() {
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <label
           htmlFor="document-filter"
-          className="text-sm font-medium text-slate-700"
+          className="text-sm font-medium text-fg"
         >
           {t('Filtrer par document')}
         </label>
@@ -90,7 +90,7 @@ export default function SearchPage() {
           id="document-filter"
           value={documentFilter}
           onChange={(event) => setDocumentFilter(event.target.value)}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+          className="rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm"
         >
           <option value="all">{t('Tous les documents')}</option>
           {DOCUMENT_OPTIONS.map(({ value, label }) => (
@@ -100,12 +100,12 @@ export default function SearchPage() {
       </div>
 
       {!query.trim() && (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
-          <BookOpen className="mx-auto text-info" size={28} aria-hidden="true" />
-          <h2 className="mt-3 font-semibold text-navy">
+        <div className="rounded-2xl border border-dashed border-line-strong bg-surface p-8 text-center">
+          <BookOpen className="mx-auto text-primary" size={28} aria-hidden="true" />
+          <h2 className="mt-3 font-semibold text-fg">
             {t('Explorez les textes disponibles')}
           </h2>
-          <p className="mt-2 text-sm text-slate-600">
+          <p className="mt-2 text-sm text-fg-muted">
             {t('Saisissez un mot-clé, puis validez avec Entrée ou le bouton de recherche.')}
           </p>
         </div>
@@ -160,7 +160,7 @@ function SearchResults({ query, documentFilter }) {
 
   if (NOT_INDEXED_LABELS[documentFilter]) {
     return (
-      <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950">
+      <div className="rounded-xl border border-warning/30 bg-warning-soft p-5 text-sm text-fg">
         <p className="font-semibold">{NOT_INDEXED_LABELS[documentFilter]} : consultation documentaire</p>
         <p className="mt-2 leading-6">Ce texte n’est pas actuellement indexé pour la recherche IA. Consultez la notice, le statut et la source primaire dans la bibliothèque des ressources.</p>
         <Link to="/ressources" className="mt-3 inline-flex font-semibold underline">Consulter les documents et leurs sources</Link>
@@ -179,7 +179,7 @@ function SearchResults({ query, documentFilter }) {
 
   if (loading) {
     return (
-      <p role="status" className="rounded-xl bg-white p-5 text-sm text-slate-600">
+      <p role="status" className="rounded-xl bg-surface p-5 text-sm text-fg-muted">
         {t('Recherche des textes en cours…')}
       </p>
     )
@@ -187,7 +187,7 @@ function SearchResults({ query, documentFilter }) {
 
   if (error) {
     return (
-      <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+      <div className="rounded-xl border border-danger/30 bg-danger-soft p-4 text-sm text-danger">
         <p role="alert">{t(error)}</p>
         <button
           type="button"
@@ -206,7 +206,7 @@ function SearchResults({ query, documentFilter }) {
 
   if (filteredArticles.length === 0) {
     return (
-      <p className="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600">
+      <p className="rounded-xl border border-line bg-surface p-5 text-sm text-fg-muted">
         {t('Aucun article trouvé dans le corpus disponible.')}
       </p>
     )
@@ -214,7 +214,7 @@ function SearchResults({ query, documentFilter }) {
 
   return (
     <section aria-label={t('Résultats de recherche')} className="space-y-3">
-      <p className="text-sm text-slate-500">
+      <p className="text-sm text-fg-muted">
         {filteredArticles.length}{' '}
         {t(filteredArticles.length === 1 ? 'résultat' : 'résultats')} {t('pour')} « {query} »
       </p>

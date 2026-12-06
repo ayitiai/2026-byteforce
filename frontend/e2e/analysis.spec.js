@@ -18,7 +18,7 @@ test('the result page reached directly shows no analysis', async ({ page }) => {
 test('keeps the home and sign-in screens usable without horizontal overflow', async ({ page, isMobile }) => {
   await page.goto('/')
   if (isMobile) await page.getByRole('button', { name: 'Ouvrir le menu' }).click()
-  await page.getByRole('link', { name: 'Commencer une analyse' }).first().click()
+  await page.getByRole('link', { name: 'Poser une question' }).first().click()
   await expect(page).toHaveURL(/\/assistant$/)
   await expect(page.getByLabel('Votre question juridique')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)

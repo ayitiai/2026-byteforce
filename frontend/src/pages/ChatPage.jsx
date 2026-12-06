@@ -17,6 +17,7 @@ import IconButton from '../components/ui/IconButton.jsx'
 import Menu from '../components/ui/Menu.jsx'
 import { regenerate, sendMessage, stopGeneration, useChatState } from '../hooks/useChat.js'
 import { useConversationActions } from '../hooks/useConversationActions.js'
+import { useElapsedSeconds } from '../hooks/useElapsedSeconds.js'
 import { DEFAULT_CORPUS_SELECTION } from '../lib/corpora.js'
 import { translateError, useT } from '../lib/i18n.js'
 import { useConversations } from '../stores/conversations.store.js'
@@ -76,12 +77,7 @@ function ChatHeaderActions({ conversation, ephemeral }) {
 // hidden from screen readers; only the phase message is announced.
 function PendingIndicator() {
   const t = useT()
-  const [seconds, setSeconds] = useState(0)
-  useEffect(() => {
-    const started = Date.now()
-    const timer = setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000)
-    return () => clearInterval(timer)
-  }, [])
+  const seconds = useElapsedSeconds()
   const phase = seconds < 5
     ? t('En attente de la réponse du service…')
     : seconds < 20
@@ -191,6 +187,15 @@ function ChatView({ conversationId }) {
       container.scrollTo({ top: container.scrollHeight, behavior: messages.length > 1 ? 'smooth' : 'auto' })
     }
   }, [messages.length, lastMessage?.role, pending, error])
+
+  // The provisional streamed answer grows without adding a message: keep it in view
+  // only if the reader has not scrolled up to read something else.
+  const streamedLength = stream?.text?.length ?? 0
+  useLayoutEffect(() => {
+    const container = scrollRef.current
+    if (!container || !streamedLength || !nearBottomRef.current) return
+    container.scrollTop = container.scrollHeight
+  }, [streamedLength])
 
   function handleScroll() {
     const container = scrollRef.current

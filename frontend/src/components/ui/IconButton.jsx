@@ -1,10 +1,22 @@
 import { cx } from '../../lib/cx.js'
 import Tooltip from './Tooltip.jsx'
 
+// Touch screens get 44px targets (platform guidelines), whatever the visual size.
 const SIZES = {
-  sm: 'size-8 rounded-lg',
-  md: 'size-9 rounded-xl',
-  lg: 'size-10 rounded-xl',
+  sm: 'size-8 rounded-lg pointer-coarse:size-11',
+  md: 'size-9 rounded-xl pointer-coarse:size-11',
+  lg: 'size-10 rounded-xl pointer-coarse:size-11',
+  xl: 'size-14 rounded-xl',
+}
+
+// Color sets are exclusive, so callers never need `!important` overrides.
+const TONES = {
+  default: 'text-fg-muted hover:bg-hover hover:text-fg',
+  primary: 'bg-primary text-on-primary hover:bg-primary-hover',
+  secondary: 'bg-secondary text-canvas hover:opacity-85',
+  inverse: 'bg-fg text-canvas hover:opacity-85',
+  danger: 'bg-danger-soft text-danger hover:opacity-85',
+  muted: 'bg-hover text-fg-subtle',
 }
 
 /** Square icon-only button; `label` is both its accessible name and tooltip. */
@@ -14,6 +26,7 @@ export default function IconButton({
   tooltip = true,
   tooltipPlacement = 'bottom',
   size = 'md',
+  tone = 'default',
   active = false,
   className,
   children,
@@ -26,8 +39,9 @@ export default function IconButton({
         type={type}
         aria-label={label}
         className={cx(
-          'inline-grid shrink-0 place-items-center text-fg-muted transition-colors duration-150 hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:opacity-40',
-          active && 'bg-hover text-fg',
+          'inline-grid shrink-0 place-items-center transition-colors duration-150 disabled:pointer-events-none disabled:opacity-40',
+          TONES[tone] ?? TONES.default,
+          active && tone === 'default' && 'bg-hover text-fg',
           SIZES[size],
           className,
         )}

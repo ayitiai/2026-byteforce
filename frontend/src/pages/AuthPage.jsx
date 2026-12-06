@@ -18,8 +18,8 @@ export default function AuthPage({ mode = 'login' }) {
   const isRegister = mode === 'register'
 
   return (
-    <main className="flex min-h-dvh bg-[#F4F7FB] text-slate-800">
-      <section className="relative hidden w-[42%] flex-col justify-between overflow-hidden bg-[#0B1930] p-10 text-white lg:flex xl:p-14">
+    <main className="flex min-h-dvh bg-mist text-slate-800">
+      <section className="relative hidden w-[42%] flex-col justify-between overflow-hidden bg-navy p-10 text-white lg:flex xl:p-14">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(18,199,176,0.18),_transparent_35%),radial-gradient(circle_at_bottom_right,_rgba(36,87,230,0.22),_transparent_30%)]" aria-hidden="true" />
         <Link to="/" className="relative flex w-fit items-center gap-3 rounded-lg">
           <LogoMark className="size-11" />
@@ -27,7 +27,7 @@ export default function AuthPage({ mode = 'login' }) {
         </Link>
 
         <div className="relative max-w-lg">
-          <span className="mb-6 grid size-12 place-items-center rounded-2xl bg-white/10 text-[#12C7B0] ring-1 ring-inset ring-white/10">
+          <span className="mb-6 grid size-12 place-items-center rounded-2xl bg-white/10 text-info ring-1 ring-inset ring-white/10">
             <ShieldCheck size={25} aria-hidden="true" />
           </span>
           <h1 className="font-heading text-4xl font-extrabold leading-tight tracking-tight xl:text-5xl">
@@ -39,7 +39,7 @@ export default function AuthPage({ mode = 'login' }) {
           <ul className="mt-8 grid grid-cols-2 gap-3 text-sm text-slate-200">
             {audiences.map(({ icon: Icon, label }) => (
               <li key={label} className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 backdrop-blur">
-                <Icon size={17} aria-hidden="true" className="shrink-0 text-[#12C7B0]" />
+                <Icon size={17} aria-hidden="true" className="shrink-0 text-info" />
                 {t(label)}
               </li>
             ))}
@@ -52,8 +52,8 @@ export default function AuthPage({ mode = 'login' }) {
       </section>
 
       <section className="flex min-h-dvh flex-1 flex-col items-center px-4 py-6 sm:px-8 sm:py-10 lg:justify-center">
-        <div className="w-full max-w-lg rounded-2xl border border-[#dfe7f2] bg-white p-5 shadow-[0_20px_50px_rgba(11,25,48,0.08)] sm:rounded-[2rem] sm:p-8">
-          <Link to="/" className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-[#0B1930]">
+        <div className="w-full max-w-lg rounded-2xl border border-edge bg-white p-5 shadow-[0_20px_50px_rgba(11,25,48,0.08)] sm:rounded-[2rem] sm:p-8">
+          <Link to="/" className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-navy">
             <ArrowLeft size={17} aria-hidden="true" />
             {t('Retour à l’accueil')}
           </Link>
@@ -62,8 +62,8 @@ export default function AuthPage({ mode = 'login' }) {
             <img src="/logo-text.svg" alt="JuriPredict AI" className="h-8 w-auto" />
           </div>
 
-          <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#2457E6]">{t(isRegister ? 'Créer un compte' : 'Bon retour')}</p>
-          <h2 className="mt-2 text-balance font-heading text-3xl font-extrabold tracking-tight text-[#0B1930]">
+          <p className="text-sm font-semibold uppercase tracking-[0.12em] text-brand">{t(isRegister ? 'Créer un compte' : 'Bon retour')}</p>
+          <h2 className="mt-2 text-balance font-heading text-3xl font-extrabold tracking-tight text-navy">
             {t(isRegister ? 'Rejoignez JuriPredict' : 'Connectez-vous')}
           </h2>
           <p className="mt-2 text-sm leading-7 text-slate-500">
@@ -82,7 +82,7 @@ export default function AuthPage({ mode = 'login' }) {
 
           <p className="mt-7 text-center text-sm text-slate-500">
             {t(isRegister ? 'Vous avez déjà un compte ?' : 'Pas encore de compte ?')}{' '}
-            <Link to={isRegister ? '/connexion' : '/inscription'} className="font-semibold text-[#2457E6] hover:text-[#1d49c6]">
+            <Link to={isRegister ? '/connexion' : '/inscription'} className="font-semibold text-brand hover:text-brand-hover">
               {t(isRegister ? 'Se connecter' : 'Créer un compte')}
             </Link>
           </p>

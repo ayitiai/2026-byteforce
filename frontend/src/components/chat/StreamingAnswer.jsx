@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useElapsedSeconds } from '../../hooks/useElapsedSeconds.js'
 import { useT } from '../../lib/i18n.js'
 import { stripSourceMarkers } from '../../lib/streaming.js'
 
@@ -10,16 +10,6 @@ const STREAM_STAGES = {
   generated: 'Vérification des citations…',
   validating_citations: 'Vérification des citations…',
   translating_answer: 'Traduction de la réponse en créole (peut prendre plusieurs minutes)…',
-}
-
-function useElapsedSeconds() {
-  const [seconds, setSeconds] = useState(0)
-  useEffect(() => {
-    const started = Date.now()
-    const timer = setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000)
-    return () => clearInterval(timer)
-  }, [])
-  return seconds
 }
 
 // Progressive answer (streaming). Always labelled provisional: the validated

@@ -105,11 +105,12 @@ function VoiceSession({ conversationId, onConversationCreated, onClose }) {
             <IconButton
               label={t(muted ? 'Réactiver le micro' : 'Couper le micro')}
               tooltipPlacement="top"
-              size="lg"
+              size="xl"
               disabled={!active}
               aria-pressed={muted}
               onClick={voice.toggleMute}
-              className={cx('size-14 rounded-full border border-line', muted && 'bg-danger-soft! text-danger!')}
+              tone={muted ? 'danger' : 'default'}
+              className="rounded-full border border-line"
             >
               {muted ? <MicOff size={22} aria-hidden="true" /> : <Mic size={22} aria-hidden="true" />}
             </IconButton>

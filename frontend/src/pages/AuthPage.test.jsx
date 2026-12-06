@@ -1,8 +1,16 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import AuthPage from './AuthPage.jsx'
+
+// These tests describe the "accounts not active yet" state: they must not depend
+// on a developer's local .env, which may configure Supabase.
+vi.mock('../services/config.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  SUPABASE_URL: '',
+  SUPABASE_ANON_KEY: '',
+}))
 
 function renderPage(mode) {
   const user = userEvent.setup()

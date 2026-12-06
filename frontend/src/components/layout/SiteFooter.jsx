@@ -66,7 +66,7 @@ function FooterLink({ to, label, soon }) {
       // Links that only change the query (e.g. /ressources?pays=CA while already on
       // /ressources) keep the scroll position otherwise; anchors scroll themselves.
       onClick={() => !to.includes('#') && window.scrollTo(0, 0)}
-      className="rounded text-sm text-slate-300 transition hover:text-[#12C7B0]"
+      className="rounded text-sm text-slate-300 transition hover:text-info"
     >
       {t(label)}
     </Link>
@@ -81,17 +81,17 @@ export default function SiteFooter() {
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-[1.5fr_repeat(4,minmax(0,1fr))] lg:gap-8">
           <div className="col-span-2 lg:col-span-1 lg:pr-4">
             <Link to="/" className="inline-flex items-center gap-3 rounded-xl" aria-label={t('JuriPredict AI — accueil')}>
-              <LogoMark className="size-10 bg-[#122541]" />
+              <LogoMark className="size-10 bg-navy-2" />
               <img src="/logo-text.svg" alt="" className="h-6 w-auto brightness-0 invert" />
             </Link>
             <p className="mt-4 max-w-sm text-sm leading-6 text-slate-300">
               {t('JuriPredict AI rend le droit plus accessible, en Haïti et dans la diaspora : comprendre ses droits, trouver les textes officiels et les organismes compétents, là où l’on vit.')}
             </p>
             <p className="mt-4 flex flex-wrap gap-2 text-xs font-medium">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#12C7B0]/10 px-3 py-1.5 text-[#12C7B0] ring-1 ring-inset ring-[#12C7B0]/25">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-info/10 px-3 py-1.5 text-info ring-1 ring-inset ring-info/25">
                 <Scale size={14} aria-hidden="true" /> LegalTech
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#2457E6]/10 px-3 py-1.5 text-[#a9c1ff] ring-1 ring-inset ring-[#2457E6]/25">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-3 py-1.5 text-[#a9c1ff] ring-1 ring-inset ring-brand/25">
                 <ShieldCheck size={14} aria-hidden="true" /> {t('Assistance juridique intelligente')}
               </span>
             </p>
@@ -114,8 +114,8 @@ export default function SiteFooter() {
             <p>© {currentYear} JuriPredict AI. {t('Tous droits réservés.')}</p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-x-5 gap-y-2 md:justify-end">
-            <Link to="/avertissement-juridique" className="font-medium text-slate-300 hover:text-[#12C7B0]">{t('Avertissement juridique')}</Link>
-            <Link to="/ressources" className="inline-flex items-center gap-1 font-medium text-slate-300 hover:text-[#12C7B0]">
+            <Link to="/avertissement-juridique" className="font-medium text-slate-300 hover:text-info">{t('Avertissement juridique')}</Link>
+            <Link to="/ressources" className="inline-flex items-center gap-1 font-medium text-slate-300 hover:text-info">
               {t('Sources officielles')} <ArrowUpRight size={13} aria-hidden="true" />
             </Link>
           </div>

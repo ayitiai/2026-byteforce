@@ -27,7 +27,7 @@ test('sends a message and shows the service reply', async ({ page }) => {
   })
   await page.goto('/assistant')
   await page.getByLabel('Votre question juridique').fill('Qu’est-ce qu’un bail ?')
-  await page.keyboard.press('Enter')
+  await page.getByRole('button', { name: 'Envoyer le message' }).click()
 
   await expect(page).toHaveURL(/\/assistant\/c\//)
   await expect(page.getByText('Réponse fournie par le service de test.')).toBeVisible()
@@ -41,7 +41,7 @@ test('shows an explicit error when the service is unreachable, then retries', as
   )
   await page.goto('/assistant')
   await page.getByLabel('Votre question juridique').fill('Question')
-  await page.keyboard.press('Enter')
+  await page.getByRole('button', { name: 'Envoyer le message' }).click()
   await expect(page.getByRole('alert')).toContainText('503')
   await page.getByRole('button', { name: 'Réessayer' }).click()
   await expect(page.getByText('Deuxième essai réussi.')).toBeVisible()
@@ -73,7 +73,7 @@ test('ephemeral conversation is not kept', async ({ page, isMobile }) => {
   )
   await page.goto('/assistant?ephemere=1')
   await page.getByLabel('Votre question juridique').fill('Question confidentielle')
-  await page.keyboard.press('Enter')
+  await page.getByRole('button', { name: 'Envoyer le message' }).click()
   await expect(page.getByText('Réponse éphémère.')).toBeVisible()
 
   const stored = await page.evaluate(() => localStorage.getItem('juripredict.conversations.v1') ?? '')
@@ -133,7 +133,7 @@ test('targets corpora announced by the server and shows multi-corpus sources', a
   await expect(page.getByRole('button', { name: 'Textes à consulter : Code pénal' })).toBeVisible()
 
   await page.getByLabel('Votre question juridique').fill('Qu’est-ce qu’une infraction ?')
-  await page.keyboard.press('Enter')
+  await page.getByRole('button', { name: 'Envoyer le message' }).click()
   await expect(page.getByText('Réponse ciblée sur le Code pénal.')).toBeVisible()
   expect(body).toMatchObject({ search_mode: 'targeted', corpora: ['PENAL_RAG'], engine: 'rag' })
 
@@ -150,10 +150,27 @@ test('offers to reconnect when the session has expired', async ({ page }) => {
   await page.route('**/api/v1/answers', (route) => route.fulfill({ status: 401, json: { detail: 'jwt expired' } }))
   await page.goto('/assistant')
   await page.getByLabel('Votre question juridique').fill('Question')
-  await page.keyboard.press('Enter')
+  await page.getByRole('button', { name: 'Envoyer le message' }).click()
   const alert = page.getByRole('alert')
   await expect(alert).toContainText('Reconnectez-vous')
   await expect(alert).not.toContainText('jwt expired')
   await expect(alert.getByRole('link', { name: 'Se connecter' })).toHaveAttribute('href', '/connexion')
   await expect(alert.getByRole('button', { name: 'Réessayer' })).toHaveCount(0)
+})
+
+test('Enter sends on desktop and adds a new line on touch keyboards', async ({ page, isMobile }) => {
+  await page.route('**/api/v1/answers', (route) =>
+    route.fulfill({ json: { status: 'success', answer: 'Réponse.', jurisdictions: ['HT'], citations: [], limitations: [] } }),
+  )
+  await page.goto('/assistant')
+  const prompt = page.getByLabel('Votre question juridique')
+  await prompt.fill('Première ligne')
+  await prompt.press('Enter')
+  if (isMobile) {
+    // No Shift key on a touch keyboard: Enter must not send a half-written question.
+    await expect(prompt).toHaveValue(/^Première ligne\n$/)
+    await expect(page).toHaveURL(/\/assistant$/)
+  } else {
+    await expect(page).toHaveURL(/\/assistant\/c\//)
+  }
 })

@@ -3,6 +3,7 @@ import { Route, Routes } from 'react-router-dom'
 import Layout from './components/layout/Layout.jsx'
 import ShellPage from './components/shell/ShellPage.jsx'
 import HomePage from './pages/HomePage.jsx'
+import PageLoader from './components/ui/PageLoader.jsx'
 import { watchSession } from './services/auth.js'
 import { useSession } from './stores/session.store.js'
 import { usePreferences } from './stores/preferences.store.js'
@@ -16,6 +17,7 @@ const AuthCallbackPage = lazy(() => import('./pages/AuthCallbackPage.jsx'))
 const AuthPage = lazy(() => import('./pages/AuthPage.jsx'))
 const ChatPage = lazy(() => import('./pages/ChatPage.jsx'))
 const LegalNoticePage = lazy(() => import('./pages/LegalNoticePage.jsx'))
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage.jsx'))
 const LibraryPage = lazy(() => import('./pages/LibraryPage.jsx'))
 const LegalDocumentPage = lazy(() => import('./pages/LegalDocumentPage.jsx'))
 const RessourcesPage = lazy(() => import('./pages/RessourcesPage.jsx'))
@@ -33,7 +35,7 @@ export default function App() {
   }, [interfaceLanguage])
 
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PageLoader fullScreen className="bg-mist text-navy" />}>
       <Routes>
         <Route path="/connexion" element={<AuthPage />} />
         <Route path="/inscription" element={<AuthPage mode="register" />} />
@@ -45,8 +47,8 @@ export default function App() {
           <Route path="/bibliotheque" element={<ShellPage title="Bibliothèque"><LibraryPage /></ShellPage>} />
           <Route path="/skills" element={<ShellPage title="Skills"><SkillsPage /></ShellPage>} />
           <Route path="/skills/:skillId" element={<ShellPage title="Skills"><SkillsPage /></ShellPage>} />
-          <Route path="/base-juridique" element={<ShellPage title="Base juridique" legacy><SearchPage /></ShellPage>} />
-          <Route path="/base-juridique/:id" element={<ShellPage title="Base juridique" legacy><ArticlePage /></ShellPage>} />
+          <Route path="/base-juridique" element={<ShellPage title="Base juridique"><SearchPage /></ShellPage>} />
+          <Route path="/base-juridique/:id" element={<ShellPage title="Base juridique"><ArticlePage /></ShellPage>} />
           {/*
             Legacy route kept intentionally. The "analyse de situation" flow has no
             entry point in the current UI and AnalysisContext is only filled from
@@ -62,7 +64,7 @@ export default function App() {
           <Route path="/ressources/document/:documentId" element={<LegalDocumentPage />} />
           <Route path="/a-propos" element={<AboutPage />} />
           <Route path="/avertissement-juridique" element={<LegalNoticePage />} />
-          <Route path="*" element={<HomePage />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
     </Suspense>

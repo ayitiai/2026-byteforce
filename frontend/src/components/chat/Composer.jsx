@@ -1,6 +1,5 @@
 import { ArrowUp, AudioLines, FileText, Mic, MicOff, Paperclip, Square, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import { cx } from '../../lib/cx.js'
 import { useDictation } from '../../hooks/useDictation.js'
 import { useServerDictation } from '../../hooks/useServerDictation.js'
 import { DOCUMENT_ANALYSIS, VOICE_TRANSCRIPTION } from '../../services/runtimeOptions.js'
@@ -130,7 +129,9 @@ export default function Composer({ draft, onDraftChange, attachments, onAttachme
           onDraftChange(event.target.value)
         }}
         onKeyDown={(event) => {
-          if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+          // On touch keyboards there is no Shift+Enter: Enter adds a line, the send button sends.
+          const touchKeyboard = window.matchMedia?.('(pointer: coarse)').matches
+          if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && !touchKeyboard) {
             event.preventDefault()
             if (canSend) send()
           }
@@ -196,7 +197,8 @@ export default function Composer({ draft, onDraftChange, attachments, onAttachme
             tooltipPlacement="top"
             aria-pressed={dictation.listening}
             onClick={toggleDictation}
-            className={cx('rounded-full', dictation.listening && 'bg-danger-soft! text-danger!')}
+            tone={dictation.listening ? 'danger' : 'default'}
+            className="rounded-full"
           >
             {dictation.listening ? <MicOff size={18} aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}
           </IconButton>
@@ -206,7 +208,8 @@ export default function Composer({ draft, onDraftChange, attachments, onAttachme
             label={t('Arrêter la génération')}
             tooltipPlacement="top"
             onClick={onStop}
-            className="rounded-full bg-fg text-canvas hover:bg-fg hover:text-canvas hover:opacity-85"
+            tone="inverse"
+            className="rounded-full"
           >
             <Square size={13} fill="currentColor" aria-hidden="true" />
           </IconButton>
@@ -218,7 +221,8 @@ export default function Composer({ draft, onDraftChange, attachments, onAttachme
               dictation.cancel()
               onStartVoice()
             }}
-            className="rounded-full bg-secondary! text-canvas! hover:opacity-85"
+            tone="secondary"
+            className="rounded-full"
           >
             <AudioLines size={18} aria-hidden="true" />
           </IconButton>
@@ -228,10 +232,8 @@ export default function Composer({ draft, onDraftChange, attachments, onAttachme
             tooltipPlacement="top"
             type="submit"
             disabled={!canSend}
-            className={cx(
-              'rounded-full',
-              canSend ? 'bg-primary text-on-primary hover:bg-primary-hover hover:text-on-primary' : 'bg-hover text-fg-subtle',
-            )}
+            tone={canSend ? 'primary' : 'muted'}
+            className="rounded-full"
           >
             <ArrowUp size={19} aria-hidden="true" />
           </IconButton>

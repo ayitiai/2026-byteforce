@@ -20,7 +20,7 @@ function AiBadge() {
 
 export default function ResultPage() {
   const t = useT()
-  const { facts, setFacts, result, setResult, status, setStatus } = useAnalysis()
+  const { facts, setFacts, result, setResult, status } = useAnalysis()
   const [newFact, setNewFact] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -184,7 +184,7 @@ export default function ResultPage() {
         </section>
       )}
 
-      <LegalDisclaimer />
+      <LegalDisclaimer tone="light" />
     </div>
   )
 }

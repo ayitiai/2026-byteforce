@@ -12,6 +12,7 @@ import { useUi } from '../../stores/ui.store.js'
 import VoiceConversation from '../chat/VoiceConversation.jsx'
 import SettingsDialog from '../settings/SettingsDialog.jsx'
 import { OverlayRootContext } from '../ui/overlay.js'
+import PageLoader from '../ui/PageLoader.jsx'
 import Toaster from '../ui/Toaster.jsx'
 import ConversationDialogs from './ConversationDialogs.jsx'
 import SearchDialog from './SearchDialog.jsx'
@@ -137,7 +138,7 @@ export default function AppShell() {
 
         <main id="jp-main" className="flex min-w-0 flex-1 flex-col print:block">
           <OfflineBanner />
-          <Suspense fallback={null}>
+          <Suspense fallback={<PageLoader className="text-fg-muted" />}>
             <Outlet />
           </Suspense>
         </main>

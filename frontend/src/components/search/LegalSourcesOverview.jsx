@@ -15,22 +15,22 @@ export default function LegalSourcesOverview() {
   return (
     <section aria-labelledby="official-texts-heading" className="space-y-4">
       <div>
-        <p className="text-sm font-semibold uppercase tracking-wide text-brand">Textes haïtiens de référence</p>
-        <h2 id="official-texts-heading" className="mt-1 text-xl font-bold text-navy">Sources et état des textes</h2>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
+        <p className="text-sm font-semibold uppercase tracking-wide text-primary">Textes haïtiens de référence</p>
+        <h2 id="official-texts-heading" className="mt-1 text-xl font-bold text-fg">Sources et état des textes</h2>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-muted">
           Les liens renvoient aux publications ou notices des sources. L’API de recherche prend en charge les corpus Constitution et Code pénal. Les corpus Code civil, Code fiscal et Douanes ne sont pas indexés; ils restent consultables dans Ressources.
         </p>
       </div>
       <div className="grid gap-3 md:grid-cols-2">
         {documents.map((document) => (
-          <article key={document.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <article key={document.id} className="rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-5">
             <div className="flex items-start gap-3">
-              <FileText size={19} aria-hidden="true" className="mt-0.5 shrink-0 text-brand" />
+              <FileText size={19} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
               <div className="min-w-0 flex-1">
-                <h3 className="font-semibold leading-6 text-navy">{document.title}</h3>
-                <p className="mt-1 text-xs font-medium text-slate-500">{LEGAL_STATUS_LABELS[document.legalStatus]}</p>
-                <p className="mt-2 text-sm leading-5 text-slate-600">{document.note}</p>
-                <a href={document.sourcePdfUrl ?? document.sourceUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline">
+                <h3 className="font-semibold leading-6 text-fg">{document.title}</h3>
+                <p className="mt-1 text-xs font-medium text-fg-muted">{LEGAL_STATUS_LABELS[document.legalStatus]}</p>
+                <p className="mt-2 text-sm leading-5 text-fg-muted">{document.note}</p>
+                <a href={document.sourcePdfUrl ?? document.sourceUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
                   {document.sourceActionLabel ?? 'Consulter la source'} <ExternalLink size={14} aria-hidden="true" />
                 </a>
               </div>
@@ -38,7 +38,7 @@ export default function LegalSourcesOverview() {
           </article>
         ))}
       </div>
-      <Link to="/ressources" className="inline-flex text-sm font-semibold text-brand hover:underline">Ouvrir la bibliothèque documentaire complète →</Link>
+      <Link to="/ressources" className="inline-flex text-sm font-semibold text-primary hover:underline">Ouvrir la bibliothèque documentaire complète →</Link>
     </section>
   )
 }

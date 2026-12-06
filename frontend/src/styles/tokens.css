@@ -17,7 +17,7 @@
   --jp-line-strong: rgba(11, 25, 48, 0.18);
   --jp-fg: #0B1930;
   --jp-fg-muted: #4f6078;
-  --jp-fg-subtle: #7b8da6;
+  --jp-fg-subtle: #596a82; /* 4.5:1 on canvas, surface and surface-2 */
   --jp-primary: #2457E6;
   --jp-primary-hover: #1d49c6;
   --jp-primary-soft: #e8efff;
@@ -29,7 +29,7 @@
   --jp-warning-soft: #fdf3e2;
   --jp-danger: #b91c1c;
   --jp-danger-soft: #fdecec;
-  --jp-focus: #12C7B0;
+  --jp-focus: #0a7a6d; /* 3:1 non-text contrast on light surfaces */
   --jp-backdrop: rgb(11 25 48 / 0.55);
   --jp-shadow-pop: 0 16px 40px -12px rgb(11 25 48 / 0.28), 0 2px 8px rgb(11 25 48 / 0.08);
 }
@@ -105,7 +105,7 @@
   --jp-line-strong: rgba(11, 25, 48, 0.18);
   --jp-fg: #0b1930;
   --jp-fg-muted: #4f6078;
-  --jp-fg-subtle: #71829a;
+  --jp-fg-subtle: #596a82;
   --jp-primary: #2457e6;
   --jp-primary-hover: #1d49c6;
   --jp-primary-soft: #e8efff;

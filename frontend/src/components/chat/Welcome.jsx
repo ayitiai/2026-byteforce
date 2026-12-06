@@ -8,7 +8,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useT } from '../../lib/i18n.js'
 import { useUi } from '../../stores/ui.store.js'
 import { sendMessage } from '../../hooks/useChat.js'
@@ -38,8 +38,8 @@ const SUGGESTIONS = [
 ]
 
 const QUICK_LINKS = [
-  { icon: BookOpen, label: 'Base juridique', to: '/base-juridique', desc: 'Articles et textes' },
-  { icon: Globe2, label: 'Ressources', to: '/ressources', desc: 'Bibliothèque officielle' },
+  { icon: BookOpen, label: 'Base juridique', to: '/base-juridique' },
+  { icon: Globe2, label: 'Ressources', to: '/ressources' },
 ]
 
 export default function Welcome({ composer, ephemeral }) {
@@ -80,7 +80,7 @@ export default function Welcome({ composer, ephemeral }) {
       {/* Greeting & tagline */}
       <div className="mb-8 animate-rise-in text-center">
         <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-line bg-surface-2 px-3 py-1.5 text-xs font-medium text-fg-muted">
-          <Sparkles size={13} className="text-[#12C7B0]" aria-hidden="true" />
+          <Sparkles size={13} className="text-info" aria-hidden="true" />
           <span>JuriPredict AI · {t('Droit haïtien')}</span>
         </div>
         <h1 className="text-2xl font-semibold tracking-tight text-balance text-fg sm:text-3xl">
@@ -125,20 +125,16 @@ export default function Welcome({ composer, ephemeral }) {
         className="mt-5 flex flex-wrap justify-center gap-2 animate-fade-in"
         style={{ animationDelay: '160ms' }}
       >
-        {QUICK_LINKS.map(({ icon: Icon, label, to, desc }) => (
-          <a
+        {QUICK_LINKS.map(({ icon: Icon, label, to }) => (
+          <Link
             key={to}
-            href={to}
-            onClick={(e) => {
-              e.preventDefault()
-              navigate(to)
-            }}
+            to={to}
             className="inline-flex items-center gap-2 rounded-xl border border-line bg-surface px-3.5 py-2 text-sm font-medium text-fg-muted transition hover:border-primary/30 hover:bg-hover hover:text-fg"
           >
             <Icon size={14} className="text-primary" aria-hidden="true" />
             {t(label)}
             <ArrowRight size={12} aria-hidden="true" className="text-fg-subtle" />
-          </a>
+          </Link>
         ))}
       </div>
     </div>
