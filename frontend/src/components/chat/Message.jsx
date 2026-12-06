@@ -166,6 +166,34 @@ function Warnings({ items }) {
   )
 }
 
+/**
+ * Warnings and limitations. On a regenerated answer they repeat what the first
+ * answer already showed, so they are folded behind one line (still one click
+ * away, never removed: the demo corpus stays labeled as unverified).
+ */
+function Notices({ message }) {
+  const t = useT()
+  const count = (message.warnings?.length ?? 0) + (message.limitations?.length ?? 0)
+  if (!message.regenerated || !count) {
+    return (
+      <>
+        <Warnings items={message.warnings} />
+        <Limitations items={message.limitations} />
+      </>
+    )
+  }
+  return (
+    <details className="group/notices mt-3 text-sm">
+      <summary className="flex w-fit cursor-pointer items-center gap-1.5 rounded-lg text-fg-muted hover:text-fg">
+        <AlertTriangle size={14} aria-hidden="true" />
+        {t('Avertissements et limites ({count})', { count })}
+      </summary>
+      <Warnings items={message.warnings} />
+      <Limitations items={message.limitations} />
+    </details>
+  )
+}
+
 function Attachments({ attachments, align }) {
   const t = useT()
   if (!attachments?.length) return null
@@ -310,8 +338,7 @@ function AssistantMessage({ conversationId, message, isLast, pending }) {
         {message.content && <Markdown content={message.content} className="space-y-2 break-words text-base leading-7 text-fg" />}
         <PretrainedNotice message={message} />
         <NoSourcesNotice message={message} />
-        <Warnings items={message.warnings} />
-        <Limitations items={message.limitations} />
+        <Notices message={message} />
         <CorporaUsed ids={message.corporaUsed} />
         <LegalSources sources={message.citations} saveConversationId={conversation?.ephemeral ? null : conversationId} />
         <div

@@ -96,7 +96,12 @@ async function requestReply(conversationId, userMessage, files, overrides) {
     })
     useConversations.getState().setMessages(conversationId, (messages) => [
       ...messages,
-      { ...answerFields(result), createdAt: new Date().toISOString() },
+      {
+        ...answerFields(result),
+        // Regenerated answers fold their warnings (already shown on the first answer).
+        ...(overrides?.regenerate ? { regenerated: true } : {}),
+        createdAt: new Date().toISOString(),
+      },
     ])
   } catch (error) {
     if (error.name !== 'AbortError') {

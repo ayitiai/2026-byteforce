@@ -140,3 +140,26 @@ describe('multi-corpus answer', () => {
     expect(screen.getByText(/Aucune source n’a été retrouvée/)).toBeInTheDocument()
   })
 })
+
+describe('regenerated answer notices', () => {
+  const base = {
+    id: 'a', role: 'assistant', content: 'Réponse', createdAt: now, engine: 'rag', citations: [],
+    warnings: [{ type: 'demo_unverified', message: 'Corpus non vérifié.' }],
+    limitations: ['Vérifiez le texte officiel.'],
+  }
+
+  it('shows warnings and limitations on a first answer', () => {
+    renderMessage(base)
+    expect(screen.getByText('Corpus non vérifié.')).toBeVisible()
+    expect(screen.queryByText('Avertissements et limites (2)')).not.toBeInTheDocument()
+  })
+
+  it('folds them behind one line on a regenerated answer, one click away', async () => {
+    renderMessage({ ...base, regenerated: true })
+    const summary = screen.getByText('Avertissements et limites (2)')
+    expect(screen.getByText('Corpus non vérifié.')).not.toBeVisible()
+    await userEvent.click(summary)
+    expect(screen.getByText('Corpus non vérifié.')).toBeVisible()
+    expect(screen.getByText('Vérifiez le texte officiel.')).toBeVisible()
+  })
+})

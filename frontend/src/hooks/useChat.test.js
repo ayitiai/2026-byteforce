@@ -134,6 +134,15 @@ describe('regenerate', () => {
     // A regeneration asks for a fresh generation; a first answer does not.
     expect(vi.mocked(requestAnswer).mock.calls[0][0].regenerate).toBeUndefined()
     expect(vi.mocked(requestAnswer).mock.calls[1][0].regenerate).toBe(true)
+    // Only the regenerated answer is marked, so the UI folds its warnings.
+    expect(conversation(id).messages.at(-1).regenerated).toBe(true)
+  })
+
+  it('does not mark a first answer as regenerated', async () => {
+    vi.mocked(requestAnswer).mockResolvedValue({ content: 'R' })
+    const id = sendMessage({ content: 'Question' })
+    await vi.waitFor(() => expect(conversation(id).messages).toHaveLength(2))
+    expect(conversation(id).messages.at(-1).regenerated).toBeUndefined()
   })
 
   it('regenerates in Kreyòl for this answer only, without changing the saved preference', async () => {

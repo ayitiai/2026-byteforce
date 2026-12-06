@@ -278,6 +278,7 @@ export const HT = {
   'Partager la réponse': 'Pataje repons lan',
   'Régénérer la réponse': 'Jenere repons lan ankò',
   'Régénérer en kreyòl': 'Jenere repons lan an kreyòl',
+  'Avertissements et limites ({count})': 'Avètisman ak limit ({count})',
   'Régénérer en français': 'Jenere repons lan an fransè',
   'Expliquer ce texte en détail': 'Eksplike tèks sa a an detay',
   'Textes utilisés :': 'Tèks yo itilize :',
