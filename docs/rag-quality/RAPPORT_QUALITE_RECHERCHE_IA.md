@@ -123,6 +123,7 @@ Temps de réponse : 53 à 114 s par question, dans les deux versions. C'est le c
 8. **Gold set :** il n'est pas encore validé par un juriste.
 9. **Peines du vol : phrases sans source (constaté le 6 décembre 2026 sur le pod RunPod).** Le moteur cite un passage réel, mais une partie de la réponse ne vient d'aucun passage cité. Le contrôle des citations vérifie que chaque passage cité existe dans le corpus ; il ne vérifie pas que chaque phrase s'appuie sur un passage cité. Les cas, détaillés ci-dessous, sont dans `evidence/live_answers_theft_runpod.json`.
 10. **Formulation longue mal comprise.** « Quelles sont les peines prévues pour le vol dans le Code pénal haïtien ? » ne fait pas remonter les articles sur le vol (459, 490, 491, 493, 495…), alors qu'ils sont dans le corpus. Les mots « peines », « prévues », « Code pénal » et « haïtien » attirent des passages hors sujet, et la plupart des articles sur le vol ont un numéro mal extrait (« Article non identifié »). Le résultat varie : abstention « sources insuffisantes », ou réponse qui dit que le vol n'est pas traité. Les questions courtes (« Quelle est la peine pour le vol ? ») retrouvent les bons articles.
+11. **Haute trahison : fausse affirmation d'absence (constaté le 6 décembre 2026 sur le site déployé).** La réponse affirme qu'« il n'y a pas d'article spécifique au Code pénal qui traite de la haute trahison », alors que le corpus contient le titre « De la trahison et de l'espionnage » du Code pénal (art. 608 à 619). La recherche ne les a pas retrouvés, et le modèle a conclu à leur absence. C'est le même défaut qu'au point 9 : une phrase sans appui dans les passages cités, ici une conclusion « rien n'existe » tirée de passages incomplets. Détail au §8.1 bis.
 
 ### 8.1 Cas « peines du vol » : réponses comparées aux articles cités
 
@@ -142,6 +143,27 @@ Méthode : moteur du pod RunPod (qwen2.5:3b sur GPU, corpus `deploy/corpus/demo-
 - renuméroter les articles du Code pénal à partir de la mise en page, et non de l'OCR, pour que les articles sur le vol soient cités sous leur vrai numéro ;
 - retirer de la requête de recherche les mots trop généraux (« peines prévues », « Code pénal haïtien ») ou leur donner moins de poids.
 
+### 8.1 bis Cas « haute trahison » : réponse comparée au corpus
+
+Méthode : réponse obtenue sur le site déployé (Vercel → Render → pod RunPod, mode Pro, français) le 6 décembre 2026, puis lecture en lecture seule des passages du corpus démo (schéma `demo` de Supabase) contenant « trahison » ou portant les numéros cités.
+
+Réponse obtenue :
+
+> Le crime de Haute Trahison est condamné par l'article 21 de la Constitution de la République d'Haïti du 29 mars 1987. L'article 21-1 prévoit une peine de travaux forcés à perpétuité sans commutation de peine pour ce crime. Cependant, il n'y a pas d'article spécifique au Code pénal qui traite de la haute trahison. Les articles 736 et 63 du Code pénal traitent d'autres infractions, mais ne concernent pas la haute trahison.
+
+| Affirmation | Passage du corpus | Constat |
+|---|---|---|
+| Art. 21 de la Constitution sur la haute trahison | Constitution, art. 21 : définition (porter les armes dans une armée étrangère contre la République, servir une nation en conflit avec elle, vol des biens de l'État par un fonctionnaire, violation de la Constitution par ceux chargés de la faire respecter) | ✅ Appuyé. Nuance : l'article **définit** le crime, il ne le « condamne » pas. |
+| Art. 21-1 : travaux forcés à perpétuité sans commutation | Constitution, art. 21-1 : texte identique | ✅ Appuyé. |
+| Aucun article du Code pénal sur la haute trahison | Code pénal, art. 608 (intérêts fondamentaux de la nation, titre « De la trahison et de l'espionnage ») et art. 609 (les faits des art. 610 à 619 constituent la trahison s'ils sont commis par un Haïtien, un fonctionnaire ou un agent de la force publique) | ❌ Faux. Le Code pénal emploie « trahison » et non « haute trahison » ; la recherche n'a pas fait le lien. |
+| Art. 736 et 63 du Code pénal : autres infractions | Art. 736 : non-dénonciation de crime. Art. 63 : confiscation (une peine, pas une infraction) | ⚠️ Hors sujet ; ces passages n'auraient pas dû être retenus. |
+
+Articles pertinents non mentionnés : Constitution art. 186 (mise en accusation du Président, du Premier ministre et des ministres pour haute trahison par la Chambre des députés) et art. 42-1 (militaire accusé de haute trahison jugé par le tribunal de droit commun).
+
+Le texte constitutionnel cité est la version originale de 1987 (OCR dégradé). L'effet de la loi constitutionnelle de 2011 sur ces articles n'a pas été vérifié.
+
+Le score du §9 n'est pas révisé : ce défaut (phrase sans appui dans les passages cités) est déjà compté dans la révision du 6 décembre 2026. Ce cas confirme qu'il faut aussi interdire au modèle de conclure à l'absence d'un texte à partir des seuls passages retrouvés : une absence doit être formulée « non trouvé dans les passages consultés », pas « n'existe pas ».
+
 ### 8.2 Questions vérifiées pour la démonstration
 
 Les réponses à ces questions ont été comparées au texte des passages cités le 6 décembre 2026 :
@@ -150,7 +172,7 @@ Les réponses à ces questions ont été comparées au texte des passages cités
 - « Quelle est la durée du mandat du Président de la République ? » : article 134-3.
 - « Quelle est la peine pour le vol de récoltes ou d'animaux d'élevage ? » : passage pénal extrait sous l'en-tête « 4585 ».
 
-À éviter devant un public : les questions générales sur « la peine pour le vol », et la question sur le vol avec violence, pour les raisons du tableau 8.1.
+À éviter devant un public : les questions générales sur « la peine pour le vol », et la question sur le vol avec violence, pour les raisons du tableau 8.1 ; les questions sur la haute trahison qui portent sur le Code pénal, pour les raisons du §8.1 bis.
 
 ## 9. Score qualité /100
 
