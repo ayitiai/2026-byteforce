@@ -1,0 +1,6 @@
+# Build context is the repository root; send only what deploy/runpod/Dockerfile copies.
+*
+!deploy/corpus/demo-corpus.sql.gz
+!deploy/corpus/MANIFEST.json
+!deploy/db/initdb/
+!deploy/runpod/start.sh

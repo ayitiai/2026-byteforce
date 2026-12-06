@@ -1,5 +1,7 @@
 # Déploiement de démonstration JuriPredict
 
+> **Moteur IA sur RunPod (GPU) et backend sur Render ?** Suivez [runpod/README.md](runpod/README.md). Ce document-ci décrit la variante « tout sur un seul serveur » (VPS).
+
 Ce guide permet de déployer JuriPredict sur un seul serveur, pour une démonstration privée (jury, tests de l'équipe). Ce **n'est pas** une mise en production : le corpus n'est pas validé juridiquement.
 
 ## 1. Où est hébergé le corpus
