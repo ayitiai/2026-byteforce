@@ -33,18 +33,42 @@ jobs:
       - name: Log in to GHCR
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
+      # --provenance=false: push the runnable image only. A provenance attestation
+      # uploaded alone (when the image push fails) looks like an image in the
+      # package list but cannot run.
       - name: Build the AI engine image
-        run: docker build -t juripredict-ai-engine:latest ai-engine
+        run: docker build --provenance=false -t juripredict-ai-engine:latest ai-engine
 
       - name: Build the RunPod image
         run: |
           IMAGE="ghcr.io/$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')/juripredict-runpod:${{ inputs.tag }}"
           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
-          docker build -f deploy/runpod/Dockerfile -t "$IMAGE" .
+          docker build --provenance=false -f deploy/runpod/Dockerfile -t "$IMAGE" .
           docker image ls "$IMAGE"
+          docker history --format '{{.Size}}\t{{.CreatedBy}}' "$IMAGE" | head -20
+          df -h /
 
-      - name: Push
-        run: docker push "$IMAGE"
+      - name: Push (3 attempts)
+        run: |
+          for attempt in 1 2 3; do
+            docker push "$IMAGE" && exit 0
+            echo "Push attempt $attempt failed; retrying in 30 s"; sleep 30
+          done
+          exit 1
+
+      - name: Verify the tag is pullable from GHCR
+        run: |
+          # Reads the tag back from the registry: fails if the tag was not pushed.
+          docker buildx imagetools inspect "$IMAGE"
+          echo "DIGEST=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE")" >> "$GITHUB_ENV"
 
       - name: Summary
-        run: echo "Image pushed — RunPod container image $IMAGE" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          {
+            echo "Image pushed — Runpod container image: \`$IMAGE\`"
+            echo ""
+            echo "Digest: \`$DIGEST\`"
+            echo ""
+            echo "Check anonymous access (must print a manifest, not 401/403/404) after making the package public:"
+            echo "\`docker manifest inspect $IMAGE\`"
+          } >> "$GITHUB_STEP_SUMMARY"
