@@ -24,7 +24,7 @@ JuriPredict **ne donne pas d'avis juridique** et ne remplace pas un avocat.
 
 ## Statut
 
-*Mis à jour le 5 décembre 2026.*
+*Mis à jour le 5 décembre 2026. Le 6 décembre : déploiement en ligne avec GPU (voir « Démo en ligne » ; les durées « sur CPU » ci-dessous concernent l'installation locale).*
 
 | Fonctionne (vérifié) | Avec limites | Ne fonctionne pas encore |
 |---|---|---|
@@ -34,9 +34,20 @@ Le détail est dans l'audit final : [docs/final-audit/](docs/final-audit/).
 
 ## Démo en ligne
 
-**Pas encore de démo publique.** Le lien sera ajouté ici une fois le déploiement fait ; aucun lien n'est inventé en attendant. La démo tourne aujourd'hui en local sur le portable de l'équipe.
+**Application en ligne : <https://2026-byteforce.vercel.app>** (déployée le 6 décembre 2026). Une connexion par compte est nécessaire pour poser une question.
 
-En local : [demo/README.md](demo/README.md) (démarrage en 4 commandes, puis contrôle avec `bash demo/check-demo.sh`).
+| Service | Hébergement | Adresse |
+|---|---|---|
+| Interface (React) | Vercel | <https://2026-byteforce.vercel.app> |
+| API publique (NestJS) | Render | <https://two026-byteforce.onrender.com> (préfixe `/api/v1`) |
+| Moteur IA (FastAPI, Qwen 2.5 3B, E5, Whisper) | Pod RunPod avec GPU (RTX 4000 Ada) | Privé : accessible seulement par l'API, avec un jeton de service |
+| Corpus de démonstration et comptes | Supabase (PostgreSQL + Auth) | — |
+
+En ligne, la réponse arrive en 3 à 11 s une fois le modèle chargé (environ 75 s pour la toute première question après un redémarrage). Le mode démonstration est actif : le corpus est marqué « non vérifié juridiquement » sur chaque réponse.
+
+Questions vérifiées le 6 décembre 2026 sur le site en ligne : conditions pour être élu Président (art. 135), durée du mandat présidentiel (art. 134-3), peine pour le vol de récoltes ou d'animaux d'élevage. Limites constatées : [rapport qualité, §8](docs/rag-quality/RAPPORT_QUALITE_RECHERCHE_IA.md).
+
+Installation locale (sans cloud) : [demo/README.md](demo/README.md) (démarrage en 4 commandes, puis contrôle avec `bash demo/check-demo.sh`).
 
 ## Ce qui a été fait avant le vendredi 4 décembre (18 h)
 
