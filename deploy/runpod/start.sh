@@ -9,14 +9,18 @@ set -euo pipefail
 : "${AI_ENGINE_SERVICE_TOKEN:?Set AI_ENGINE_SERVICE_TOKEN in the RunPod pod environment (use a RunPod secret).}"
 WORKSPACE="${WORKSPACE:-/workspace}"
 PGBIN=/usr/lib/postgresql/17/bin
-PGDATA="$WORKSPACE/pgdata"
+# PostgreSQL lives on the container disk, not on the pod volume: the RunPod
+# volume refuses chown, and PostgreSQL requires a data directory owned by its
+# own user. The corpus (3.4 MB) is reloaded on each fresh container start.
+PGROOT=/var/lib/juripredict
+PGDATA="$PGROOT/pgdata"
 DB=juripredict_demo_test
-mkdir -p "$WORKSPACE" /var/run/postgresql
-chown postgres:postgres /var/run/postgresql
+mkdir -p "$WORKSPACE" /var/run/postgresql "$PGROOT"
+chown postgres:postgres /var/run/postgresql "$PGROOT"
 
-# Database password: generated once per volume, never printed. The database
-# only listens on 127.0.0.1, inside this container.
-PWFILE="$WORKSPACE/.pg-password"
+# Database password: generated once per database cluster, never printed. The
+# database only listens on 127.0.0.1, inside this container.
+PWFILE="$PGROOT/.pg-password"
 if [ ! -s "$PWFILE" ]; then
   (umask 077; head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > "$PWFILE")
 fi
@@ -35,7 +39,7 @@ if [ ! -s "$PGDATA/PG_VERSION" ]; then
   gosu postgres env POSTGRES_USER=postgres POSTGRES_DB="$DB" /initdb/02-load-corpus.sh
   pg stop >/dev/null
 fi
-pg -o "-c listen_addresses=127.0.0.1" -l "$WORKSPACE/postgres.log" start >/dev/null
+pg -o "-c listen_addresses=127.0.0.1" -l "$PGROOT/postgres.log" start >/dev/null
 echo "PostgreSQL ready (127.0.0.1:5432)"
 
 # Ollama on loopback; models persist on the volume.

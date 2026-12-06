@@ -73,7 +73,7 @@ docker push ghcr.io/<organisation>/juripredict-runpod:latest
    Application startup complete.
    ```
 
-   Aux démarrages suivants, la base et le modèle sont déjà sur `/workspace`, donc le pod est prêt en environ une minute.
+   Le modèle reste sur le volume `/workspace` ; la base PostgreSQL, elle, est sur le disque du conteneur, car le volume RunPod refuse le changement de propriétaire (`chown`) qu'exige PostgreSQL. Le corpus (3,4 Mo) est donc rechargé en quelques secondes à chaque démarrage d'un conteneur neuf, et le pod est prêt en environ une minute.
 
 5. **Vérifier :**
    - Ouvrez `https://<POD_ID>-8000.proxy.runpod.net/healthz` ; la réponse doit être un JSON avec un statut. Les routes `/internal/...` répondent 401 sans le jeton.
@@ -153,4 +153,4 @@ Côté **Vercel**, `VITE_API_BASE_URL` doit valoir l'URL HTTPS du backend Render
 - PostgreSQL et Ollama n'écoutent qu'en `127.0.0.1` dans le pod ; seul le moteur est exposé, et toutes ses routes sauf `/healthz` exigent le jeton de service.
 - Le moteur refuse toujours une base non locale ou un LLM non local (code inchangé).
 - `AI_ENGINE_CONSTITUTION_AMENDMENT=false` ; aucun texte n'est marqué validé.
-- Aucun secret dans l'image ni dans le dépôt. Le mot de passe PostgreSQL du pod est généré au premier démarrage et reste dans `/workspace/.pg-password`.
+- Aucun secret dans l'image ni dans le dépôt. Le mot de passe PostgreSQL du pod est généré à la création de la base et reste dans le conteneur (`/var/lib/juripredict/.pg-password`).
