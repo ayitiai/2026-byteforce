@@ -131,6 +131,23 @@ describe('regenerate', () => {
     expect(conversation(id).messages).toHaveLength(1)
     await vi.waitFor(() => expect(conversation(id).messages.at(-1).content).toBe('Nouvelle'))
     expect(vi.mocked(requestAnswer).mock.calls[1][0].question).toBe('Question')
+    // A regeneration asks for a fresh generation; a first answer does not.
+    expect(vi.mocked(requestAnswer).mock.calls[0][0].regenerate).toBeUndefined()
+    expect(vi.mocked(requestAnswer).mock.calls[1][0].regenerate).toBe(true)
+  })
+
+  it('regenerates in Kreyòl for this answer only, without changing the saved preference', async () => {
+    usePreferences.setState({ responseLanguage: 'fr-FR' })
+    vi.mocked(requestAnswer).mockResolvedValue({ content: 'R' })
+    const id = sendMessage({ content: 'Question' })
+    await vi.waitFor(() => expect(conversation(id).messages).toHaveLength(2))
+
+    regenerate(id, { language: 'ht' })
+    await vi.waitFor(() => expect(requestAnswer).toHaveBeenCalledTimes(2))
+    const call = vi.mocked(requestAnswer).mock.calls[1][0]
+    expect(call).toMatchObject({ question: 'Question', language: 'ht', regenerate: true })
+    expect(call.preferences.response_language).toBe('ht-HT')
+    expect(usePreferences.getState().responseLanguage).toBe('fr-FR')
   })
 })
 

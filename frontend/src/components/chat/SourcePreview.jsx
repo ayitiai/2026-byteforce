@@ -1,8 +1,13 @@
-import { ExternalLink, ShieldCheck } from 'lucide-react'
+import { BookOpenText, ExternalLink, ShieldCheck } from 'lucide-react'
+import { useState } from 'react'
 import { documentUrl, formatCitationDate, normalizeCitation } from '../../lib/citations.js'
+import { answerLanguage } from '../../lib/engines.js'
 import { useT } from '../../lib/i18n.js'
 import { jurisdictionLabel } from '../../lib/jurisdictions.js'
+import { explainText } from '../../services/api.js'
+import { usePreferences } from '../../stores/preferences.store.js'
 import Badge from '../ui/Badge.jsx'
+import Button from '../ui/Button.jsx'
 import Dialog from '../ui/Dialog.jsx'
 import { CorpusBadge, LegalStatusBadge } from './LegalBadges.jsx'
 
@@ -22,6 +27,57 @@ function Field({ label, children }) {
       <dt className="text-xs font-medium text-fg-muted">{label}</dt>
       <dd className="min-w-0 break-words text-sm text-fg">{children}</dd>
     </div>
+  )
+}
+
+/**
+ * Detailed explanation of the passage, requested on demand in the answer
+ * language. It comes from the grounded RAG (never from the client) and stays
+ * visibly separate from the official text above it.
+ */
+function SourceExplanation({ text, reference }) {
+  const t = useT()
+  const language = usePreferences((state) => answerLanguage(state.responseLanguage)?.code ?? 'fr')
+  const [state, setState] = useState({ status: 'idle', explanation: '', sources: [], error: '' })
+
+  async function explain() {
+    setState({ status: 'loading', explanation: '', sources: [], error: '' })
+    try {
+      const result = await explainText(text, { language, reference })
+      const sources = (result?.citations ?? [])
+        .map((citation) => normalizeCitation(citation))
+        .map((cited) => [cited.document, cited.article && `${t('Art.')} ${cited.article}`].filter(Boolean).join(' · '))
+        .filter((label, index, all) => label && all.indexOf(label) === index)
+      setState({ status: 'done', explanation: String(result?.explanation ?? ''), sources, error: '' })
+    } catch (error) {
+      setState({ status: 'error', explanation: '', sources: [], error: error instanceof Error ? error.message : t('L’explication n’a pas pu être générée.') })
+    }
+  }
+
+  return (
+    <section className="mt-4" aria-live="polite">
+      {state.status !== 'done' && (
+        <Button size="sm" onClick={explain} disabled={state.status === 'loading'}>
+          <BookOpenText size={14} aria-hidden="true" />
+          {t(state.status === 'loading' ? 'Explication en cours…' : 'Expliquer ce texte en détail')}
+        </Button>
+      )}
+      {state.status === 'error' && (
+        <p role="alert" className="mt-2 text-sm text-danger">{state.error}</p>
+      )}
+      {state.status === 'done' && (
+        <div className="rounded-xl border border-line bg-surface px-3.5 py-3">
+          <h3 className="text-xs font-medium text-fg-muted">{t('Explication générée par l’IA')}</h3>
+          <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-fg">{state.explanation}</p>
+          {state.sources.length > 0 && (
+            <p className="mt-2 text-xs text-fg-muted">{t('Textes utilisés :')} {state.sources.join(' ; ')}</p>
+          )}
+          <p className="mt-2 text-xs text-fg-subtle">
+            {t('Explication non vérifiée juridiquement : référez-vous toujours au texte officiel.')}
+          </p>
+        </div>
+      )}
+    </section>
   )
 }
 
@@ -72,6 +128,9 @@ export default function SourcePreview({ citation, open, onClose }) {
             {c.quoteType === 'paraphrase' ? c.excerpt : `« ${c.excerpt} »`}
           </blockquote>
         </figure>
+      ) : null}
+      {c.excerpt ? (
+        <SourceExplanation key={c.excerpt} text={c.excerpt} reference={[c.document, c.article].filter(Boolean).join(', ')} />
       ) : (
         <p className="mt-4 text-sm text-fg-muted">{t('Aucun extrait n’a été transmis pour cette source.')}</p>
       )}

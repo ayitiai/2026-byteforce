@@ -77,7 +77,13 @@ export interface AIAnalysisResponse {
   clarification_questions: string[];
 }
 export interface AIExplainRequest { text: string }
-export interface AIExplainResponse { explanation: string }
+export interface AIExplainResponse {
+  explanation: string;
+  /** Demo corpus mode: the passages the explanation relies on, verified like answer citations. */
+  citations?: AIAnswerCitation[];
+  limitations?: string[];
+  warnings?: Array<string | { type: string; message: string }>;
+}
 
 export interface AIEngineClient {
   answer(request: AIAnswerRequest, signal?: AbortSignal): Promise<AIAnswerResponse>;

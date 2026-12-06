@@ -59,7 +59,22 @@ function toStoredAttachment({ id, name, size, type }) {
   return { id, name, size, type }
 }
 
-async function requestReply(conversationId, userMessage, files) {
+/**
+ * Request fields for a reply. `overrides.language` ('fr' | 'ht') answers in that
+ * language for this request only, without changing the saved preference.
+ */
+function replyFields(conversationId, { language, regenerate: fresh } = {}) {
+  const fields = chatPreferences(useConversations.getState().getConversation(conversationId)?.ephemeral)
+  if (language && language !== fields.language) {
+    fields.language = language
+    if (fields.preferences?.response_language) {
+      fields.preferences = { ...fields.preferences, response_language: language === 'ht' ? 'ht-HT' : 'fr-FR' }
+    }
+  }
+  return fresh ? { ...fields, regenerate: true } : fields
+}
+
+async function requestReply(conversationId, userMessage, files, overrides) {
   const store = useConversations.getState()
   const controller = new AbortController()
   controllers.set(conversationId, controller)
@@ -74,7 +89,7 @@ async function requestReply(conversationId, userMessage, files) {
       signal: controller.signal,
       // Provisional progress (streaming only); replaced by the validated answer below.
       onProgress: (progress) => useConversations.getState().setStream(conversationId, progress),
-      ...chatPreferences(store.getConversation(conversationId)?.ephemeral),
+      ...replyFields(conversationId, overrides),
     })
     useConversations.getState().setMessages(conversationId, (messages) => [
       ...messages,
@@ -140,8 +155,12 @@ export function sendMessage({ conversationId, content, attachments = [], editMes
   return id
 }
 
-/** Requests a new answer to the last user message, dropping the answers after it. */
-export function regenerate(conversationId) {
+/**
+ * Requests a fresh answer to the last user message, dropping the answers after
+ * it. The backend bypasses its answer cache, so the model writes again.
+ * `language` ('fr' | 'ht') regenerates in that language for this answer only.
+ */
+export function regenerate(conversationId, { language } = {}) {
   const store = useConversations.getState()
   const conversation = store.getConversation(conversationId)
   if (!conversation || store.pending[conversationId]) return
@@ -157,7 +176,7 @@ export function regenerate(conversationId) {
     })
   }
   store.setMessages(conversationId, (messages) => messages.slice(0, index + 1))
-  requestReply(conversationId, userMessage, [])
+  requestReply(conversationId, userMessage, [], { regenerate: true, language })
 }
 
 /** Forgets every ephemeral conversation except the one on screen. */

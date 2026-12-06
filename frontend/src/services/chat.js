@@ -97,6 +97,7 @@ export async function requestAnswer({
   filters,
   ephemeral,
   preferences = {},
+  regenerate = false,
   files = [],
   signal,
   onProgress,
@@ -123,6 +124,8 @@ export async function requestAnswer({
     ...scope,
     ephemeral,
     preferences,
+    // A regeneration asks the backend for a fresh generation (no cached answer).
+    ...(regenerate ? { regenerate: true } : {}),
   }
 
   // A question with a document: the document is analysed against the corpus

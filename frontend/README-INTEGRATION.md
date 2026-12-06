@@ -135,6 +135,7 @@ Requete. Les trois premiers champs constituent le contrat commun ; les suivants 
 - `search_mode` et `corpora` (extensions multi-corpus, envoyees uniquement avec `engine: "rag"`) : `global` avec `corpora: []` = tous les corpus que l’utilisateur a le droit d’interroger (le backend decide, il peut s’agir du Global Multi-Corpus RAG) ; `targeted` avec un ou plusieurs identifiants. Le frontend retire les corpus non disponibles avant l’envoi. Un backend qui ignore ces champs doit faire une recherche globale.
 - `filters` (extension) : envoye seulement si au moins un filtre est renseigne (`document_type`, `legal_status`, `date_range: { from, to }`). Aucune interface de filtres n’est encore exposee ; le service les accepte deja.
 - `conversation_id` permet au backend de reprendre le contexte.
+- `regenerate` (extension, 6 décembre 2026) : présent et vrai quand l’utilisateur régénère une réponse (bouton « Régénérer » ou « Régénérer en kreyòl / en français »). Le backend contourne alors le cache de réponses du moteur pour obtenir une nouvelle génération ; ce champ n’est jamais transmis au moteur. « Régénérer en kreyòl / en français » renvoie la même question avec `language` (et `preferences.response_language`) dans l’autre langue, pour cette réponse seulement : la préférence enregistrée ne change pas.
 - `ephemeral` (extension) : present et vrai pour une conversation ephemere. Le backend ne doit ni stocker cette conversation ni l’utiliser pour l’entrainement ou les statistiques. `preferences` peut alors etre vide si l’utilisateur a desactive sa personnalisation pour ces conversations.
 - Avec des fichiers joints (extension optionnelle), la requete est envoyee en `multipart/form-data` : les memes champs, les tableaux et objets etant serialises en JSON (`json.loads` cote FastAPI), plus un champ `files` repete pour chaque fichier (PDF, DOCX, TXT, MD, CSV, PNG, JPG, WEBP ; 20 Mo max. par fichier cote client). Ne pas forcer `Content-Type` cote client.
 
@@ -336,6 +337,8 @@ Reponse minimale :
 ```
 
 Garder le texte officiel et l’explication generee visuellement distincts. L’explication ne doit pas modifier la source ni ajouter de citations sans provenance.
+
+Extensions (6 décembre 2026) : la requête peut ajouter `language` (`"fr"` | `"ht"`, langue de l’explication) et `reference` (libellé du texte, par exemple `"Constitution de 1987, Article 135"`, 200 caractères max.). En mode démo, le backend fait expliquer le texte par le pipeline RAG ancré (le moteur n’a pas de route d’explication dédiée) : la réponse ajoute alors `citations` (passages du corpus utilisés, vérifiés comme ceux d’une réponse), `limitations` et éventuellement `warnings`. L’interface propose « Expliquer ce texte en détail » dans la fiche d’une source citée.
 
 ### 4.5 Conversation vocale
 

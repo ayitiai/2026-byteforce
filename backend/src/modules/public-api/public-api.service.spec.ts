@@ -247,6 +247,31 @@ describe('PublicApiService', () => {
       await expect(demo.answer({ question: 'q', jurisdictions: ['HT'], language: 'fr' })).rejects.toBeInstanceOf(InternalServerErrorException);
     });
 
+    it('explains a text through the grounded answer pipeline, with verified citations', async () => {
+      demoChunks.query.mockResolvedValueOnce([demoChunk]);
+      const demoEngine = engine({
+        status: 'success', answer: 'Ce texte fixe les conditions [1].', jurisdictions: ['HT'], limitations: ['Démonstration'],
+        citations: [{ source_id: demoChunk.id }],
+      });
+      const demo = new PublicApiService(search as never, demoChunks as never, sources as never, demoEngine as never, true);
+      const response = await demo.explain({ text: 'Pour être élu Président…', language: 'ht', reference: 'Article 135' });
+      expect(response).toMatchObject({ explanation: 'Ce texte fixe les conditions [1].', limitations: ['Démonstration'] });
+      expect(response.citations?.[0]).toMatchObject({ article: 'Article 135', verified: false });
+      const sent = demoEngine.answer.mock.calls[0][0];
+      expect(sent).toMatchObject({ jurisdictions: ['HT'], language: 'ht' });
+      expect(sent.question).toContain('Article 135');
+      expect(sent.question).toContain('Pour être élu Président…');
+      expect(demoEngine.explain).not.toHaveBeenCalled();
+    });
+
+    it('rejects an explanation whose citation is not in the demo corpus', async () => {
+      demoChunks.query.mockResolvedValueOnce([]);
+      const demo = new PublicApiService(search as never, demoChunks as never, sources as never, engine({
+        status: 'success', answer: 'Explication', jurisdictions: ['HT'], limitations: [], citations: [{ source_id: demoChunk.id }],
+      }) as never, true);
+      await expect(demo.explain({ text: 'texte' })).rejects.toBeInstanceOf(InternalServerErrorException);
+    });
+
     describe('streaming answers', () => {
       const streamingEngine = (events: object[]) => ({
         answer: jest.fn(), analyze: jest.fn(), explain: jest.fn(),

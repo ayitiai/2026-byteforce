@@ -15,4 +15,14 @@ describe('answer cache scope (per user)', () => {
   it('leaves the request unchanged without an authenticated user', () => {
     expect(withCacheScope(request)).toEqual(request);
   });
+
+  it('gives a regeneration a one-off scope and never forwards the flag to the engine', () => {
+    const regenerate = { question: request.question, jurisdictions: request.jurisdictions, language: request.language, regenerate: true } as AnswerRequestDto;
+    const first = withCacheScope(regenerate, 'user-a');
+    expect(first).not.toHaveProperty('regenerate');
+    expect(first.cache_scope).toMatch(/^[0-9a-f]{64}$/);
+    expect(first.cache_scope).not.toBe(withCacheScope(request, 'user-a').cache_scope);
+    expect(withCacheScope(regenerate, 'user-a').cache_scope).not.toBe(first.cache_scope);
+    expect(withCacheScope(regenerate).cache_scope).toMatch(/^[0-9a-f]{64}$/);
+  });
 });

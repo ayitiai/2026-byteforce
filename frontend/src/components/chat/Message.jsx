@@ -1,4 +1,4 @@
-import { AlertTriangle, AudioLines, Bookmark, BrainCircuit, Check, Copy, Download, FileQuestion, FileType, FileText, FlaskConical, Library, Pencil, SplitSquareVertical, RefreshCw, Share2, ThumbsDown, ThumbsUp, Volume2, VolumeX } from 'lucide-react'
+import { AlertTriangle, AudioLines, Bookmark, BrainCircuit, Check, Copy, Download, FileQuestion, FileType, FileText, FlaskConical, Languages, Library, Pencil, SplitSquareVertical, RefreshCw, Share2, ThumbsDown, ThumbsUp, Volume2, VolumeX } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { regenerate, sendMessage } from '../../hooks/useChat.js'
 import { corpusLabel } from '../../lib/corpora.js'
@@ -361,6 +361,17 @@ function AssistantMessage({ conversationId, message, isLast, pending }) {
           {isLast && (
             <IconButton label={t('Régénérer la réponse')} size="sm" disabled={pending} onClick={() => regenerate(conversationId)}>
               <RefreshCw size={15} aria-hidden="true" />
+            </IconButton>
+          )}
+          {isLast && (
+            // Same question, answered in the other language; the saved preference is unchanged.
+            <IconButton
+              label={t(message.language === 'ht' ? 'Régénérer en français' : 'Régénérer en kreyòl')}
+              size="sm"
+              disabled={pending}
+              onClick={() => regenerate(conversationId, { language: message.language === 'ht' ? 'fr' : 'ht' })}
+            >
+              <Languages size={15} aria-hidden="true" />
             </IconButton>
           )}
           <VoiceBadge message={message} />

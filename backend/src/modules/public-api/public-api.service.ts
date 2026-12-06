@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import {
   BadRequestException,
   Inject,
@@ -45,6 +45,8 @@ export const PUBLIC_API_DEMO_MODE = 'PUBLIC_API_DEMO_MODE';
 export const PUBLIC_API_STREAMING = 'PUBLIC_API_STREAMING';
 export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
 const DOCUMENT_EXTENSIONS = new Set(['pdf', 'docx', 'txt', 'md']);
+/** Longest text explained in demo mode: it becomes part of an engine question (10 000 characters max). */
+const EXPLAIN_TEXT_MAX_CHARS = 4_000;
 /** The subset of the multer file the API uses (memory storage). */
 export interface UploadedDocument {
   originalname: string;
@@ -95,7 +97,13 @@ export interface PublicArticle {
  * cached answer.
  */
 export function withCacheScope(request: AnswerRequestDto, userId?: string): AIAnswerRequest {
-  const payload = request as unknown as AIAnswerRequest;
+  // `regenerate` is a backend-only flag: the engine contract rejects unknown fields.
+  const { regenerate, ...rest } = request;
+  const payload = rest as unknown as AIAnswerRequest;
+  // A regeneration gets a one-off scope, so the engine's cache cannot return the previous answer.
+  if (regenerate) {
+    return { ...payload, cache_scope: createHash('sha256').update(`juripredict-answer-regenerate:${userId ?? ''}:${randomUUID()}`).digest('hex') };
+  }
   return userId ? { ...payload, cache_scope: createHash('sha256').update(`juripredict-answer-cache:${userId}`).digest('hex') } : payload;
 }
 
@@ -243,11 +251,38 @@ export class PublicApiService {
   }
 
   async explain(request: ExplainRequestDto): Promise<AIExplainResponse> {
-    const result = await this.aiEngine.explain(request);
+    if (this.demoMode) return this.explainFromCorpus(request);
+    const result = await this.aiEngine.explain({ text: request.text });
     if (!result || typeof result.explanation !== 'string' || !result.explanation.trim()) {
       throw new InternalServerErrorException('AI Engine returned an invalid explanation response');
     }
     return result;
+  }
+
+  /**
+   * Demo corpus mode: the engine has no dedicated explanation route, so the text
+   * is explained through the regular grounded answer pipeline. The explanation
+   * relies on retrieved corpus passages and its citations are verified exactly
+   * like an answer's; nothing is generated outside that pipeline.
+   */
+  private async explainFromCorpus(request: ExplainRequestDto): Promise<AIExplainResponse> {
+    const language = request.language ?? 'fr';
+    const text = request.text.trim().slice(0, EXPLAIN_TEXT_MAX_CHARS);
+    const reference = request.reference?.trim().replace(/\s+/g, ' ');
+    const question = language === 'ht'
+      ? `Eksplike an detay, nan yon langaj senp, sa tèks sa a vle di${reference ? ` (${reference})` : ''} : « ${text} »`
+      : `Explique en détail, dans un langage simple, ce que signifie ce texte${reference ? ` (${reference})` : ''} : « ${text} »`;
+    const answerRequest = { question, jurisdictions: ['HT'], language } as AnswerRequestDto;
+    const result = await this.finalizeAnswer(answerRequest, await this.aiEngine.answer(withCacheScope(answerRequest)));
+    if (!result.answer.trim()) {
+      throw new InternalServerErrorException('AI Engine returned an empty explanation');
+    }
+    return {
+      explanation: result.answer,
+      citations: result.citations,
+      limitations: result.limitations,
+      ...(result.warnings?.length ? { warnings: result.warnings } : {}),
+    };
   }
 
   async answer(request: AnswerRequestDto, userId?: string): Promise<AIAnswerResponse> {

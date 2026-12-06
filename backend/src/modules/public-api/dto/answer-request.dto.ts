@@ -30,4 +30,8 @@ export class AnswerRequestDto {
 
   @IsOptional() @IsObject()
   preferences?: Record<string, unknown>;
+
+  /** A regeneration asks for a fresh generation: the engine's answer cache is bypassed. Never forwarded to the engine. */
+  @IsOptional() @IsBoolean()
+  regenerate?: boolean;
 }
