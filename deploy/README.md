@@ -1,5 +1,7 @@
 # Déploiement de démonstration JuriPredict
 
+> **Moteur IA sur RunPod (GPU) et backend sur Render ?** Suivez [runpod/README.md](runpod/README.md). Ce document-ci décrit la variante « tout sur un seul serveur » (VPS).
+
 Ce guide permet de déployer JuriPredict sur un seul serveur, pour une démonstration privée (jury, tests de l'équipe). Ce **n'est pas** une mise en production : le corpus n'est pas validé juridiquement.
 
 ## 1. Où est hébergé le corpus
@@ -66,7 +68,8 @@ Internet ──443──► web (Caddy : HTTPS automatique, site React, /api/* r
 ## 3. Prérequis du serveur
 
 - Linux avec Docker et Docker Compose v2.
-- **8 Go de RAM minimum** (16 Go recommandés), 4 vCPU ou plus, 25 Go de disque : images, modèle Qwen d'environ 2 Go et modèles E5 et Whisper.
+- **8 Go de RAM minimum** (16 Go recommandés), 4 vCPU ou plus, **50 Go de disque**. Mesures du 5 décembre 2026 : image Ollama 8,6 Go, image ai-engine 4,4 Go (PyTorch CPU, E5, Whisper, Tesseract), backend 0,5 Go, web 0,2 Go, modèle Qwen 1,9 Go, plus de la marge pour les journaux et les mises à jour.
+- Réservez la machine à JuriPredict : en test local, Docker Desktop (16 Go de RAM partagés avec d'autres conteneurs) a cessé de répondre pendant la génération.
 - Un nom de domaine qui pointe vers le serveur, avec les ports 80 et 443 ouverts.
 - Temps de réponse attendu : 1 à 2 minutes par question sur CPU.
 
