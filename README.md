@@ -100,6 +100,7 @@ Documentation par service : [frontend](frontend/README.md) · [backend](backend/
 |---|---|---|
 | **Lambbi** (lambbi.xyz) : TTS `v3`, voix `female1` ; ASR créole | Lecture et dictée en créole haïtien | Texte des réponses, audio des questions en créole. Politique de conservation **non vérifiée**. |
 | **OpenAI** : `gpt-5.4-mini-2026-03-17` (traduction), `gpt-4o-mini-tts`, `gpt-4o-mini-transcribe` | Traduction créole ↔ français ; voix française de la conversation vocale. **Optionnel** : le compte n'a actuellement plus de crédit, la démo fonctionne sans. | Question et réponse validée (pas de document, pas d'identité) ; audio des questions en français. Option `store: false` pour la traduction ; **aucune garantie de non-conservation n'a été vérifiée**. |
+| **Anthropic (Claude API)** : `claude-sonnet-5-5`, `claude-opus-5-5` | Post-traitement des réponses déjà vérifiées : traduction kreyòl, version orale, mise en forme et analyse approfondie des réponses régénérées ([docs/integration-claude/](docs/integration-claude/ARCHITECTURE.md)). **Optionnel** : désactivé tant que `ANTHROPIC_API_KEY` n'est pas défini. | Question, réponse du RAG et passages cités (pas d'identité, pas le corpus complet). |
 | **Supabase Auth** | Comptes, connexion, double authentification | Identifiants de connexion |
 
 ### Jeux de données (corpus juridique)

@@ -1,9 +1,89 @@
 # Intégration de l'API Claude (Anthropic) — audit et architecture
 
-Statut : **conception, non implémentée**. Ce document décrit comment l'API Claude
-s'ajoutera au moteur RAG existant comme couche de post-traitement. Aucune ligne de
-code de production n'a été modifiée pour ce document ; la démonstration du
-hackathon tourne avec le moteur actuel (LLM local `qwen2.5:3b` sur le pod RunPod).
+Statut : **première partie implémentée le 7 décembre 2026, dans le backend NestJS**
+(branche `feat/claude-integration`, non déployée tant que `ANTHROPIC_API_KEY`
+n'est pas défini sur Render). Voir §0 ci-dessous. Le reste de ce document décrit
+la conception d'origine.
+
+## 0. Ce qui est implémenté, et l'écart avec la conception
+
+**Emplacement retenu : le backend NestJS (SDK TypeScript officiel `@anthropic-ai/sdk`),
+pas le moteur Python.** Raison : le backend dispose déjà des passages vérifiés de
+chaque citation (texte exact, document, article), se redéploie en quelques
+minutes sur Render, et ne demande ni reconstruction de l'image RunPod ni
+nouveau pod (le 6 décembre, le GPU du pod a été perdu au redémarrage). Le §2.1
+ci-dessous, qui plaçait le module dans le moteur, n'est donc pas suivi.
+
+| Étape | Déclenchement | Modèle | Contrôle par le code |
+|---|---|---|---|
+| Traduction kreyòl | réponse demandée en `ht` que le moteur a laissée en français (`language_fallback`) | `CLAUDE_MODEL` (`claude-sonnet-5-5`) | mêmes marqueurs `[n]`, mêmes nombres, aucun nombre ajouté ; sinon réponse française + `language_fallback` |
+| Évaluation et révision (pack §8) | réponse **régénérée** (y compris `partial`) | `CLAUDE_MODEL` | notes 0–5 sur 10 critères et erreurs critiques ; la réponse révisée n'est retenue que si elle garde les mêmes marqueurs et les mêmes nombres ; la réponse du moteur reste visible (`original_answer`) |
+| Audit des citations, incertitude, contrôle final (pack §7, §10, §11) | réponse **régénérée** (y compris `partial`) | `CLAUDE_MODEL_COMPLEX` (`claude-opus-5-5`), effort `medium` | chaque affirmation classée (VERIFIED, PARTIALLY_SUPPORTED, UNSUPPORTED, INCORRECT_CITATION, TEMPORALLY_INVALID) ; une référence à un passage non retrouvé devient UNSUPPORTED ; décision finale plafonnée par le code (corpus non vérifié : jamais APPROVED ; affirmation non soutenue ou contradiction : au moins REQUIRES_REVISION) ; REQUIRES_REVISION et BLOCKED ajoutent un avertissement visible ; `requires_human_review` toujours vrai |
+| Version orale | `POST /api/v1/voice/speak` | `CLAUDE_MODEL` | mêmes nombres, plus aucun marqueur ; sinon le texte d'origine est lu |
+
+La voix reste assurée par Lambbi (kreyòl) et OpenAI (français) : l'API Claude ne
+fait ni transcription ni synthèse vocale.
+
+**Dans le moteur Python (SDK officiel `anthropic` 2.18.0) : compréhension de la
+question avant la recherche** (prompt « Query Understanding Engine » v1.0 de
+l'équipe, inchangé, suivi du contexte de ce déploiement), sur **chaque**
+question, désactivée par défaut (`AI_ENGINE_QUERY_UNDERSTANDING=claude` et
+`ANTHROPIC_API_KEY` dans les secrets RunPod) :
+
+| Usage | Contrôle par le code |
+|---|---|
+| Indices de recherche : concepts juridiques (en français, le corpus étant en français), références citées, questions de droit en facettes | ajoutés au plan de recherche existant après les requêtes de la question, jamais à la place ; jamais montrés ni donnés au modèle de génération ; une référence n'est gardée que si elle figure dans la question |
+| Demande de précision (`clarification.required`) | réponse `partial`, code `clarification_required`, sans citation ; désactivable (`AI_ENGINE_QUERY_CLARIFICATION=false`) |
+| Abstention si l'utilisateur nomme un autre pays (`explicitly_specified`) | une juridiction seulement déduite ne fait jamais s'abstenir |
+
+**Puis l'expansion de la recherche** (prompt « Retrieval Query Expansion Engine »
+v1.0 de l'équipe, inchangé ; `AI_ENGINE_QUERY_EXPANSION=claude`) : second appel
+Claude, qui reçoit la question et l'analyse précédente. Ses requêtes s'ajoutent
+au plan de recherche par priorité (haute 0,8, moyenne 0,65, basse 0,5 ; les
+sous-questions deviennent des facettes) à la place des indices de l'analyse ; le
+code rejette les requêtes ORIGINAL_QUERY, celles qui contiennent un numéro absent
+de la question et les doublons, et plafonne le plan à 8 requêtes. Les filtres
+proposés (juridiction, statut, admissibilité) sont seulement journalisés : le
+moteur applique les siens. En cas d'échec, les indices de l'analyse sont utilisés.
+
+**Puis la validation des preuves** (prompt « Evidence Validation Engine » v1.0 de
+l'équipe, inchangé ; `AI_ENGINE_EVIDENCE_VALIDATION=claude`), entre la recherche et
+la génération : Claude reçoit la question, l'analyse et les passages retrouvés avec
+les métadonnées du moteur (statut juridique, vérification « NOT_VERIFIED »,
+admissibilité, page, note d'applicabilité). Le code n'en retient que :
+
+| Usage | Contrôle par le code |
+|---|---|
+| Retrait des passages jugés sans rapport (pertinence NONE) avant la génération | seulement des identifiants envoyés par le moteur ; jamais un passage dont l'utilisateur a nommé l'article ; abstention s'il ne reste aucun passage |
+| Contradictions, couverture partielle ou insuffisante, besoin de revue humaine (PENDING_LEGAL_REVIEW, BLOCKED) | deviennent des avertissements (`contradiction`, `evidence_coverage`, `evidence_review`) ; les avertissements existants restent |
+| Statut juridique, vérification, admissibilité proposés par le modèle | ignorés : ceux du moteur s'appliquent (corpus jamais vérifié, Code pénal non en vigueur) |
+
+La date vient de l'horloge du serveur, la question d'origine est conservée telle
+quelle. En cas d'échec (timeout de 15 s, refus, sortie invalide), le pipeline
+tourne exactement comme avant. Envoyé à Anthropic : la question, sa langue et la
+date ; ni identité, ni document joint, ni passage du corpus.
+
+Prompts : system prompt principal JuriPredict v1.0 (texte de l'équipe, inchangé) suivi du contexte de ce déploiement, commun à tous les appels et mis en cache ; consignes de tâche issues du pack JuriPredict v1.0. Correspondance : [PROMPT_PACK.md](PROMPT_PACK.md).
+
+Code : `backend/src/modules/public-api/claude/claude-postprocessor.ts`, branché
+dans `PublicApiService.finalizeAnswer` (après la vérification des citations) et
+`PublicApiService.speak`. Affichage : panneau « Analyse approfondie (Claude) » et
+« Réponse d'origine du moteur » dans `frontend/src/components/chat/Message.jsx`.
+
+Garanties :
+- sortie structurée (schéma JSON validé par le SDK), puis contrôles par le code ;
+- refus (`stop_reason: refusal`), troncature, timeout ou erreur : la réponse du
+  moteur est renvoyée telle quelle (fonctionnement dégradé) ;
+- repli côté Anthropic sur un autre modèle en cas de refus (`fallbacks: "default"`) ;
+- journaux : tâche, modèle, jetons, durée, résultat ; jamais le texte ;
+- cache mémoire des traductions et versions orales (200 entrées) ;
+- envoyé à Anthropic : la question, la réponse et les passages cités, jamais
+  l'identité de l'utilisateur ni le corpus complet.
+
+Non implémenté (suite) : routes publiques `/api/v1/ai/translate|verify|enhance|analyze`,
+évaluation avant/après sur le jeu de test (§7), mesure réelle des coûts et de la
+latence, mise à jour de l'avertissement juridique et de la politique de
+confidentialité avant toute activation en production.
 
 Principe directeur : **Claude ne remplace pas le RAG et ne crée pas un deuxième
 moteur.** Le RAG reste seul responsable de la recherche des passages et de la

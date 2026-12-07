@@ -8,6 +8,8 @@ ctranslate2==4.9.1
 av==19.0.2
 requests==2.32.5
 httpx==0.28.1
+# Claude API (optional query understanding, off without ANTHROPIC_API_KEY).
+anthropic==2.18.0
 # OCR of scanned legal PDFs (also needs the Tesseract binary + "fra" model).
 pytesseract==0.3.13
 pypdfium2==4.30.0

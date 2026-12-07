@@ -24,6 +24,7 @@ import { AnswerRequestDto } from './dto/answer-request.dto';
 import { LAMBBI_CLIENT, type LambbiClient } from './voice/lambbi.client';
 import { OPENAI_SPEECH_CLIENT, type OpenAISpeechClient } from './voice/openai-speech.client';
 import type { DocumentAnalysisDto } from './dto/document-analysis.dto';
+import { CLAUDE_POSTPROCESSOR, type ClaudeAnalysis, type ClaudePostProcessor, type ClaudeReview, type ClaudeSource } from './claude/claude-postprocessor';
 
 /**
  * Public verification claim (D-03, RAG diagnostic report).
@@ -47,6 +48,8 @@ export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
 const DOCUMENT_EXTENSIONS = new Set(['pdf', 'docx', 'txt', 'md']);
 /** Longest text explained in demo mode: it becomes part of an engine question (10 000 characters max). */
 const EXPLAIN_TEXT_MAX_CHARS = 4_000;
+/** Engine codes of a partial answer that carries no legal answer (no citation expected). */
+const NO_ANSWER_CODES = new Set(['insufficient_evidence', 'clarification_required']);
 /** The subset of the multer file the API uses (memory storage). */
 export interface UploadedDocument {
   originalname: string;
@@ -123,6 +126,8 @@ export class PublicApiService {
     private readonly lambbi?: LambbiClient,
     @Optional() @Inject(OPENAI_SPEECH_CLIENT)
     private readonly openaiSpeech?: OpenAISpeechClient,
+    @Optional() @Inject(CLAUDE_POSTPROCESSOR)
+    private readonly claude?: ClaudePostProcessor,
   ) {}
 
   /** Return corpus availability from sources that are actually searchable. */
@@ -361,15 +366,103 @@ export class PublicApiService {
       throw new InternalServerErrorException('AI Engine returned an invalid answer response');
     }
     const citations = result.sources?.length ? result.sources : result.citations;
-    // An explicit abstention (no answer was produced) is not an ungrounded answer.
-    const abstention = result.status === 'partial' && result.code === 'insufficient_evidence';
+    // No answer was produced (an abstention, or a precision the engine asks for):
+    // that is not an ungrounded answer.
+    const abstention = result.status === 'partial' && NO_ANSWER_CODES.has(result.code ?? '');
     if (request.engine !== 'pretrained' && result.status !== 'error' && citations.length === 0 && !abstention) {
       throw new InternalServerErrorException('AI Engine returned an ungrounded legal answer');
     }
     const verified = this.demoMode
       ? await this.verifyDemoCitations(citations)
       : await this.verifyCitations(citations, request.jurisdictions);
-    return { ...result, citations: verified, sources: result.sources ? verified : undefined };
+    return this.postProcess(request, { ...result, citations: verified, sources: result.sources ? verified : undefined });
+  }
+
+  /**
+   * Claude post-processing of an answer whose citations are already verified.
+   * - Kreyòl answer left in French by the engine (`language_fallback`): faithful
+   *   translation, the French kept as `original_answer`.
+   * - Regenerated answer: clearer structure and an in-depth analysis against the
+   *   verified passages (`analysis`).
+   * Every Claude output is checked by code; on any failure the RAG answer is
+   * returned unchanged. Claude never adds a source.
+   */
+  private async postProcess(request: AnswerRequestDto, result: AIAnswerResponse): Promise<AIAnswerResponse> {
+    const claude = this.claude;
+    // `partial` answers are included: the engine marks an answer partial when it
+    // mentions an article absent from the cited passages, which is exactly what
+    // the analysis must surface. Abstentions and errors are never touched.
+    const abstention = NO_ANSWER_CODES.has(result.code ?? '');
+    if (!claude?.configured || result.status === 'error' || abstention || !result.answer.trim() || result.citations.length === 0) return result;
+    const original = result.answer;
+    const tasks: NonNullable<AIAnswerResponse['postprocessing']>['tasks'] = [];
+    const models = new Set<string>();
+    let answer = original;
+    let analysis: ClaudeAnalysis | undefined;
+    let review: ClaudeReview | undefined;
+    let warnings = result.warnings;
+
+    if (request.regenerate && claude.enabled('regenerate')) {
+      const sources: ClaudeSource[] = result.citations.map((citation, index) => ({
+        number: index + 1,
+        source_id: citation.source_id,
+        document: citation.document,
+        article: citation.article,
+        page: citation.page,
+        version: citation.version,
+        legal_status: citation.legal_status,
+        verified: citation.verified === true,
+        excerpt: citation.excerpt ?? '',
+      })).filter((source) => source.excerpt.trim());
+      const [reviewed, checked] = await Promise.all([
+        claude.review(request.question, original, sources),
+        claude.analyze(request.question, original, sources),
+      ]);
+      if (reviewed) {
+        review = reviewed.review;
+        tasks.push('review');
+        if (reviewed.answer) { answer = reviewed.answer; tasks.push('structure'); }
+      }
+      if (checked) {
+        analysis = checked;
+        tasks.push('analyze');
+        models.add(checked.model);
+        // The final gate (prompt pack §11) is shown, never hidden behind the analysis panel.
+        if (checked.final_status === 'BLOCKED' || checked.final_status === 'REQUIRES_REVISION') {
+          warnings = [...(warnings ?? []), {
+            type: checked.final_status === 'BLOCKED' ? 'claude_blocked' : 'claude_requires_revision',
+            message: checked.final_status === 'BLOCKED'
+              ? 'L’analyse automatique juge cette réponse non fiable : ne vous y fiez pas sans vérifier les textes officiels.'
+              : 'L’analyse automatique a relevé des affirmations non soutenues par les passages cités : voir l’analyse approfondie.',
+          }];
+        }
+      }
+    }
+
+    const fallback = (warning: string | { type: string }) => typeof warning !== 'string' && warning.type === 'language_fallback';
+    if (request.language === 'ht' && claude.enabled('translate') && warnings?.some(fallback)) {
+      const translated = await claude.translate(answer, 'ht');
+      if (translated) {
+        answer = translated;
+        tasks.push('translate');
+        warnings = [
+          ...warnings.filter((warning) => !fallback(warning)),
+          { type: 'machine_translation', message: 'Réponse traduite automatiquement du français vers le créole haïtien par Claude (Anthropic) ; traduction non relue.' },
+        ];
+      }
+    }
+
+    if (tasks.length === 0) return result;
+    if (tasks.some((task) => task === 'structure' || task === 'translate' || task === 'review')) models.add(claude.model);
+    return {
+      ...result,
+      answer,
+      warnings,
+      ...(answer !== original ? { original_answer: original } : {}),
+      ...(analysis ? { analysis } : {}),
+      ...(review ? { review } : {}),
+      postprocessing: { provider: 'claude', tasks, models: [...models] },
+    };
   }
 
   private async verifyCitations(citations: AIAnswerCitation[], jurisdictions: string[]): Promise<AIAnswerCitation[]> {
@@ -425,6 +518,11 @@ export class PublicApiService {
    * speech. The frontend falls back to the browser voice on any failure.
    */
   async speak(text: string, language: string): Promise<Buffer> {
+    // Claude prepares the version meant to be heard (and in Kreyòl, translates
+    // it); the voice itself stays with Lambbi or OpenAI. Original text on failure.
+    if ((language === 'fr' || language === 'ht') && this.claude?.enabled('voice')) {
+      text = (await this.claude.spoken(text, language)) ?? text;
+    }
     if (language === 'ht') {
       if (!this.lambbi?.configured) {
         throw new ServiceUnavailableException({ code: 'voice_unavailable', message: 'La voix créole n’est pas configurée sur le serveur.' });

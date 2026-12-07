@@ -105,7 +105,8 @@ function Limitations({ items }) {
 /** Retrieval answers without any source: say so instead of leaving it implicit. */
 function NoSourcesNotice({ message }) {
   const t = useT()
-  if (message.engine !== 'rag' || message.citations?.length) return null
+  // A precision request is a question back to the user, not an unsourced answer.
+  if (message.engine !== 'rag' || message.citations?.length || message.clarification) return null
   return (
     <p className="mt-3 flex gap-2 rounded-2xl border border-warning/30 bg-warning-soft px-3.5 py-2.5 text-sm leading-relaxed text-fg">
       <FileQuestion size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-warning" />
@@ -116,7 +117,7 @@ function NoSourcesNotice({ message }) {
 
 function PartialNotice({ message }) {
   const t = useT()
-  if (!message.partial) return null
+  if (!message.partial || message.clarification) return null
   return (
     <p role="note" className="mb-2 flex gap-2 rounded-2xl border border-warning/30 bg-warning-soft px-3.5 py-2.5 text-sm leading-relaxed text-fg">
       <AlertTriangle size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-warning" />
@@ -190,6 +191,143 @@ function Notices({ message }) {
       </summary>
       <Warnings items={message.warnings} />
       <Limitations items={message.limitations} />
+    </details>
+  )
+}
+
+/**
+ * The engine's own answer when Claude rewrote it (structure or Kreyòl
+ * translation): kept one click away, so the RAG output is never hidden.
+ */
+function OriginalAnswer({ message }) {
+  const t = useT()
+  if (!message.originalContent) return null
+  const translated = message.postprocessing?.tasks?.includes('translate')
+  return (
+    <details className="mt-2 text-sm">
+      <summary className="flex w-fit cursor-pointer items-center gap-1.5 rounded-lg text-fg-muted hover:text-fg">
+        <FileText size={14} aria-hidden="true" />
+        {translated ? t('Texte d’origine en français') : t('Réponse d’origine du moteur, avant mise en forme')}
+      </summary>
+      <Markdown content={message.originalContent} className="mt-2 space-y-2 break-words border-l-2 border-line pl-3 leading-relaxed text-fg-muted" />
+    </details>
+  )
+}
+
+const CONFIDENCE_LABELS = { high: 'élevée', medium: 'moyenne', low: 'faible' }
+const FINAL_STATUS_LABELS = {
+  APPROVED: 'Approuvée',
+  APPROVED_WITH_LIMITATIONS: 'Approuvée avec réserves',
+  REQUIRES_REVISION: 'À réviser',
+  BLOCKED: 'Non fiable',
+}
+const FINAL_STATUS_TONES = {
+  APPROVED: 'text-success',
+  APPROVED_WITH_LIMITATIONS: 'text-info',
+  REQUIRES_REVISION: 'text-warning',
+  BLOCKED: 'text-danger',
+}
+const CLAIM_STATUS_LABELS = {
+  PARTIALLY_SUPPORTED: 'partiellement appuyée',
+  UNSUPPORTED: 'non soutenue',
+  INCORRECT_CITATION: 'citation erronée',
+  TEMPORALLY_INVALID: 'pas applicable à ce jour',
+}
+
+/**
+ * Claude's audit of a regenerated answer against the passages the RAG
+ * retrieved (citation audit, uncertainty, final decision) and its quality
+ * review. Folded by default; the final decision stays visible in the summary.
+ */
+function AnswerAnalysis({ analysis, review }) {
+  const t = useT()
+  if (!analysis && !review) return null
+  const source = (item) => [item.document, item.article].filter(Boolean).join(', ')
+  return (
+    <details className="mt-3 rounded-2xl border border-info/30 bg-surface-2 px-3.5 py-2.5 text-sm">
+      <summary className="flex cursor-pointer flex-wrap items-center gap-1.5 font-medium text-fg">
+        <BrainCircuit size={14} aria-hidden="true" className="text-info" />
+        {t('Analyse approfondie (Claude)')}
+        {analysis && (
+          <>
+            <span className={cx('font-medium', FINAL_STATUS_TONES[analysis.finalStatus])}>· {t(FINAL_STATUS_LABELS[analysis.finalStatus])}</span>
+            <span className="font-normal text-fg-muted">
+              · {t('{supported} appuyée(s), {unsupported} non soutenue(s)', { supported: analysis.supporting.length, unsupported: analysis.unsupported.length })}
+            </span>
+          </>
+        )}
+        {review && <span className="font-normal text-fg-muted">· {t('Qualité : {score}/5', { score: review.average })}</span>}
+      </summary>
+      <div className="mt-2 space-y-3 leading-relaxed text-fg">
+        {analysis && <Markdown content={analysis.legalAnalysis} className="space-y-2 break-words" />}
+        {analysis?.supporting.length > 0 && (
+          <section>
+            <h4 className="font-medium">{t('Affirmations appuyées par les passages')}</h4>
+            <ul className="mt-1 list-disc space-y-0.5 pl-5">
+              {analysis.supporting.map((item) => (
+                <li key={`${item.sourceNumber}-${item.claim}`}>
+                  {item.claim}
+                  {item.status === 'PARTIALLY_SUPPORTED' ? <em className="text-fg-muted"> ({t(CLAIM_STATUS_LABELS.PARTIALLY_SUPPORTED)})</em> : null}
+                  {' '}<span className="text-fg-muted">[{item.sourceNumber}]{source(item) ? ` ${source(item)}` : ''}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {analysis?.unsupported.length > 0 && (
+          <section className="rounded-xl border border-warning/30 bg-warning-soft px-3 py-2">
+            <h4 className="flex items-center gap-1.5 font-medium text-warning">
+              <AlertTriangle size={14} aria-hidden="true" /> {t('Affirmations non soutenues par les passages')}
+            </h4>
+            <ul className="mt-1 list-disc space-y-0.5 pl-5">
+              {analysis.unsupported.map((item) => (
+                <li key={item.claim}>
+                  {item.claim} <strong className="font-medium">({t(CLAIM_STATUS_LABELS[item.status] ?? CLAIM_STATUS_LABELS.UNSUPPORTED)})</strong>
+                  {item.reason ? <span className="text-fg-muted"> — {item.reason}</span> : null}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {analysis?.contradictions.length > 0 && (
+          <section className="rounded-xl border border-danger/30 bg-danger-soft px-3 py-2">
+            <h4 className="font-medium text-danger">{t('Contradictions entre les sources')}</h4>
+            <ul className="mt-1 list-disc space-y-0.5 pl-5">
+              {analysis.contradictions.map((item) => (
+                <li key={item.description}>
+                  {item.description}{item.sourceNumbers.length ? <span className="text-fg-muted"> [{item.sourceNumbers.join(', ')}]</span> : null}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {analysis?.limitationsToDisclose.length > 0 && (
+          <section>
+            <h4 className="font-medium">{t('Réserves à connaître')}</h4>
+            <ul className="mt-1 list-disc space-y-0.5 pl-5">{analysis.limitationsToDisclose.map((item) => <li key={item}>{item}</li>)}</ul>
+          </section>
+        )}
+        {analysis?.missing.length > 0 && (
+          <section>
+            <h4 className="font-medium">{t('À vérifier aussi')}</h4>
+            <ul className="mt-1 list-disc space-y-0.5 pl-5">{analysis.missing.map((item) => <li key={item}>{item}</li>)}</ul>
+          </section>
+        )}
+        {review && (review.criticalErrors.length > 0 || review.weaknesses.length > 0) && (
+          <section>
+            <h4 className="font-medium">{t('Qualité de la réponse : {score}/5', { score: review.average })}</h4>
+            <ul className="mt-1 list-disc space-y-0.5 pl-5">
+              {review.criticalErrors.map((item) => <li key={`e-${item}`} className="text-danger">{t('Erreur critique')} : {item}</li>)}
+              {review.weaknesses.map((item) => <li key={`w-${item}`}>{item}</li>)}
+            </ul>
+          </section>
+        )}
+        <p className="text-xs text-fg-muted">
+          {analysis ? `${t('Confiance : {level}', { level: t(CONFIDENCE_LABELS[analysis.confidence]) })} · ` : ''}
+          {t('Relecture par un juriste nécessaire.')}
+          {analysis?.disclaimer ? ` ${analysis.disclaimer}` : ''}
+        </p>
+      </div>
     </details>
   )
 }
@@ -336,6 +474,8 @@ function AssistantMessage({ conversationId, message, isLast, pending }) {
         <DemoBadge message={message} />
         <PartialNotice message={message} />
         {message.content && <Markdown content={message.content} className="space-y-2 break-words text-base leading-7 text-fg" />}
+        <OriginalAnswer message={message} />
+        <AnswerAnalysis analysis={message.analysis} review={message.review} />
         <PretrainedNotice message={message} />
         <NoSourcesNotice message={message} />
         <Notices message={message} />
