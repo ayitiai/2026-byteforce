@@ -219,3 +219,12 @@ describe('Claude post-processing', () => {
     expect(screen.queryByText('Réponse d’origine du moteur, avant mise en forme')).not.toBeInTheDocument()
   })
 })
+
+describe('clarification request from the engine', () => {
+  it('shows the question back without the no-source or partial notices', () => {
+    renderMessage({ id: 'q', role: 'assistant', content: 'De quel texte parlez-vous ?', createdAt: now, engine: 'rag', citations: [], partial: true, clarification: true, limitations: ['Article sans loi'] })
+    expect(screen.getByText('De quel texte parlez-vous ?')).toBeVisible()
+    expect(screen.queryByText(/Aucune source n’a été retrouvée/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Réponse partielle/)).not.toBeInTheDocument()
+  })
+})

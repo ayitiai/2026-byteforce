@@ -24,7 +24,46 @@ ci-dessous, qui plaçait le module dans le moteur, n'est donc pas suivi.
 La voix reste assurée par Lambbi (kreyòl) et OpenAI (français) : l'API Claude ne
 fait ni transcription ni synthèse vocale.
 
-Prompts : pack JuriPredict v1.0 ([PROMPT_PACK.md](PROMPT_PACK.md)) ; le prompt §1 (identité et règles) est commun à tous les appels, adapté au corpus indexé et aux deux langues de l'interface.
+**Dans le moteur Python (SDK officiel `anthropic` 2.18.0) : compréhension de la
+question avant la recherche** (prompt « Query Understanding Engine » v1.0 de
+l'équipe, inchangé, suivi du contexte de ce déploiement), sur **chaque**
+question, désactivée par défaut (`AI_ENGINE_QUERY_UNDERSTANDING=claude` et
+`ANTHROPIC_API_KEY` dans les secrets RunPod) :
+
+| Usage | Contrôle par le code |
+|---|---|
+| Indices de recherche : concepts juridiques (en français, le corpus étant en français), références citées, questions de droit en facettes | ajoutés au plan de recherche existant après les requêtes de la question, jamais à la place ; jamais montrés ni donnés au modèle de génération ; une référence n'est gardée que si elle figure dans la question |
+| Demande de précision (`clarification.required`) | réponse `partial`, code `clarification_required`, sans citation ; désactivable (`AI_ENGINE_QUERY_CLARIFICATION=false`) |
+| Abstention si l'utilisateur nomme un autre pays (`explicitly_specified`) | une juridiction seulement déduite ne fait jamais s'abstenir |
+
+**Puis l'expansion de la recherche** (prompt « Retrieval Query Expansion Engine »
+v1.0 de l'équipe, inchangé ; `AI_ENGINE_QUERY_EXPANSION=claude`) : second appel
+Claude, qui reçoit la question et l'analyse précédente. Ses requêtes s'ajoutent
+au plan de recherche par priorité (haute 0,8, moyenne 0,65, basse 0,5 ; les
+sous-questions deviennent des facettes) à la place des indices de l'analyse ; le
+code rejette les requêtes ORIGINAL_QUERY, celles qui contiennent un numéro absent
+de la question et les doublons, et plafonne le plan à 8 requêtes. Les filtres
+proposés (juridiction, statut, admissibilité) sont seulement journalisés : le
+moteur applique les siens. En cas d'échec, les indices de l'analyse sont utilisés.
+
+**Puis la validation des preuves** (prompt « Evidence Validation Engine » v1.0 de
+l'équipe, inchangé ; `AI_ENGINE_EVIDENCE_VALIDATION=claude`), entre la recherche et
+la génération : Claude reçoit la question, l'analyse et les passages retrouvés avec
+les métadonnées du moteur (statut juridique, vérification « NOT_VERIFIED »,
+admissibilité, page, note d'applicabilité). Le code n'en retient que :
+
+| Usage | Contrôle par le code |
+|---|---|
+| Retrait des passages jugés sans rapport (pertinence NONE) avant la génération | seulement des identifiants envoyés par le moteur ; jamais un passage dont l'utilisateur a nommé l'article ; abstention s'il ne reste aucun passage |
+| Contradictions, couverture partielle ou insuffisante, besoin de revue humaine (PENDING_LEGAL_REVIEW, BLOCKED) | deviennent des avertissements (`contradiction`, `evidence_coverage`, `evidence_review`) ; les avertissements existants restent |
+| Statut juridique, vérification, admissibilité proposés par le modèle | ignorés : ceux du moteur s'appliquent (corpus jamais vérifié, Code pénal non en vigueur) |
+
+La date vient de l'horloge du serveur, la question d'origine est conservée telle
+quelle. En cas d'échec (timeout de 15 s, refus, sortie invalide), le pipeline
+tourne exactement comme avant. Envoyé à Anthropic : la question, sa langue et la
+date ; ni identité, ni document joint, ni passage du corpus.
+
+Prompts : system prompt principal JuriPredict v1.0 (texte de l'équipe, inchangé) suivi du contexte de ce déploiement, commun à tous les appels et mis en cache ; consignes de tâche issues du pack JuriPredict v1.0. Correspondance : [PROMPT_PACK.md](PROMPT_PACK.md).
 
 Code : `backend/src/modules/public-api/claude/claude-postprocessor.ts`, branché
 dans `PublicApiService.finalizeAnswer` (après la vérification des citations) et

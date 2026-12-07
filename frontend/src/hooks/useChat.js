@@ -58,6 +58,7 @@ export function answerFields(result) {
     ...(result.review ? { review: result.review } : {}),
     ...(result.postprocessing ? { postprocessing: result.postprocessing } : {}),
     ...(result.partial ? { partial: true } : {}),
+    ...(result.clarification ? { clarification: true } : {}),
     ...(result.demo ? { demo: true } : {}),
   }
 }

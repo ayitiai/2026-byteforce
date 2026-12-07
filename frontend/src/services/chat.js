@@ -77,6 +77,8 @@ export function toAnswer(result, { demo = false, engine, language, searchMode, c
     review: toReview(result.review),
     postprocessing: toPostprocessing(result.postprocessing),
     partial,
+    // The engine asks for a precision instead of answering (query understanding).
+    ...(result.code === 'clarification_required' ? { clarification: true } : {}),
     demo,
   }
 }

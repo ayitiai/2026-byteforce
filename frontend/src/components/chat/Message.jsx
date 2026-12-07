@@ -105,7 +105,8 @@ function Limitations({ items }) {
 /** Retrieval answers without any source: say so instead of leaving it implicit. */
 function NoSourcesNotice({ message }) {
   const t = useT()
-  if (message.engine !== 'rag' || message.citations?.length) return null
+  // A precision request is a question back to the user, not an unsourced answer.
+  if (message.engine !== 'rag' || message.citations?.length || message.clarification) return null
   return (
     <p className="mt-3 flex gap-2 rounded-2xl border border-warning/30 bg-warning-soft px-3.5 py-2.5 text-sm leading-relaxed text-fg">
       <FileQuestion size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-warning" />
@@ -116,7 +117,7 @@ function NoSourcesNotice({ message }) {
 
 function PartialNotice({ message }) {
   const t = useT()
-  if (!message.partial) return null
+  if (!message.partial || message.clarification) return null
   return (
     <p role="note" className="mb-2 flex gap-2 rounded-2xl border border-warning/30 bg-warning-soft px-3.5 py-2.5 text-sm leading-relaxed text-fg">
       <AlertTriangle size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-warning" />

@@ -218,6 +218,14 @@ describe('PublicApiService', () => {
       await expect(demo.answer({ question: 'q', jurisdictions: ['HT'], language: 'fr' })).resolves.toMatchObject({ citations: [] });
     });
 
+    it('accepts a clarification request from the engine without citations', async () => {
+      const demo = new PublicApiService(search as never, demoChunks as never, sources as never, engine({
+        status: 'partial', code: 'clarification_required', answer: 'De quel texte parlez-vous ?', jurisdictions: ['HT'], limitations: ['Article sans loi'], citations: [],
+      }) as never, true);
+      await expect(demo.answer({ question: 'Que dit l’article 12 ?', jurisdictions: ['HT'], language: 'fr' }))
+        .resolves.toMatchObject({ code: 'clarification_required', answer: 'De quel texte parlez-vous ?', citations: [] });
+    });
+
     it('still rejects a non-abstaining answer without citations', async () => {
       const demo = new PublicApiService(search as never, demoChunks as never, sources as never, engine({
         status: 'success', answer: 'Réponse', jurisdictions: ['HT'], limitations: [], citations: [],

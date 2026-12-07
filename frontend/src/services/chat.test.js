@@ -214,3 +214,11 @@ describe('toReview (Claude quality review)', () => {
     expect(toReview(null)).toBeUndefined()
   })
 })
+
+describe('toAnswer — clarification request', () => {
+  it('marks a clarification_required response', async () => {
+    const { toAnswer } = await import('./chat.js')
+    const answer = toAnswer({ status: 'partial', code: 'clarification_required', answer: 'Précisez ?', citations: [], limitations: [], jurisdictions: ['HT'] })
+    expect(answer).toMatchObject({ content: 'Précisez ?', partial: true, clarification: true })
+  })
+})

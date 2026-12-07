@@ -48,6 +48,8 @@ export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
 const DOCUMENT_EXTENSIONS = new Set(['pdf', 'docx', 'txt', 'md']);
 /** Longest text explained in demo mode: it becomes part of an engine question (10 000 characters max). */
 const EXPLAIN_TEXT_MAX_CHARS = 4_000;
+/** Engine codes of a partial answer that carries no legal answer (no citation expected). */
+const NO_ANSWER_CODES = new Set(['insufficient_evidence', 'clarification_required']);
 /** The subset of the multer file the API uses (memory storage). */
 export interface UploadedDocument {
   originalname: string;
@@ -364,8 +366,9 @@ export class PublicApiService {
       throw new InternalServerErrorException('AI Engine returned an invalid answer response');
     }
     const citations = result.sources?.length ? result.sources : result.citations;
-    // An explicit abstention (no answer was produced) is not an ungrounded answer.
-    const abstention = result.status === 'partial' && result.code === 'insufficient_evidence';
+    // No answer was produced (an abstention, or a precision the engine asks for):
+    // that is not an ungrounded answer.
+    const abstention = result.status === 'partial' && NO_ANSWER_CODES.has(result.code ?? '');
     if (request.engine !== 'pretrained' && result.status !== 'error' && citations.length === 0 && !abstention) {
       throw new InternalServerErrorException('AI Engine returned an ungrounded legal answer');
     }
@@ -389,7 +392,7 @@ export class PublicApiService {
     // `partial` answers are included: the engine marks an answer partial when it
     // mentions an article absent from the cited passages, which is exactly what
     // the analysis must surface. Abstentions and errors are never touched.
-    const abstention = result.code === 'insufficient_evidence';
+    const abstention = NO_ANSWER_CODES.has(result.code ?? '');
     if (!claude?.configured || result.status === 'error' || abstention || !result.answer.trim() || result.citations.length === 0) return result;
     const original = result.answer;
     const tasks: NonNullable<AIAnswerResponse['postprocessing']>['tasks'] = [];

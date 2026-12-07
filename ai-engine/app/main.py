@@ -10,6 +10,9 @@ from app.api.routes.internal_admin import router as admin_router
 from app.api.routes.internal_stream import router as stream_router
 from app.api.routes.internal_documents import router as documents_router
 from app.demo.evaluation import EvaluationRunner
+from app.claude.evidence_validation import ClaudeEvidenceValidation
+from app.claude.query_expansion import ClaudeQueryExpansion
+from app.claude.query_understanding import ClaudeQueryUnderstanding
 from app.demo.translation import OpenAITranslator
 from app.core.config import Settings
 from app.embedding.runtime import EmbeddingRuntime
@@ -82,6 +85,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # conditions to be President cited the wrong article (pre-event check, 4 Dec 2026).
         constitution_amendment=os.getenv("AI_ENGINE_CONSTITUTION_AMENDMENT", "false").strip().lower() == "true",
         global_split=os.getenv("AI_ENGINE_GLOBAL_SPLIT", "balanced").strip().lower(),
+        # Off unless AI_ENGINE_QUERY_UNDERSTANDING=claude and ANTHROPIC_API_KEY are set.
+        query_understanding=ClaudeQueryUnderstanding.from_env(),
+        # Off unless AI_ENGINE_QUERY_EXPANSION=claude and ANTHROPIC_API_KEY are set.
+        query_expansion=ClaudeQueryExpansion.from_env(),
+        # Off unless AI_ENGINE_EVIDENCE_VALIDATION=claude and ANTHROPIC_API_KEY are set.
+        evidence_validation=ClaudeEvidenceValidation.from_env(),
     ) if demo.enabled else None
     app.state.transcriber = LocalTranscriber() if demo.enabled else None
     app.state.evaluation_runner = EvaluationRunner(

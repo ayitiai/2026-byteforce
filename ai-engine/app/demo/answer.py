@@ -28,6 +28,8 @@ from app.demo.constitution_versions import (
 from app.demo.legal_time import FUTURE_VERSION_WARNING, penal_applicability_refusal, temporal_intent
 from app.demo.llm import LLMUnavailable, OllamaClient
 from app.demo.retrieval import CORPORA, DemoRetrievalRepository
+from app.claude.evidence_validation import evidence_warnings
+from app.claude.search_hints import add_expansion_queries, add_understanding_hints
 from app.demo.query_expansion import SearchPlan, creole_gloss, plan_search, split_subquestions
 from app.retrieval.fusion import reciprocal_rank_fusion, reciprocal_rank_fusion_many
 
@@ -255,7 +257,18 @@ class DemoAnswerService:
                  candidates: int, top_k: int, passage_chars: int = 600, first_passage_chars: int = 1200,
                  citation_grounding: bool = True, answer_words: int = 150, translator=None,
                  local_creole_translation: bool = True, constitution_amendment: bool = False,
-                 global_split: str = "balanced"):
+                 global_split: str = "balanced", query_understanding=None, query_expansion=None,
+                 evidence_validation=None):
+        # Optional query understanding (Claude, app/claude/query_understanding.py):
+        # search hints, clarification question, early abstention on another
+        # country's law. None = the pipeline runs exactly as before.
+        self._query_understanding = query_understanding
+        # Optional retrieval query expansion (Claude, app/claude/query_expansion.py):
+        # extra queries added to the search plan, never replacing the question.
+        self._query_expansion = query_expansion
+        # Optional evidence validation (Claude, app/claude/evidence_validation.py):
+        # removes passages rated irrelevant and adds warnings; never upgrades a source.
+        self._evidence_validation = evidence_validation
         # Optional external Creole translator (OpenAI). When set, the local model
         # writes in French (its strongest language) and the validated answer is
         # translated; otherwise the local model is asked to answer in Creole.
@@ -301,6 +314,9 @@ class DemoAnswerService:
             "citation_grounding": self._citation_grounding,
             "answer_words": self._answer_words,
             "creole_translation": "+".join(translation_models) or "off",
+            "query_understanding": self._query_understanding.model if self._query_understanding is not None else "off",
+            "query_expansion": self._query_expansion.model if self._query_expansion is not None else "off",
+            "evidence_validation": self._evidence_validation.model if self._evidence_validation is not None else "off",
         }
 
     def configure(self, *, top_k: int | None = None, passage_chars: int | None = None,
@@ -413,6 +429,14 @@ class DemoAnswerService:
                 language,
                 "La question vise le droit d'un autre pays ; le corpus de démonstration ne couvre que le droit haïtien.",
             )
+        understanding = None
+        if self._query_understanding is not None and document is None:
+            await stage("understanding_question")
+            understanding = await self._query_understanding.analyze(request.question, language=language)
+            if understanding is not None:
+                early = self._understanding_outcome(understanding, language, request.search_mode)
+                if early is not None:
+                    return early
         # Which version of the law the question needs: current or past penal law is
         # not indexed (the 2020 decree is not in force), so it is never answered
         # from the 2020 text (app/demo/legal_time.py).
@@ -443,9 +467,19 @@ class DemoAnswerService:
         # With a document, the corpus is searched with the question and the start of the document.
         document_hint = excerpt[:DOCUMENT_SEARCH_CHARS] if document is not None else ""
         plan = plan_search(request.question, translated, language=language, document_hint=document_hint)
+        expansion = None
+        if self._query_expansion is not None and document is None:
+            await stage("expanding_query")
+            expansion = await self._query_expansion.expand(request.question, language=language, analysis=understanding, corpora=corpora)
+            mark = _stage(stages, "expand_query", mark)
+        if expansion is not None:
+            add_expansion_queries(plan, expansion, request.question)
+        elif understanding is not None:
+            add_understanding_hints(plan, understanding, request.question)
         corpora, routed = route_corpora(" ".join(plan.queries), corpora)
         await stage("retrieving")
-        passages, repealed = await self._search_plan(plan, corpora, self._context_limit(request.question))
+        context_limit = min(8, max(self._context_limit(request.question), self._top_k + max(0, len(plan.facet_indexes) - 1)))
+        passages, repealed = await self._search_plan(plan, corpora, context_limit)
         await stage("retrieved", passages=len(passages))
         mark = _stage(stages, "retrieve", mark)
         base = {
@@ -460,6 +494,16 @@ class DemoAnswerService:
             base["search_mode"] = "targeted"
         if not passages:
             return self._abstain(base, language, "Aucun passage pertinent n'a été retrouvé dans le corpus de démonstration.")
+        evidence = None
+        if self._evidence_validation is not None and document is None:
+            await stage("validating_evidence")
+            evidence = await self._evidence_validation.validate(request.question, passages, analysis=understanding)
+            mark = _stage(stages, "validate_evidence", mark)
+            if evidence is not None and evidence.irrelevant_chunk_ids:
+                passages = [p for p in passages if p["chunk_id"] not in evidence.irrelevant_chunk_ids]
+                base["corpora_used"] = sorted({p["corpus_id"] for p in passages})
+                if not passages:
+                    return self._abstain(base, language, "Le contrôle des preuves a jugé les passages retrouvés sans rapport avec la question.")
 
         labels = {f"S{i}": p for i, p in enumerate(passages, start=1)}
         context = "\n\n".join(
@@ -518,6 +562,8 @@ class DemoAnswerService:
         answer = _SOURCE_GROUP.sub(renumber, answer).strip()
 
         warnings: list = [DEMO_WARNING]
+        if evidence is not None:
+            warnings.extend(evidence_warnings(evidence))
         if language == "ht" and looks_french(answer):
             await stage("translating_answer")
             translated, provider = await self._translate_to_creole(answer)
@@ -758,6 +804,31 @@ class DemoAnswerService:
         )
         french = str(output.get("french", "")).strip()
         return french or question
+
+    def _understanding_outcome(self, understanding, language: str, search_mode: str | None) -> dict | None:
+        """Early answer from the query understanding, or None to continue the pipeline.
+
+        Another country's law named explicitly by the user: abstention (the
+        corpus is Haitian only). A clarification the analysis requires: the
+        question is returned to the user instead of a guessed answer.
+        """
+        base = {"jurisdictions": ["HT"], "engine": "rag", "language": language, "search_mode": search_mode or "global",
+                "corpora_used": [], "processing": {"retrieval_mode": "hybrid_e5_fts_rrf_demo", "retrieved_documents": 0}}
+        jurisdiction = understanding.jurisdiction
+        if jurisdiction.explicitly_specified and jurisdiction.primary in {"FR", "US", "DO"}:
+            return self._abstain(base, language, "La question vise le droit d'un autre pays ; le corpus de démonstration ne couvre que le droit haïtien.")
+        clarification = understanding.clarification
+        if clarification.required and self._query_understanding.clarification_enabled:
+            return {
+                **base,
+                "status": "partial",
+                "code": "clarification_required",
+                "answer": clarification.question,
+                "citations": [],
+                "limitations": [clarification.reason or "Une précision est nécessaire pour rechercher les textes pertinents."],
+                "warnings": [DEMO_WARNING],
+            }
+        return None
 
     @staticmethod
     def _abstain(base: dict, language: str, reason: str) -> dict:
