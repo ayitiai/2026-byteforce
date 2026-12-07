@@ -386,7 +386,11 @@ export class PublicApiService {
    */
   private async postProcess(request: AnswerRequestDto, result: AIAnswerResponse): Promise<AIAnswerResponse> {
     const claude = this.claude;
-    if (!claude?.configured || result.status !== 'success' || !result.answer.trim() || result.citations.length === 0) return result;
+    // `partial` answers are included: the engine marks an answer partial when it
+    // mentions an article absent from the cited passages, which is exactly what
+    // the analysis must surface. Abstentions and errors are never touched.
+    const abstention = result.code === 'insufficient_evidence';
+    if (!claude?.configured || result.status === 'error' || abstention || !result.answer.trim() || result.citations.length === 0) return result;
     const original = result.answer;
     const tasks: NonNullable<AIAnswerResponse['postprocessing']>['tasks'] = [];
     const models = new Set<string>();

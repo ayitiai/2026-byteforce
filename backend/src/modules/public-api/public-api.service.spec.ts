@@ -327,6 +327,16 @@ describe('PublicApiService', () => {
         expect(off.answer).toBe('Il faut 35 ans [1].');
       });
 
+      it('analyzes a partial answer (article mentioned outside the cited passages)', async () => {
+        demoChunks.query.mockResolvedValueOnce([demoChunk]);
+        const processor = claude();
+        const partial = { ...engineResult([{ type: 'unsupported_reference', message: 'Article 149 à vérifier.' }]), status: 'partial' };
+        const response = await build(partial, processor).answer({ question: 'q', jurisdictions: ['HT'], language: 'fr', regenerate: true });
+        expect(response.status).toBe('partial');
+        expect(response.analysis).toBeDefined();
+        expect(processor.analyze).toHaveBeenCalled();
+      });
+
       it('never post-processes an abstention', async () => {
         const processor = claude();
         await build({ status: 'partial', code: 'insufficient_evidence', answer: 'Aucune réponse fiable.', jurisdictions: ['HT'], limitations: [], citations: [] }, processor)
