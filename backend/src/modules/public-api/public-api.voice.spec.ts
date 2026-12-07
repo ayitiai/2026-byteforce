@@ -54,6 +54,31 @@ describe('PublicApiService — Haitian Creole voice (Lambbi)', () => {
   });
 });
 
+describe('PublicApiService — spoken version by Claude', () => {
+  const openai = () => ({ configured: true, speak: jest.fn().mockResolvedValue(Buffer.from('RIFFfr')) });
+  const lambbi = () => ({ configured: true, speak: jest.fn().mockResolvedValue(Buffer.from('RIFF')) });
+  const build = (claude: object, voices: { lambbi?: object; openai?: object }) =>
+    new PublicApiService({} as never, {} as never, {} as never, {} as never, true, voices.lambbi as never, voices.openai as never, claude as never);
+
+  it('reads the spoken version Claude prepared, in the voice language', async () => {
+    const claude = { enabled: jest.fn(() => true), spoken: jest.fn().mockResolvedValue('Fò w gen 35 an.') };
+    const voice = lambbi();
+    await build(claude, { lambbi: voice }).speak('Il faut 35 ans [1].', 'ht');
+    expect(claude.spoken).toHaveBeenCalledWith('Il faut 35 ans [1].', 'ht');
+    expect(voice.speak).toHaveBeenCalledWith('Fò w gen 35 an.');
+  });
+
+  it('reads the original text when Claude fails or the voice feature is off', async () => {
+    const failing = { enabled: jest.fn(() => true), spoken: jest.fn().mockResolvedValue(null) };
+    const voice = openai();
+    await build(failing, { openai: voice }).speak('Il faut 35 ans [1].', 'fr');
+    expect(voice.speak).toHaveBeenCalledWith('Il faut 35 ans [1].');
+    const off = { enabled: jest.fn(() => false), spoken: jest.fn() };
+    await build(off, { openai: openai() }).speak('Réponse', 'fr');
+    expect(off.spoken).not.toHaveBeenCalled();
+  });
+});
+
 describe('PublicApiService — voice conversation', () => {
   const audio = Buffer.from('audio');
   const openaiResult = { text: 'Quel âge pour être président ?', language: 'fr', duration_seconds: 0, processing_seconds: 1, model: 'gpt-4o-mini-transcribe' };

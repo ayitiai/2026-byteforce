@@ -42,6 +42,20 @@ export default registerAs('configuration', () => {
       sttModel: getEnv('OPENAI_STT_MODEL', 'gpt-4o-mini-transcribe'),
       timeoutMs: Number(getEnv('OPENAI_VOICE_TIMEOUT_MS', '60000')),
     },
+    // Claude API (Anthropic): post-processing of validated RAG answers only
+    // (translation, spoken version, structure and analysis of regenerated
+    // answers). The key stays server-side; unset = disabled, RAG unchanged.
+    claude: {
+      apiKey: getEnv('ANTHROPIC_API_KEY'),
+      model: getEnv('CLAUDE_MODEL', 'claude-sonnet-5-5'),
+      analysisModel: getEnv('CLAUDE_MODEL_COMPLEX', 'claude-opus-5-5'),
+      effort: getEnv('CLAUDE_EFFORT', 'low'),
+      analysisEffort: getEnv('CLAUDE_ANALYSIS_EFFORT', 'medium'),
+      timeoutMs: Number(getEnv('CLAUDE_TIMEOUT_MS', '20000')),
+      analysisTimeoutMs: Number(getEnv('CLAUDE_ANALYSIS_TIMEOUT_MS', '45000')),
+      maxRetries: Number(getEnv('CLAUDE_MAX_RETRIES', '1')),
+      features: getEnv('CLAUDE_FEATURES', 'translate,voice,regenerate'),
+    },
     // Haitian Creole voice (Lambbi). The key stays server-side; unset = disabled.
     lambbi: {
       apiKey: getEnv('LAMBBI_API_KEY'),

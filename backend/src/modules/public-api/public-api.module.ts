@@ -11,6 +11,7 @@ import { AI_ENGINE_CLIENT } from './ai-engine/ai-answer.contract';
 import { createAIEngineClient } from './ai-engine/ai-engine-client.factory';
 import { LAMBBI_CLIENT, LambbiClient } from './voice/lambbi.client';
 import { OPENAI_SPEECH_CLIENT, OpenAISpeechClient } from './voice/openai-speech.client';
+import { CLAUDE_POSTPROCESSOR, ClaudePostProcessor, type ClaudeEffort, type ClaudeFeature } from './claude/claude-postprocessor';
 
 @Module({
   imports: [AuthModule, LegalSourceModule, TypeOrmModule.forFeature([LegalSource, LegalSourceChunk])],
@@ -45,6 +46,31 @@ import { OPENAI_SPEECH_CLIENT, OpenAISpeechClient } from './voice/openai-speech.
         sttModel: config.get<string>('configuration.openaiVoice.sttModel', 'gpt-4o-mini-transcribe'),
         timeoutMs: Number(config.get<string | number>('configuration.openaiVoice.timeoutMs', 60_000)),
       }),
+    },
+    {
+      provide: CLAUDE_POSTPROCESSOR,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => {
+        const efforts: ClaudeEffort[] = ['low', 'medium', 'high', 'xhigh', 'max'];
+        const effort = (key: string, fallback: ClaudeEffort): ClaudeEffort => {
+          const value = config.get<string>(key, fallback) as ClaudeEffort;
+          return efforts.includes(value) ? value : fallback;
+        };
+        const features = config.get<string>('configuration.claude.features', 'translate,voice,regenerate')
+          .split(',').map((feature) => feature.trim())
+          .filter((feature): feature is ClaudeFeature => ['translate', 'voice', 'regenerate'].includes(feature));
+        return new ClaudePostProcessor({
+          apiKey: config.get<string>('configuration.claude.apiKey') || undefined,
+          model: config.get<string>('configuration.claude.model', 'claude-sonnet-5-5'),
+          analysisModel: config.get<string>('configuration.claude.analysisModel', 'claude-opus-5-5'),
+          effort: effort('configuration.claude.effort', 'low'),
+          analysisEffort: effort('configuration.claude.analysisEffort', 'medium'),
+          timeoutMs: Number(config.get<string | number>('configuration.claude.timeoutMs', 20_000)),
+          analysisTimeoutMs: Number(config.get<string | number>('configuration.claude.analysisTimeoutMs', 45_000)),
+          maxRetries: Number(config.get<string | number>('configuration.claude.maxRetries', 1)),
+          features,
+        });
+      },
     },
     {
       provide: PUBLIC_API_STREAMING,

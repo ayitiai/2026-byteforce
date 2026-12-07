@@ -56,6 +56,7 @@ docker push ghcr.io/<organisation>/juripredict-runpod:latest
    | Expose TCP Ports | (vide) |
    | Variables d'environnement | `AI_ENGINE_SERVICE_TOKEN` = `{{ RUNPOD_SECRET_juripredict_ai_token }}` |
    | (optionnel) | `OPENAI_API_KEY`, seulement si vous achetez des crédits pour la traduction créole |
+   | (optionnel) | `AI_ENGINE_QUERY_UNDERSTANDING=claude` et `ANTHROPIC_API_KEY` (secret RunPod) : compréhension de la question par Claude avant la recherche (`docs/integration-claude/`). Réglages : `AI_ENGINE_CLAUDE_MODEL` (`claude-sonnet-5-5`), `AI_ENGINE_CLAUDE_EFFORT` (`low`), `AI_ENGINE_CLAUDE_TIMEOUT_SECONDS` (`15`), `AI_ENGINE_CLAUDE_MAX_RETRIES` (`1`), `AI_ENGINE_QUERY_CLARIFICATION` (`true`). `AI_ENGINE_QUERY_EXPANSION=claude` ajoute l'expansion de la recherche (second appel Claude par question). `AI_ENGINE_EVIDENCE_VALIDATION=claude` ajoute la validation des preuves (troisième appel ; `AI_ENGINE_EVIDENCE_MODEL`, `AI_ENGINE_EVIDENCE_TIMEOUT_SECONDS` = `25`) |
 
 3. **Déployer le pod** (Pods → Deploy) avec ce template :
    - Choisissez un GPU d'au moins 8 Go de VRAM ; Qwen 2.5 3B en utilise environ 3 Go. Une RTX A4000, une RTX 3090, une RTX 4000 Ada ou équivalent suffit : prenez la moins chère disponible.

@@ -1,3 +1,5 @@
+import type { ClaudeAnalysis, ClaudeReview } from '../claude/claude-postprocessor';
+
 /** Shared base request documented by frontend/README-INTEGRATION.md §4.1.
  * Optional extensions are intentionally open until the backend/AI team agrees
  * which extensions this service will implement. */
@@ -66,6 +68,14 @@ export interface AIAnswerResponse {
   corpora_used?: string[];
   search_mode?: 'global' | 'targeted';
   processing?: { retrieval_mode?: string; retrieved_documents?: number };
+  /** Set by the backend when Claude rewrote the answer: the RAG answer as the engine returned it. */
+  original_answer?: string;
+  /** In-depth check of a regenerated answer against its retrieved passages (Claude). */
+  analysis?: ClaudeAnalysis;
+  /** Quality review of a regenerated answer (Claude, scores 0 to 5). */
+  review?: ClaudeReview;
+  /** What Claude did to this answer, for traceability. */
+  postprocessing?: { provider: 'claude'; tasks: Array<'translate' | 'structure' | 'analyze' | 'review'>; models: string[] };
 }
 
 export interface AIAnalysisRequest { query: string }

@@ -218,6 +218,14 @@ describe('PublicApiService', () => {
       await expect(demo.answer({ question: 'q', jurisdictions: ['HT'], language: 'fr' })).resolves.toMatchObject({ citations: [] });
     });
 
+    it('accepts a clarification request from the engine without citations', async () => {
+      const demo = new PublicApiService(search as never, demoChunks as never, sources as never, engine({
+        status: 'partial', code: 'clarification_required', answer: 'De quel texte parlez-vous ?', jurisdictions: ['HT'], limitations: ['Article sans loi'], citations: [],
+      }) as never, true);
+      await expect(demo.answer({ question: 'Que dit l’article 12 ?', jurisdictions: ['HT'], language: 'fr' }))
+        .resolves.toMatchObject({ code: 'clarification_required', answer: 'De quel texte parlez-vous ?', citations: [] });
+    });
+
     it('still rejects a non-abstaining answer without citations', async () => {
       const demo = new PublicApiService(search as never, demoChunks as never, sources as never, engine({
         status: 'success', answer: 'Réponse', jurisdictions: ['HT'], limitations: [], citations: [],
@@ -262,6 +270,108 @@ describe('PublicApiService', () => {
       expect(sent.question).toContain('Article 135');
       expect(sent.question).toContain('Pour être élu Président…');
       expect(demoEngine.explain).not.toHaveBeenCalled();
+    });
+
+    describe('Claude post-processing', () => {
+      const claude = (overrides: object = {}) => ({
+        configured: true,
+        model: 'claude-sonnet-5-5',
+        enabled: jest.fn(() => true),
+        review: jest.fn().mockResolvedValue({ answer: '**En bref** : il faut 35 ans [1].', review: { scores: { relevance: 5 }, critical_errors: [], weaknesses: [], model: 'claude-sonnet-5-5' } }),
+        analyze: jest.fn().mockResolvedValue({ legal_analysis: 'Appuyé par [1].', model: 'claude-opus-5-5', requires_human_review: true, final_status: 'APPROVED_WITH_LIMITATIONS' }),
+        translate: jest.fn().mockResolvedValue('Fò w gen 35 an [1].'),
+        ...overrides,
+      });
+      const engineResult = (warnings: object[] = []) => ({
+        status: 'success', answer: 'Il faut 35 ans [1].', jurisdictions: ['HT'], limitations: [], warnings,
+        citations: [{ source_id: demoChunk.id }],
+      });
+      const build = (result: object, processor: object) =>
+        new PublicApiService(search as never, demoChunks as never, sources as never, engine(result) as never, true, undefined, undefined, processor as never);
+
+      it('structures and analyzes a regenerated answer against its verified passages, keeping the RAG answer', async () => {
+        demoChunks.query.mockResolvedValueOnce([demoChunk]);
+        const processor = claude();
+        const response = await build(engineResult(), processor).answer({ question: 'Âge ?', jurisdictions: ['HT'], language: 'fr', regenerate: true });
+        expect(response).toMatchObject({
+          answer: '**En bref** : il faut 35 ans [1].',
+          original_answer: 'Il faut 35 ans [1].',
+          analysis: { legal_analysis: 'Appuyé par [1].', requires_human_review: true },
+          review: { scores: { relevance: 5 } },
+          postprocessing: { provider: 'claude', tasks: ['review', 'structure', 'analyze'], models: ['claude-opus-5-5', 'claude-sonnet-5-5'] },
+        });
+        expect(processor.analyze).toHaveBeenCalledWith('Âge ?', 'Il faut 35 ans [1].', [
+          { number: 1, source_id: demoChunk.id, document: 'Constitution 1987', article: 'Article 135', page: 31, version: 'demo', legal_status: 'to_be_verified', verified: false, excerpt: 'Pour être élu Président…' },
+        ]);
+        expect(processor.translate).not.toHaveBeenCalled();
+        expect(response.warnings ?? []).toEqual([]);
+      });
+
+      it('shows the final gate as a warning when the audit requires a revision or blocks the answer', async () => {
+        demoChunks.query.mockResolvedValueOnce([demoChunk]).mockResolvedValueOnce([demoChunk]);
+        const audit = (final_status: string) => claude({ analyze: jest.fn().mockResolvedValue({ legal_analysis: 'x', model: 'claude-opus-5-5', final_status }) });
+        const revision = await build(engineResult(), audit('REQUIRES_REVISION')).answer({ question: 'q', jurisdictions: ['HT'], language: 'fr', regenerate: true });
+        expect(revision.warnings).toEqual([expect.objectContaining({ type: 'claude_requires_revision' })]);
+        const blocked = await build(engineResult(), audit('BLOCKED')).answer({ question: 'q', jurisdictions: ['HT'], language: 'fr', regenerate: true });
+        expect(blocked.warnings).toEqual([expect.objectContaining({ type: 'claude_blocked' })]);
+      });
+
+      it('keeps the review scores even when the revised answer fails the checks', async () => {
+        demoChunks.query.mockResolvedValueOnce([demoChunk]);
+        const processor = claude({ review: jest.fn().mockResolvedValue({ answer: null, review: { scores: { relevance: 2 }, critical_errors: ['Article inventé'], weaknesses: [], model: 'claude-sonnet-5-5' } }) });
+        const response = await build(engineResult(), processor).answer({ question: 'q', jurisdictions: ['HT'], language: 'fr', regenerate: true });
+        expect(response.answer).toBe('Il faut 35 ans [1].');
+        expect(response).not.toHaveProperty('original_answer');
+        expect(response.review?.critical_errors).toEqual(['Article inventé']);
+      });
+
+      it('leaves a first answer untouched', async () => {
+        demoChunks.query.mockResolvedValueOnce([demoChunk]);
+        const processor = claude();
+        const response = await build(engineResult(), processor).answer({ question: 'q', jurisdictions: ['HT'], language: 'fr' });
+        expect(response.answer).toBe('Il faut 35 ans [1].');
+        expect(response).not.toHaveProperty('postprocessing');
+        expect(processor.review).not.toHaveBeenCalled();
+      });
+
+      it('translates a Kreyòl answer the engine left in French, and swaps the warning', async () => {
+        demoChunks.query.mockResolvedValueOnce([demoChunk]);
+        const fallback = { type: 'language_fallback', message: 'présentée en français' };
+        const response = await build(engineResult([{ type: 'demo_unverified', message: 'démo' }, fallback]), claude())
+          .answer({ question: 'q', jurisdictions: ['HT'], language: 'ht' });
+        expect(response.answer).toBe('Fò w gen 35 an [1].');
+        expect(response.original_answer).toBe('Il faut 35 ans [1].');
+        expect(response.warnings?.map((warning) => typeof warning === 'string' ? warning : warning.type)).toEqual(['demo_unverified', 'machine_translation']);
+      });
+
+      it('keeps the RAG answer and its warnings when Claude fails or is not configured', async () => {
+        demoChunks.query.mockResolvedValueOnce([demoChunk]).mockResolvedValueOnce([demoChunk]);
+        const fallback = { type: 'language_fallback', message: 'présentée en français' };
+        const failing = claude({ review: jest.fn().mockResolvedValue(null), analyze: jest.fn().mockResolvedValue(null), translate: jest.fn().mockResolvedValue(null) });
+        const failed = await build(engineResult([fallback]), failing).answer({ question: 'q', jurisdictions: ['HT'], language: 'ht', regenerate: true });
+        expect(failed).toMatchObject({ answer: 'Il faut 35 ans [1].', warnings: [fallback] });
+        expect(failed).not.toHaveProperty('original_answer');
+        const off = await build(engineResult([fallback]), claude({ configured: false })).answer({ question: 'q', jurisdictions: ['HT'], language: 'ht', regenerate: true });
+        expect(off.answer).toBe('Il faut 35 ans [1].');
+      });
+
+      it('analyzes a partial answer (article mentioned outside the cited passages)', async () => {
+        demoChunks.query.mockResolvedValueOnce([demoChunk]);
+        const processor = claude();
+        const partial = { ...engineResult([{ type: 'unsupported_reference', message: 'Article 149 à vérifier.' }]), status: 'partial' };
+        const response = await build(partial, processor).answer({ question: 'q', jurisdictions: ['HT'], language: 'fr', regenerate: true });
+        expect(response.status).toBe('partial');
+        expect(response.analysis).toBeDefined();
+        expect(processor.analyze).toHaveBeenCalled();
+      });
+
+      it('never post-processes an abstention', async () => {
+        const processor = claude();
+        await build({ status: 'partial', code: 'insufficient_evidence', answer: 'Aucune réponse fiable.', jurisdictions: ['HT'], limitations: [], citations: [] }, processor)
+          .answer({ question: 'q', jurisdictions: ['HT'], language: 'ht', regenerate: true });
+        expect(processor.review).not.toHaveBeenCalled();
+        expect(processor.translate).not.toHaveBeenCalled();
+      });
     });
 
     it('rejects an explanation whose citation is not in the demo corpus', async () => {
