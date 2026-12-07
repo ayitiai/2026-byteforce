@@ -194,6 +194,94 @@ function Notices({ message }) {
   )
 }
 
+/**
+ * The engine's own answer when Claude rewrote it (structure or Kreyòl
+ * translation): kept one click away, so the RAG output is never hidden.
+ */
+function OriginalAnswer({ message }) {
+  const t = useT()
+  if (!message.originalContent) return null
+  const translated = message.postprocessing?.tasks?.includes('translate')
+  return (
+    <details className="mt-2 text-sm">
+      <summary className="flex w-fit cursor-pointer items-center gap-1.5 rounded-lg text-fg-muted hover:text-fg">
+        <FileText size={14} aria-hidden="true" />
+        {translated ? t('Texte d’origine en français') : t('Réponse d’origine du moteur, avant mise en forme')}
+      </summary>
+      <Markdown content={message.originalContent} className="mt-2 space-y-2 break-words border-l-2 border-line pl-3 leading-relaxed text-fg-muted" />
+    </details>
+  )
+}
+
+const CONFIDENCE_LABELS = { high: 'élevée', medium: 'moyenne', low: 'faible' }
+
+/** Claude's check of a regenerated answer against the passages the RAG retrieved. */
+function AnswerAnalysis({ analysis }) {
+  const t = useT()
+  if (!analysis) return null
+  const source = (item) => [item.document, item.article].filter(Boolean).join(', ')
+  return (
+    <details className="mt-3 rounded-2xl border border-info/30 bg-surface-2 px-3.5 py-2.5 text-sm">
+      <summary className="flex cursor-pointer flex-wrap items-center gap-1.5 font-medium text-fg">
+        <BrainCircuit size={14} aria-hidden="true" className="text-info" />
+        {t('Analyse approfondie (Claude)')}
+        <span className="font-normal text-fg-muted">
+          · {t('{supported} appuyée(s), {unsupported} non soutenue(s)', { supported: analysis.supporting.length, unsupported: analysis.unsupported.length })}
+        </span>
+      </summary>
+      <div className="mt-2 space-y-3 leading-relaxed text-fg">
+        <Markdown content={analysis.legalAnalysis} className="space-y-2 break-words" />
+        {analysis.supporting.length > 0 && (
+          <section>
+            <h4 className="font-medium">{t('Affirmations appuyées par les passages')}</h4>
+            <ul className="mt-1 list-disc space-y-0.5 pl-5">
+              {analysis.supporting.map((item) => (
+                <li key={`${item.sourceNumber}-${item.claim}`}>
+                  {item.claim} <span className="text-fg-muted">[{item.sourceNumber}]{source(item) ? ` ${source(item)}` : ''}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {analysis.unsupported.length > 0 && (
+          <section className="rounded-xl border border-warning/30 bg-warning-soft px-3 py-2">
+            <h4 className="flex items-center gap-1.5 font-medium text-warning">
+              <AlertTriangle size={14} aria-hidden="true" /> {t('Affirmations non soutenues par les passages')}
+            </h4>
+            <ul className="mt-1 list-disc space-y-0.5 pl-5">
+              {analysis.unsupported.map((item) => (
+                <li key={item.claim}>{item.claim}{item.reason ? <span className="text-fg-muted"> — {item.reason}</span> : null}</li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {analysis.contradictions.length > 0 && (
+          <section className="rounded-xl border border-danger/30 bg-danger-soft px-3 py-2">
+            <h4 className="font-medium text-danger">{t('Contradictions entre les sources')}</h4>
+            <ul className="mt-1 list-disc space-y-0.5 pl-5">
+              {analysis.contradictions.map((item) => (
+                <li key={item.description}>
+                  {item.description}{item.sourceNumbers.length ? <span className="text-fg-muted"> [{item.sourceNumbers.join(', ')}]</span> : null}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {analysis.missing.length > 0 && (
+          <section>
+            <h4 className="font-medium">{t('À vérifier aussi')}</h4>
+            <ul className="mt-1 list-disc space-y-0.5 pl-5">{analysis.missing.map((item) => <li key={item}>{item}</li>)}</ul>
+          </section>
+        )}
+        <p className="text-xs text-fg-muted">
+          {t('Confiance : {level}', { level: t(CONFIDENCE_LABELS[analysis.confidence]) })} · {t('Relecture par un juriste nécessaire.')}
+          {analysis.disclaimer ? ` ${analysis.disclaimer}` : ''}
+        </p>
+      </div>
+    </details>
+  )
+}
+
 function Attachments({ attachments, align }) {
   const t = useT()
   if (!attachments?.length) return null
@@ -336,6 +424,8 @@ function AssistantMessage({ conversationId, message, isLast, pending }) {
         <DemoBadge message={message} />
         <PartialNotice message={message} />
         {message.content && <Markdown content={message.content} className="space-y-2 break-words text-base leading-7 text-fg" />}
+        <OriginalAnswer message={message} />
+        <AnswerAnalysis analysis={message.analysis} />
         <PretrainedNotice message={message} />
         <NoSourcesNotice message={message} />
         <Notices message={message} />

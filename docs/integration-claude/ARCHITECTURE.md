@@ -1,9 +1,48 @@
 # Intégration de l'API Claude (Anthropic) — audit et architecture
 
-Statut : **conception, non implémentée**. Ce document décrit comment l'API Claude
-s'ajoutera au moteur RAG existant comme couche de post-traitement. Aucune ligne de
-code de production n'a été modifiée pour ce document ; la démonstration du
-hackathon tourne avec le moteur actuel (LLM local `qwen2.5:3b` sur le pod RunPod).
+Statut : **première partie implémentée le 7 décembre 2026, dans le backend NestJS**
+(branche `feat/claude-integration`, non déployée tant que `ANTHROPIC_API_KEY`
+n'est pas défini sur Render). Voir §0 ci-dessous. Le reste de ce document décrit
+la conception d'origine.
+
+## 0. Ce qui est implémenté, et l'écart avec la conception
+
+**Emplacement retenu : le backend NestJS (SDK TypeScript officiel `@anthropic-ai/sdk`),
+pas le moteur Python.** Raison : le backend dispose déjà des passages vérifiés de
+chaque citation (texte exact, document, article), se redéploie en quelques
+minutes sur Render, et ne demande ni reconstruction de l'image RunPod ni
+nouveau pod (le 6 décembre, le GPU du pod a été perdu au redémarrage). Le §2.1
+ci-dessous, qui plaçait le module dans le moteur, n'est donc pas suivi.
+
+| Étape | Déclenchement | Modèle | Contrôle par le code |
+|---|---|---|---|
+| Traduction kreyòl | réponse demandée en `ht` que le moteur a laissée en français (`language_fallback`) | `CLAUDE_MODEL` (`claude-sonnet-5-5`) | mêmes marqueurs `[n]`, mêmes nombres, aucun nombre ajouté ; sinon réponse française + `language_fallback` |
+| Mise en forme | réponse **régénérée** | `CLAUDE_MODEL` | mêmes marqueurs, mêmes nombres ; la réponse du moteur reste visible (`original_answer`) |
+| Analyse approfondie | réponse **régénérée** | `CLAUDE_MODEL_COMPLEX` (`claude-opus-5-5`), effort `medium` | chaque référence doit être une citation réellement retrouvée, sinon elle passe en « non soutenue » ; `requires_human_review` toujours vrai |
+| Version orale | `POST /api/v1/voice/speak` | `CLAUDE_MODEL` | mêmes nombres, plus aucun marqueur ; sinon le texte d'origine est lu |
+
+La voix reste assurée par Lambbi (kreyòl) et OpenAI (français) : l'API Claude ne
+fait ni transcription ni synthèse vocale.
+
+Code : `backend/src/modules/public-api/claude/claude-postprocessor.ts`, branché
+dans `PublicApiService.finalizeAnswer` (après la vérification des citations) et
+`PublicApiService.speak`. Affichage : panneau « Analyse approfondie (Claude) » et
+« Réponse d'origine du moteur » dans `frontend/src/components/chat/Message.jsx`.
+
+Garanties :
+- sortie structurée (schéma JSON validé par le SDK), puis contrôles par le code ;
+- refus (`stop_reason: refusal`), troncature, timeout ou erreur : la réponse du
+  moteur est renvoyée telle quelle (fonctionnement dégradé) ;
+- repli côté Anthropic sur un autre modèle en cas de refus (`fallbacks: "default"`) ;
+- journaux : tâche, modèle, jetons, durée, résultat ; jamais le texte ;
+- cache mémoire des traductions et versions orales (200 entrées) ;
+- envoyé à Anthropic : la question, la réponse et les passages cités, jamais
+  l'identité de l'utilisateur ni le corpus complet.
+
+Non implémenté (suite) : routes publiques `/api/v1/ai/translate|verify|enhance|analyze`,
+évaluation avant/après sur le jeu de test (§7), mesure réelle des coûts et de la
+latence, mise à jour de l'avertissement juridique et de la politique de
+confidentialité avant toute activation en production.
 
 Principe directeur : **Claude ne remplace pas le RAG et ne crée pas un deuxième
 moteur.** Le RAG reste seul responsable de la recherche des passages et de la

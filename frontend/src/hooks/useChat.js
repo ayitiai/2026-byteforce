@@ -53,6 +53,9 @@ export function answerFields(result) {
     ...(result.corporaUsed?.length ? { corporaUsed: result.corporaUsed } : {}),
     ...(result.processing ? { processing: result.processing } : {}),
     ...(result.requestId ? { requestId: result.requestId } : {}),
+    ...(result.originalContent ? { originalContent: result.originalContent } : {}),
+    ...(result.analysis ? { analysis: result.analysis } : {}),
+    ...(result.postprocessing ? { postprocessing: result.postprocessing } : {}),
     ...(result.partial ? { partial: true } : {}),
     ...(result.demo ? { demo: true } : {}),
   }

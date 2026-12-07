@@ -24,6 +24,7 @@ import { AnswerRequestDto } from './dto/answer-request.dto';
 import { LAMBBI_CLIENT, type LambbiClient } from './voice/lambbi.client';
 import { OPENAI_SPEECH_CLIENT, type OpenAISpeechClient } from './voice/openai-speech.client';
 import type { DocumentAnalysisDto } from './dto/document-analysis.dto';
+import { CLAUDE_POSTPROCESSOR, type ClaudeAnalysis, type ClaudePostProcessor } from './claude/claude-postprocessor';
 
 /**
  * Public verification claim (D-03, RAG diagnostic report).
@@ -123,6 +124,8 @@ export class PublicApiService {
     private readonly lambbi?: LambbiClient,
     @Optional() @Inject(OPENAI_SPEECH_CLIENT)
     private readonly openaiSpeech?: OpenAISpeechClient,
+    @Optional() @Inject(CLAUDE_POSTPROCESSOR)
+    private readonly claude?: ClaudePostProcessor,
   ) {}
 
   /** Return corpus availability from sources that are actually searchable. */
@@ -369,7 +372,67 @@ export class PublicApiService {
     const verified = this.demoMode
       ? await this.verifyDemoCitations(citations)
       : await this.verifyCitations(citations, request.jurisdictions);
-    return { ...result, citations: verified, sources: result.sources ? verified : undefined };
+    return this.postProcess(request, { ...result, citations: verified, sources: result.sources ? verified : undefined });
+  }
+
+  /**
+   * Claude post-processing of an answer whose citations are already verified.
+   * - Kreyòl answer left in French by the engine (`language_fallback`): faithful
+   *   translation, the French kept as `original_answer`.
+   * - Regenerated answer: clearer structure and an in-depth analysis against the
+   *   verified passages (`analysis`).
+   * Every Claude output is checked by code; on any failure the RAG answer is
+   * returned unchanged. Claude never adds a source.
+   */
+  private async postProcess(request: AnswerRequestDto, result: AIAnswerResponse): Promise<AIAnswerResponse> {
+    const claude = this.claude;
+    if (!claude?.configured || result.status !== 'success' || !result.answer.trim() || result.citations.length === 0) return result;
+    const original = result.answer;
+    const tasks: NonNullable<AIAnswerResponse['postprocessing']>['tasks'] = [];
+    const models = new Set<string>();
+    let answer = original;
+    let analysis: ClaudeAnalysis | undefined;
+
+    if (request.regenerate && claude.enabled('regenerate')) {
+      const sources = result.citations.map((citation, index) => ({
+        number: index + 1,
+        source_id: citation.source_id,
+        document: citation.document,
+        article: citation.article,
+        excerpt: citation.excerpt ?? '',
+      })).filter((source) => source.excerpt.trim());
+      const [structured, checked] = await Promise.all([
+        claude.structure(original),
+        claude.analyze(request.question, original, sources),
+      ]);
+      if (structured) { answer = structured; tasks.push('structure'); }
+      if (checked) { analysis = checked; tasks.push('analyze'); models.add(checked.model); }
+    }
+
+    let warnings = result.warnings;
+    const fallback = (warning: string | { type: string }) => typeof warning !== 'string' && warning.type === 'language_fallback';
+    if (request.language === 'ht' && claude.enabled('translate') && warnings?.some(fallback)) {
+      const translated = await claude.translate(answer, 'ht');
+      if (translated) {
+        answer = translated;
+        tasks.push('translate');
+        warnings = [
+          ...warnings.filter((warning) => !fallback(warning)),
+          { type: 'machine_translation', message: 'Réponse traduite automatiquement du français vers le créole haïtien par Claude (Anthropic) ; traduction non relue.' },
+        ];
+      }
+    }
+
+    if (tasks.length === 0) return result;
+    if (tasks.includes('structure') || tasks.includes('translate')) models.add(claude.model);
+    return {
+      ...result,
+      answer,
+      warnings,
+      ...(answer !== original ? { original_answer: original } : {}),
+      ...(analysis ? { analysis } : {}),
+      postprocessing: { provider: 'claude', tasks, models: [...models] },
+    };
   }
 
   private async verifyCitations(citations: AIAnswerCitation[], jurisdictions: string[]): Promise<AIAnswerCitation[]> {
@@ -425,6 +488,11 @@ export class PublicApiService {
    * speech. The frontend falls back to the browser voice on any failure.
    */
   async speak(text: string, language: string): Promise<Buffer> {
+    // Claude prepares the version meant to be heard (and in Kreyòl, translates
+    // it); the voice itself stays with Lambbi or OpenAI. Original text on failure.
+    if ((language === 'fr' || language === 'ht') && this.claude?.enabled('voice')) {
+      text = (await this.claude.spoken(text, language)) ?? text;
+    }
     if (language === 'ht') {
       if (!this.lambbi?.configured) {
         throw new ServiceUnavailableException({ code: 'voice_unavailable', message: 'La voix créole n’est pas configurée sur le serveur.' });

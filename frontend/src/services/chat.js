@@ -70,9 +70,54 @@ export function toAnswer(result, { demo = false, engine, language, searchMode, c
     corporaRequested: Array.isArray(corpora) ? corpora : [],
     corporaUsed: strings(result.corpora_used),
     processing: toProcessing(result.processing),
+    // Claude post-processing (backend): the engine's own answer when it was
+    // rewritten, and the in-depth analysis of a regenerated answer.
+    originalContent: typeof result.original_answer === 'string' && result.original_answer.trim() ? result.original_answer : undefined,
+    analysis: toAnalysis(result.analysis),
+    postprocessing: toPostprocessing(result.postprocessing),
     partial,
     demo,
   }
+}
+
+const CONFIDENCE_LEVELS = new Set(['high', 'medium', 'low'])
+
+/** Keeps only well-formed analysis fields; anything unexpected is dropped, never invented. */
+export function toAnalysis(value) {
+  if (!isObject(value) || typeof value.legal_analysis !== 'string' || !value.legal_analysis.trim()) return undefined
+  const objects = (items) => (Array.isArray(items) ? items.filter(isObject) : [])
+  const text = (item) => typeof item === 'string' && item.trim()
+  return {
+    legalAnalysis: value.legal_analysis,
+    supporting: objects(value.supporting_articles)
+      .filter((item) => Number.isInteger(item.source_number) && text(item.claim))
+      .map(({ source_number, document, article, claim }) => ({
+        sourceNumber: source_number,
+        document: text(document) ? document : '',
+        article: text(article) ? article : '',
+        claim,
+      })),
+    unsupported: objects(value.unsupported_claims)
+      .filter((item) => text(item.text))
+      .map(({ text: claim, reason }) => ({ claim, reason: text(reason) ? reason : '' })),
+    contradictions: objects(value.contradictions)
+      .filter((item) => text(item.description))
+      .map(({ description, source_numbers }) => ({
+        description,
+        sourceNumbers: Array.isArray(source_numbers) ? source_numbers.filter(Number.isInteger) : [],
+      })),
+    missing: strings(value.missing_information),
+    confidence: CONFIDENCE_LEVELS.has(value.confidence_level) ? value.confidence_level : 'low',
+    // The demo corpus is never legally validated: review is always required.
+    requiresHumanReview: true,
+    disclaimer: text(value.disclaimer) ? value.disclaimer : '',
+  }
+}
+
+function toPostprocessing(value) {
+  if (!isObject(value) || value.provider !== 'claude') return undefined
+  const tasks = strings(value.tasks).filter((task) => ['translate', 'structure', 'analyze'].includes(task))
+  return tasks.length ? { provider: 'claude', tasks, models: strings(value.models) } : undefined
 }
 
 function hasFilters(filters) {

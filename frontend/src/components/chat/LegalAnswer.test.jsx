@@ -163,3 +163,45 @@ describe('regenerated answer notices', () => {
     expect(screen.getByText('Vérifiez le texte officiel.')).toBeVisible()
   })
 })
+
+describe('Claude post-processing', () => {
+  const analysis = {
+    legalAnalysis: 'La condition d’âge est appuyée par le passage [1].',
+    supporting: [{ sourceNumber: 1, document: 'Constitution 1987', article: 'Article 135', claim: 'Avoir 35 ans' }],
+    unsupported: [{ claim: 'Aucun article du Code pénal ne traite de la trahison', reason: 'absente des passages' }],
+    contradictions: [],
+    missing: ['Loi constitutionnelle de 2011'],
+    confidence: 'low',
+    requiresHumanReview: true,
+    disclaimer: 'Analyse automatique.',
+  }
+  const base = { id: 'a', role: 'assistant', content: '**En bref** : il faut 35 ans [1].', createdAt: now, engine: 'rag', citations: [] }
+
+  it('shows the in-depth analysis folded, with supported and unsupported claims one click away', async () => {
+    renderMessage({ ...base, analysis })
+    const summary = screen.getByText('Analyse approfondie (Claude)')
+    expect(screen.getByText(/1 appuyée\(s\), 1 non soutenue\(s\)/)).toBeVisible()
+    expect(screen.getByText('Avoir 35 ans')).not.toBeVisible()
+    await userEvent.click(summary)
+    expect(screen.getByText('Avoir 35 ans')).toBeVisible()
+    expect(screen.getByText('Aucun article du Code pénal ne traite de la trahison')).toBeVisible()
+    expect(screen.getByText(/Confiance : faible · Relecture par un juriste nécessaire\./)).toBeVisible()
+  })
+
+  it('keeps the engine answer one click away when Claude rewrote it', async () => {
+    renderMessage({ ...base, originalContent: 'Il faut 35 ans [1].', postprocessing: { provider: 'claude', tasks: ['structure'], models: [] } })
+    await userEvent.click(screen.getByText('Réponse d’origine du moteur, avant mise en forme'))
+    expect(screen.getByText('Il faut 35 ans [1].')).toBeVisible()
+  })
+
+  it('labels the French original of a translated answer', () => {
+    renderMessage({ ...base, originalContent: 'Il faut 35 ans [1].', postprocessing: { provider: 'claude', tasks: ['translate'], models: [] } })
+    expect(screen.getByText('Texte d’origine en français')).toBeInTheDocument()
+  })
+
+  it('shows nothing extra on an answer Claude did not touch', () => {
+    renderMessage(base)
+    expect(screen.queryByText('Analyse approfondie (Claude)')).not.toBeInTheDocument()
+    expect(screen.queryByText('Réponse d’origine du moteur, avant mise en forme')).not.toBeInTheDocument()
+  })
+})
