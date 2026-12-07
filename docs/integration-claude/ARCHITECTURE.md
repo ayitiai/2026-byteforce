@@ -17,12 +17,14 @@ ci-dessous, qui plaçait le module dans le moteur, n'est donc pas suivi.
 | Étape | Déclenchement | Modèle | Contrôle par le code |
 |---|---|---|---|
 | Traduction kreyòl | réponse demandée en `ht` que le moteur a laissée en français (`language_fallback`) | `CLAUDE_MODEL` (`claude-sonnet-5-5`) | mêmes marqueurs `[n]`, mêmes nombres, aucun nombre ajouté ; sinon réponse française + `language_fallback` |
-| Mise en forme | réponse **régénérée** | `CLAUDE_MODEL` | mêmes marqueurs, mêmes nombres ; la réponse du moteur reste visible (`original_answer`) |
-| Analyse approfondie | réponse **régénérée** | `CLAUDE_MODEL_COMPLEX` (`claude-opus-5-5`), effort `medium` | chaque référence doit être une citation réellement retrouvée, sinon elle passe en « non soutenue » ; `requires_human_review` toujours vrai |
+| Évaluation et révision (pack §8) | réponse **régénérée** (y compris `partial`) | `CLAUDE_MODEL` | notes 0–5 sur 10 critères et erreurs critiques ; la réponse révisée n'est retenue que si elle garde les mêmes marqueurs et les mêmes nombres ; la réponse du moteur reste visible (`original_answer`) |
+| Audit des citations, incertitude, contrôle final (pack §7, §10, §11) | réponse **régénérée** (y compris `partial`) | `CLAUDE_MODEL_COMPLEX` (`claude-opus-5-5`), effort `medium` | chaque affirmation classée (VERIFIED, PARTIALLY_SUPPORTED, UNSUPPORTED, INCORRECT_CITATION, TEMPORALLY_INVALID) ; une référence à un passage non retrouvé devient UNSUPPORTED ; décision finale plafonnée par le code (corpus non vérifié : jamais APPROVED ; affirmation non soutenue ou contradiction : au moins REQUIRES_REVISION) ; REQUIRES_REVISION et BLOCKED ajoutent un avertissement visible ; `requires_human_review` toujours vrai |
 | Version orale | `POST /api/v1/voice/speak` | `CLAUDE_MODEL` | mêmes nombres, plus aucun marqueur ; sinon le texte d'origine est lu |
 
 La voix reste assurée par Lambbi (kreyòl) et OpenAI (français) : l'API Claude ne
 fait ni transcription ni synthèse vocale.
+
+Prompts : pack JuriPredict v1.0 ([PROMPT_PACK.md](PROMPT_PACK.md)) ; le prompt §1 (identité et règles) est commun à tous les appels, adapté au corpus indexé et aux deux langues de l'interface.
 
 Code : `backend/src/modules/public-api/claude/claude-postprocessor.ts`, branché
 dans `PublicApiService.finalizeAnswer` (après la vérification des citations) et

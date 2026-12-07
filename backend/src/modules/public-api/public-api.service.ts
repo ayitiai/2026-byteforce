@@ -24,7 +24,7 @@ import { AnswerRequestDto } from './dto/answer-request.dto';
 import { LAMBBI_CLIENT, type LambbiClient } from './voice/lambbi.client';
 import { OPENAI_SPEECH_CLIENT, type OpenAISpeechClient } from './voice/openai-speech.client';
 import type { DocumentAnalysisDto } from './dto/document-analysis.dto';
-import { CLAUDE_POSTPROCESSOR, type ClaudeAnalysis, type ClaudePostProcessor } from './claude/claude-postprocessor';
+import { CLAUDE_POSTPROCESSOR, type ClaudeAnalysis, type ClaudePostProcessor, type ClaudeReview, type ClaudeSource } from './claude/claude-postprocessor';
 
 /**
  * Public verification claim (D-03, RAG diagnostic report).
@@ -396,24 +396,46 @@ export class PublicApiService {
     const models = new Set<string>();
     let answer = original;
     let analysis: ClaudeAnalysis | undefined;
+    let review: ClaudeReview | undefined;
+    let warnings = result.warnings;
 
     if (request.regenerate && claude.enabled('regenerate')) {
-      const sources = result.citations.map((citation, index) => ({
+      const sources: ClaudeSource[] = result.citations.map((citation, index) => ({
         number: index + 1,
         source_id: citation.source_id,
         document: citation.document,
         article: citation.article,
+        page: citation.page,
+        version: citation.version,
+        legal_status: citation.legal_status,
+        verified: citation.verified === true,
         excerpt: citation.excerpt ?? '',
       })).filter((source) => source.excerpt.trim());
-      const [structured, checked] = await Promise.all([
-        claude.structure(original),
+      const [reviewed, checked] = await Promise.all([
+        claude.review(request.question, original, sources),
         claude.analyze(request.question, original, sources),
       ]);
-      if (structured) { answer = structured; tasks.push('structure'); }
-      if (checked) { analysis = checked; tasks.push('analyze'); models.add(checked.model); }
+      if (reviewed) {
+        review = reviewed.review;
+        tasks.push('review');
+        if (reviewed.answer) { answer = reviewed.answer; tasks.push('structure'); }
+      }
+      if (checked) {
+        analysis = checked;
+        tasks.push('analyze');
+        models.add(checked.model);
+        // The final gate (prompt pack §11) is shown, never hidden behind the analysis panel.
+        if (checked.final_status === 'BLOCKED' || checked.final_status === 'REQUIRES_REVISION') {
+          warnings = [...(warnings ?? []), {
+            type: checked.final_status === 'BLOCKED' ? 'claude_blocked' : 'claude_requires_revision',
+            message: checked.final_status === 'BLOCKED'
+              ? 'L’analyse automatique juge cette réponse non fiable : ne vous y fiez pas sans vérifier les textes officiels.'
+              : 'L’analyse automatique a relevé des affirmations non soutenues par les passages cités : voir l’analyse approfondie.',
+          }];
+        }
+      }
     }
 
-    let warnings = result.warnings;
     const fallback = (warning: string | { type: string }) => typeof warning !== 'string' && warning.type === 'language_fallback';
     if (request.language === 'ht' && claude.enabled('translate') && warnings?.some(fallback)) {
       const translated = await claude.translate(answer, 'ht');
@@ -428,13 +450,14 @@ export class PublicApiService {
     }
 
     if (tasks.length === 0) return result;
-    if (tasks.includes('structure') || tasks.includes('translate')) models.add(claude.model);
+    if (tasks.some((task) => task === 'structure' || task === 'translate' || task === 'review')) models.add(claude.model);
     return {
       ...result,
       answer,
       warnings,
       ...(answer !== original ? { original_answer: original } : {}),
       ...(analysis ? { analysis } : {}),
+      ...(review ? { review } : {}),
       postprocessing: { provider: 'claude', tasks, models: [...models] },
     };
   }

@@ -74,6 +74,7 @@ export function toAnswer(result, { demo = false, engine, language, searchMode, c
     // rewritten, and the in-depth analysis of a regenerated answer.
     originalContent: typeof result.original_answer === 'string' && result.original_answer.trim() ? result.original_answer : undefined,
     analysis: toAnalysis(result.analysis),
+    review: toReview(result.review),
     postprocessing: toPostprocessing(result.postprocessing),
     partial,
     demo,
@@ -81,6 +82,26 @@ export function toAnswer(result, { demo = false, engine, language, searchMode, c
 }
 
 const CONFIDENCE_LEVELS = new Set(['high', 'medium', 'low'])
+const CLAIM_STATUSES = new Set(['VERIFIED', 'PARTIALLY_SUPPORTED', 'UNSUPPORTED', 'INCORRECT_CITATION', 'TEMPORALLY_INVALID'])
+const EVIDENCE_SITUATIONS = new Set(['SUFFICIENT', 'PARTIAL', 'CONFLICTING', 'UNVALIDATED', 'NO_SOURCE', 'AMBIGUOUS'])
+const FINAL_STATUSES = new Set(['APPROVED', 'APPROVED_WITH_LIMITATIONS', 'REQUIRES_REVISION', 'BLOCKED'])
+const SCORE_KEYS = ['relevance', 'legal_accuracy', 'source_fidelity', 'reasoning', 'citations', 'temporal_consistency', 'clarity', 'completeness', 'uncertainty_handling', 'consistency']
+
+/** Quality review (scores 0 to 5) of a regenerated answer; malformed scores are dropped. */
+export function toReview(value) {
+  if (!isObject(value) || !isObject(value.scores)) return undefined
+  const scores = Object.fromEntries(SCORE_KEYS
+    .filter((key) => Number.isFinite(value.scores[key]))
+    .map((key) => [key, Math.min(5, Math.max(0, value.scores[key]))]))
+  const values = Object.values(scores)
+  if (!values.length) return undefined
+  return {
+    scores,
+    average: Math.round((values.reduce((sum, score) => sum + score, 0) / values.length) * 10) / 10,
+    criticalErrors: strings(value.critical_errors),
+    weaknesses: strings(value.weaknesses),
+  }
+}
 
 /** Keeps only well-formed analysis fields; anything unexpected is dropped, never invented. */
 export function toAnalysis(value) {
@@ -91,15 +112,20 @@ export function toAnalysis(value) {
     legalAnalysis: value.legal_analysis,
     supporting: objects(value.supporting_articles)
       .filter((item) => Number.isInteger(item.source_number) && text(item.claim))
-      .map(({ source_number, document, article, claim }) => ({
+      .map(({ source_number, document, article, claim, status }) => ({
         sourceNumber: source_number,
         document: text(document) ? document : '',
         article: text(article) ? article : '',
         claim,
+        status: status === 'PARTIALLY_SUPPORTED' ? 'PARTIALLY_SUPPORTED' : 'VERIFIED',
       })),
     unsupported: objects(value.unsupported_claims)
       .filter((item) => text(item.text))
-      .map(({ text: claim, reason }) => ({ claim, reason: text(reason) ? reason : '' })),
+      .map(({ text: claim, reason, status }) => ({ claim, reason: text(reason) ? reason : '', status: CLAIM_STATUSES.has(status) ? status : 'UNSUPPORTED' })),
+    situation: EVIDENCE_SITUATIONS.has(value.situation) ? value.situation : undefined,
+    // Unknown or missing decisions are never shown as an approval.
+    finalStatus: FINAL_STATUSES.has(value.final_status) ? value.final_status : 'REQUIRES_REVISION',
+    limitationsToDisclose: strings(value.limitations_to_disclose),
     contradictions: objects(value.contradictions)
       .filter((item) => text(item.description))
       .map(({ description, source_numbers }) => ({
@@ -116,7 +142,7 @@ export function toAnalysis(value) {
 
 function toPostprocessing(value) {
   if (!isObject(value) || value.provider !== 'claude') return undefined
-  const tasks = strings(value.tasks).filter((task) => ['translate', 'structure', 'analyze'].includes(task))
+  const tasks = strings(value.tasks).filter((task) => ['translate', 'structure', 'analyze', 'review'].includes(task))
   return tasks.length ? { provider: 'claude', tasks, models: strings(value.models) } : undefined
 }
 

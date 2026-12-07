@@ -55,6 +55,7 @@ export function answerFields(result) {
     ...(result.requestId ? { requestId: result.requestId } : {}),
     ...(result.originalContent ? { originalContent: result.originalContent } : {}),
     ...(result.analysis ? { analysis: result.analysis } : {}),
+    ...(result.review ? { review: result.review } : {}),
     ...(result.postprocessing ? { postprocessing: result.postprocessing } : {}),
     ...(result.partial ? { partial: true } : {}),
     ...(result.demo ? { demo: true } : {}),

@@ -214,48 +214,81 @@ function OriginalAnswer({ message }) {
 }
 
 const CONFIDENCE_LABELS = { high: 'élevée', medium: 'moyenne', low: 'faible' }
+const FINAL_STATUS_LABELS = {
+  APPROVED: 'Approuvée',
+  APPROVED_WITH_LIMITATIONS: 'Approuvée avec réserves',
+  REQUIRES_REVISION: 'À réviser',
+  BLOCKED: 'Non fiable',
+}
+const FINAL_STATUS_TONES = {
+  APPROVED: 'text-success',
+  APPROVED_WITH_LIMITATIONS: 'text-info',
+  REQUIRES_REVISION: 'text-warning',
+  BLOCKED: 'text-danger',
+}
+const CLAIM_STATUS_LABELS = {
+  PARTIALLY_SUPPORTED: 'partiellement appuyée',
+  UNSUPPORTED: 'non soutenue',
+  INCORRECT_CITATION: 'citation erronée',
+  TEMPORALLY_INVALID: 'pas applicable à ce jour',
+}
 
-/** Claude's check of a regenerated answer against the passages the RAG retrieved. */
-function AnswerAnalysis({ analysis }) {
+/**
+ * Claude's audit of a regenerated answer against the passages the RAG
+ * retrieved (citation audit, uncertainty, final decision) and its quality
+ * review. Folded by default; the final decision stays visible in the summary.
+ */
+function AnswerAnalysis({ analysis, review }) {
   const t = useT()
-  if (!analysis) return null
+  if (!analysis && !review) return null
   const source = (item) => [item.document, item.article].filter(Boolean).join(', ')
   return (
     <details className="mt-3 rounded-2xl border border-info/30 bg-surface-2 px-3.5 py-2.5 text-sm">
       <summary className="flex cursor-pointer flex-wrap items-center gap-1.5 font-medium text-fg">
         <BrainCircuit size={14} aria-hidden="true" className="text-info" />
         {t('Analyse approfondie (Claude)')}
-        <span className="font-normal text-fg-muted">
-          · {t('{supported} appuyée(s), {unsupported} non soutenue(s)', { supported: analysis.supporting.length, unsupported: analysis.unsupported.length })}
-        </span>
+        {analysis && (
+          <>
+            <span className={cx('font-medium', FINAL_STATUS_TONES[analysis.finalStatus])}>· {t(FINAL_STATUS_LABELS[analysis.finalStatus])}</span>
+            <span className="font-normal text-fg-muted">
+              · {t('{supported} appuyée(s), {unsupported} non soutenue(s)', { supported: analysis.supporting.length, unsupported: analysis.unsupported.length })}
+            </span>
+          </>
+        )}
+        {review && <span className="font-normal text-fg-muted">· {t('Qualité : {score}/5', { score: review.average })}</span>}
       </summary>
       <div className="mt-2 space-y-3 leading-relaxed text-fg">
-        <Markdown content={analysis.legalAnalysis} className="space-y-2 break-words" />
-        {analysis.supporting.length > 0 && (
+        {analysis && <Markdown content={analysis.legalAnalysis} className="space-y-2 break-words" />}
+        {analysis?.supporting.length > 0 && (
           <section>
             <h4 className="font-medium">{t('Affirmations appuyées par les passages')}</h4>
             <ul className="mt-1 list-disc space-y-0.5 pl-5">
               {analysis.supporting.map((item) => (
                 <li key={`${item.sourceNumber}-${item.claim}`}>
-                  {item.claim} <span className="text-fg-muted">[{item.sourceNumber}]{source(item) ? ` ${source(item)}` : ''}</span>
+                  {item.claim}
+                  {item.status === 'PARTIALLY_SUPPORTED' ? <em className="text-fg-muted"> ({t(CLAIM_STATUS_LABELS.PARTIALLY_SUPPORTED)})</em> : null}
+                  {' '}<span className="text-fg-muted">[{item.sourceNumber}]{source(item) ? ` ${source(item)}` : ''}</span>
                 </li>
               ))}
             </ul>
           </section>
         )}
-        {analysis.unsupported.length > 0 && (
+        {analysis?.unsupported.length > 0 && (
           <section className="rounded-xl border border-warning/30 bg-warning-soft px-3 py-2">
             <h4 className="flex items-center gap-1.5 font-medium text-warning">
               <AlertTriangle size={14} aria-hidden="true" /> {t('Affirmations non soutenues par les passages')}
             </h4>
             <ul className="mt-1 list-disc space-y-0.5 pl-5">
               {analysis.unsupported.map((item) => (
-                <li key={item.claim}>{item.claim}{item.reason ? <span className="text-fg-muted"> — {item.reason}</span> : null}</li>
+                <li key={item.claim}>
+                  {item.claim} <strong className="font-medium">({t(CLAIM_STATUS_LABELS[item.status] ?? CLAIM_STATUS_LABELS.UNSUPPORTED)})</strong>
+                  {item.reason ? <span className="text-fg-muted"> — {item.reason}</span> : null}
+                </li>
               ))}
             </ul>
           </section>
         )}
-        {analysis.contradictions.length > 0 && (
+        {analysis?.contradictions.length > 0 && (
           <section className="rounded-xl border border-danger/30 bg-danger-soft px-3 py-2">
             <h4 className="font-medium text-danger">{t('Contradictions entre les sources')}</h4>
             <ul className="mt-1 list-disc space-y-0.5 pl-5">
@@ -267,15 +300,31 @@ function AnswerAnalysis({ analysis }) {
             </ul>
           </section>
         )}
-        {analysis.missing.length > 0 && (
+        {analysis?.limitationsToDisclose.length > 0 && (
+          <section>
+            <h4 className="font-medium">{t('Réserves à connaître')}</h4>
+            <ul className="mt-1 list-disc space-y-0.5 pl-5">{analysis.limitationsToDisclose.map((item) => <li key={item}>{item}</li>)}</ul>
+          </section>
+        )}
+        {analysis?.missing.length > 0 && (
           <section>
             <h4 className="font-medium">{t('À vérifier aussi')}</h4>
             <ul className="mt-1 list-disc space-y-0.5 pl-5">{analysis.missing.map((item) => <li key={item}>{item}</li>)}</ul>
           </section>
         )}
+        {review && (review.criticalErrors.length > 0 || review.weaknesses.length > 0) && (
+          <section>
+            <h4 className="font-medium">{t('Qualité de la réponse : {score}/5', { score: review.average })}</h4>
+            <ul className="mt-1 list-disc space-y-0.5 pl-5">
+              {review.criticalErrors.map((item) => <li key={`e-${item}`} className="text-danger">{t('Erreur critique')} : {item}</li>)}
+              {review.weaknesses.map((item) => <li key={`w-${item}`}>{item}</li>)}
+            </ul>
+          </section>
+        )}
         <p className="text-xs text-fg-muted">
-          {t('Confiance : {level}', { level: t(CONFIDENCE_LABELS[analysis.confidence]) })} · {t('Relecture par un juriste nécessaire.')}
-          {analysis.disclaimer ? ` ${analysis.disclaimer}` : ''}
+          {analysis ? `${t('Confiance : {level}', { level: t(CONFIDENCE_LABELS[analysis.confidence]) })} · ` : ''}
+          {t('Relecture par un juriste nécessaire.')}
+          {analysis?.disclaimer ? ` ${analysis.disclaimer}` : ''}
         </p>
       </div>
     </details>
@@ -425,7 +474,7 @@ function AssistantMessage({ conversationId, message, isLast, pending }) {
         <PartialNotice message={message} />
         {message.content && <Markdown content={message.content} className="space-y-2 break-words text-base leading-7 text-fg" />}
         <OriginalAnswer message={message} />
-        <AnswerAnalysis analysis={message.analysis} />
+        <AnswerAnalysis analysis={message.analysis} review={message.review} />
         <PretrainedNotice message={message} />
         <NoSourcesNotice message={message} />
         <Notices message={message} />

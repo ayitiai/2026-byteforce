@@ -178,7 +178,10 @@ describe('toAnalysis (Claude analysis from the backend)', () => {
     expect(toAnalysis({
       legal_analysis: 'Analyse [1].',
       supporting_articles: [{ source_number: 1, document: 'Constitution', article: 'Article 135', claim: 'Avoir 35 ans' }, { source_number: 'x', claim: 'invalide' }],
-      unsupported_claims: [{ text: 'Phrase sans source', reason: 'absente' }, { text: '' }],
+      unsupported_claims: [{ text: 'Phrase sans source', reason: 'absente', status: 'TEMPORALLY_INVALID' }, { text: '' }],
+      situation: 'PARTIAL',
+      final_status: 'NOT_A_STATUS',
+      limitations_to_disclose: ['Texte de 1987'],
       contradictions: [{ description: 'Durées différentes', source_numbers: [1, 'deux'] }],
       missing_information: ['Texte de 2011', 3],
       confidence_level: 'certain',
@@ -186,8 +189,11 @@ describe('toAnalysis (Claude analysis from the backend)', () => {
       disclaimer: 'Analyse automatique.',
     })).toEqual({
       legalAnalysis: 'Analyse [1].',
-      supporting: [{ sourceNumber: 1, document: 'Constitution', article: 'Article 135', claim: 'Avoir 35 ans' }],
-      unsupported: [{ claim: 'Phrase sans source', reason: 'absente' }],
+      supporting: [{ sourceNumber: 1, document: 'Constitution', article: 'Article 135', claim: 'Avoir 35 ans', status: 'VERIFIED' }],
+      unsupported: [{ claim: 'Phrase sans source', reason: 'absente', status: 'TEMPORALLY_INVALID' }],
+      situation: 'PARTIAL',
+      finalStatus: 'REQUIRES_REVISION',
+      limitationsToDisclose: ['Texte de 1987'],
       contradictions: [{ description: 'Durées différentes', sourceNumbers: [1] }],
       missing: ['Texte de 2011'],
       confidence: 'low',
@@ -196,5 +202,15 @@ describe('toAnalysis (Claude analysis from the backend)', () => {
     })
     expect(toAnalysis({ legal_analysis: '' })).toBeUndefined()
     expect(toAnalysis(null)).toBeUndefined()
+  })
+})
+
+describe('toReview (Claude quality review)', () => {
+  it('clamps scores to 0-5, averages them and drops malformed values', async () => {
+    const { toReview } = await import('./chat.js')
+    expect(toReview({ scores: { relevance: 5, clarity: 9, citations: -2, reasoning: 'x' }, critical_errors: ['Article inventé'], weaknesses: [] }))
+      .toEqual({ scores: { relevance: 5, citations: 0, clarity: 5 }, average: 3.3, criticalErrors: ['Article inventé'], weaknesses: [] })
+    expect(toReview({ scores: {} })).toBeUndefined()
+    expect(toReview(null)).toBeUndefined()
   })
 })
