@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
+import { SOCIAL_LINKS } from '../data/socialLinks.js'
 import App from '../App.jsx'
 import RessourcesPage from './RessourcesPage.jsx'
 
@@ -67,12 +68,20 @@ describe('site footer', () => {
         <App />
       </MemoryRouter>,
     )
-    const known = ['/', '/assistant', '/ressources', '/base-juridique', '/a-propos', '/avertissement-juridique']
+    const known = ['/', '/assistant', '/ressources', '/base-juridique', '/a-propos', '/avertissement-juridique', '/support']
+    const social = SOCIAL_LINKS.map(({ url }) => url)
     const links = within(container.querySelector('footer')).getAllByRole('link')
     expect(links.length).toBeGreaterThan(15)
     links.forEach((link) => {
-      const { pathname } = new URL(link.getAttribute('href'), 'http://localhost')
-      expect(known, link.getAttribute('href')).toContain(pathname)
+      const href = link.getAttribute('href')
+      // External links are only the official social accounts, opened in a new tab.
+      if (/^https?:/.test(href)) {
+        expect(social, href).toContain(href)
+        expect(link).toHaveAttribute('target', '_blank')
+        return
+      }
+      const { pathname } = new URL(href, 'http://localhost')
+      expect(known, href).toContain(pathname)
     })
     expect(within(container.querySelector('footer')).getByText('Politique de confidentialité').closest('a')).toBeNull()
   })

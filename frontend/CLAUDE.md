@@ -33,6 +33,7 @@ Env vars (template in `.env.example`, read in `src/services/config.js`; bundled 
 - `VITE_VOICE_ENABLED` — `'true'` enables voice conversations (needs `POST /api/v1/voice/session` and a registered adapter); otherwise the voice panel shows a "not connected" state.
 - `VITE_DOCUMENT_ANALYSIS` — document attachments (PDF/DOCX/TXT/MD) are on unless `'false'`; the jury demo turns them off.
 - `VITE_ADMIN_REQUIRE_MFA` — the Control Center requires a verified TOTP factor unless set to `'false'`.
+- `VITE_SUPPORT_EMAIL` (default `support@juripredictai.com`) and `VITE_SUPPORT_EMAIL_ACTIVE` — the `/support` page (`/contact` redirects there) has no email API: its form (`lib/supportMessage.js`) prepares a `mailto:` message sent from the visitor's own mail app. Until `VITE_SUPPORT_EMAIL_ACTIVE` is `'true'`, the page says the mailbox is not active yet and points to the social accounts (`data/socialLinks.js`, brand marks in `layout/SocialLinks.jsx`, also in the footer « Informations » column).
 
 ## Architecture
 

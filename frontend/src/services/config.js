@@ -80,3 +80,9 @@ export const SUPABASE_ANON_KEY = env.VITE_SUPABASE_ANON_KEY ?? ''
 
 // Control Center: administrators must use a second factor unless explicitly disabled.
 export const ADMIN_REQUIRE_MFA = env.VITE_ADMIN_REQUIRE_MFA !== 'false'
+
+// Support page (/support). There is no email-sending API: the form prepares the
+// message in the visitor's own mail app. Until the mailbox is live, the page says
+// so and points to the social accounts (set VITE_SUPPORT_EMAIL_ACTIVE='true' then).
+export const SUPPORT_EMAIL = (env.VITE_SUPPORT_EMAIL ?? '').trim() || 'support@juripredictai.com'
+export const SUPPORT_EMAIL_ACTIVE = env.VITE_SUPPORT_EMAIL_ACTIVE === 'true'

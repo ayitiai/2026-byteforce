@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/layout/Layout.jsx'
 import ShellPage from './components/shell/ShellPage.jsx'
 import HomePage from './pages/HomePage.jsx'
@@ -23,6 +23,7 @@ const LegalDocumentPage = lazy(() => import('./pages/LegalDocumentPage.jsx'))
 const RessourcesPage = lazy(() => import('./pages/RessourcesPage.jsx'))
 const ResultPage = lazy(() => import('./pages/ResultPage.jsx'))
 const SearchPage = lazy(() => import('./pages/SearchPage.jsx'))
+const SupportPage = lazy(() => import('./pages/SupportPage.jsx'))
 const SkillsPage = lazy(() => import('./pages/SkillsPage.jsx'))
 
 export default function App() {
@@ -64,6 +65,8 @@ export default function App() {
           <Route path="/ressources/document/:documentId" element={<LegalDocumentPage />} />
           <Route path="/a-propos" element={<AboutPage />} />
           <Route path="/avertissement-juridique" element={<LegalNoticePage />} />
+          <Route path="/support" element={<SupportPage />} />
+          <Route path="/contact" element={<Navigate to="/support" replace />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

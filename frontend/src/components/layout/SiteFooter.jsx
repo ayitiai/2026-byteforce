@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { COUNTRY_BY_CODE } from '../../data/resourceTaxonomy.js'
 import { useT } from '../../lib/i18n.js'
 import LogoMark from './LogoMark.jsx'
+import SocialLinks from './SocialLinks.jsx'
 
 const currentYear = new Date().getFullYear()
 
@@ -41,8 +42,9 @@ const COLUMNS = [
   },
   {
     title: 'Informations',
+    social: true,
     links: [
-      { label: 'Contact', soon: true },
+      { to: '/support', label: 'Contact et support' },
       { label: 'Politique de confidentialité', soon: true },
       { label: 'Conditions d’utilisation', soon: true },
       { to: '/avertissement-juridique', label: 'Avertissement juridique' },
@@ -97,7 +99,7 @@ export default function SiteFooter() {
             </p>
           </div>
 
-          {COLUMNS.map(({ title, links }) => (
+          {COLUMNS.map(({ title, links, social }) => (
             <nav key={title} aria-label={t(title)}>
               <h2 className="text-sm font-semibold text-white">{t(title)}</h2>
               <ul className="mt-4 space-y-3">
@@ -105,6 +107,12 @@ export default function SiteFooter() {
                   <li key={link.label}><FooterLink {...link} /></li>
                 ))}
               </ul>
+              {social && (
+                <>
+                  <h3 className="mt-6 text-sm font-semibold text-white">{t('Suivez-nous')}</h3>
+                  <SocialLinks className="mt-3" />
+                </>
+              )}
             </nav>
           ))}
         </div>
