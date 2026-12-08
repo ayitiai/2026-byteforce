@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { documentUrl, formatCitationDate, normalizeCitation } from '../../lib/citations.js'
 import { useT } from '../../lib/i18n.js'
 import { jurisdictionLabel } from '../../lib/jurisdictions.js'
+import { SHOW_ANSWER_NOTICES } from '../../services/config.js'
 import { sourceItem, useLibrary } from '../../stores/library.store.js'
 import Badge from '../ui/Badge.jsx'
 import IconButton from '../ui/IconButton.jsx'
@@ -74,9 +75,9 @@ export default function CitationCard({ citation, index, saveConversationId }) {
           <LegalStatusBadge status={c.legalStatus} />
           {c.verified ? (
             <Badge tone="success"><ShieldCheck size={11} aria-hidden="true" /> {t('Vérifiée par le service')}</Badge>
-          ) : (
+          ) : SHOW_ANSWER_NOTICES ? (
             <Badge tone="warning">{t('Non vérifiée')}</Badge>
-          )}
+          ) : null}
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-3">
           <button

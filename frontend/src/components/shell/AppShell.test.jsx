@@ -8,6 +8,10 @@ import { useLibrary } from '../../stores/library.store.js'
 import { PREFERENCE_DEFAULTS, usePreferences } from '../../stores/preferences.store.js'
 import { useUi } from '../../stores/ui.store.js'
 
+// These flows check the answer notices, which are hidden by default
+// (VITE_SHOW_ANSWER_NOTICES); show them here.
+vi.mock('../../services/config.js', async (importOriginal) => ({ ...(await importOriginal()), SHOW_ANSWER_NOTICES: true }))
+
 const now = new Date().toISOString()
 const yesterday = new Date(Date.now() - 864e5).toISOString()
 

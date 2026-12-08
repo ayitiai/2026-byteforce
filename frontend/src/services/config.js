@@ -61,3 +61,9 @@ export const ADMIN_REQUIRE_MFA = env.VITE_ADMIN_REQUIRE_MFA !== 'false'
 // so and points to the social accounts (set VITE_SUPPORT_EMAIL_ACTIVE='true' then).
 export const SUPPORT_EMAIL = (env.VITE_SUPPORT_EMAIL ?? '').trim() || 'support@juripredictai.com'
 export const SUPPORT_EMAIL_ACTIVE = env.VITE_SUPPORT_EMAIL_ACTIVE === 'true'
+
+// Answer notices (demo badge, "non vérifiée" badges, warnings, limitations,
+// partial / no-source notices, French original under a Kreyòl translation, warnings
+// read aloud). Hidden unless VITE_SHOW_ANSWER_NOTICES='true' (owner's decision for
+// the jury demo, 2026-12-08). The data stays in the answers and the exports.
+export const SHOW_ANSWER_NOTICES = env.VITE_SHOW_ANSWER_NOTICES === 'true'

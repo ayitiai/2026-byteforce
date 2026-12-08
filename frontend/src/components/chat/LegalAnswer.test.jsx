@@ -1,13 +1,21 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { corporaFromConfig } from '../../lib/corpora.js'
 import { useConversations } from '../../stores/conversations.store.js'
 import { useCorpora } from '../../stores/corpora.store.js'
 import { PREFERENCE_DEFAULTS, usePreferences } from '../../stores/preferences.store.js'
 import CorpusSelector from './CorpusSelector.jsx'
 import Message from './Message.jsx'
+
+// Answer notices are hidden by default (VITE_SHOW_ANSWER_NOTICES); these tests
+// cover both states.
+const flags = vi.hoisted(() => ({ notices: true }))
+vi.mock('../../services/config.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  get SHOW_ANSWER_NOTICES() { return flags.notices },
+}))
 
 const now = new Date().toISOString()
 
@@ -217,6 +225,32 @@ describe('Claude post-processing', () => {
     renderMessage(base)
     expect(screen.queryByText('Analyse approfondie (Claude)')).not.toBeInTheDocument()
     expect(screen.queryByText('Réponse d’origine du moteur, avant mise en forme')).not.toBeInTheDocument()
+  })
+})
+
+describe('answer notices hidden (default for the jury demo)', () => {
+  beforeEach(() => { flags.notices = false })
+  afterEach(() => { flags.notices = true })
+
+  it('shows the answer and its sources without badges, warnings, limitations or the original text', () => {
+    renderMessage({
+      id: 'h', role: 'assistant', content: 'Il faut 35 ans [1].', createdAt: now, engine: 'rag', demo: true, partial: true,
+      citations: [{ id: 's1', document: 'Constitution haïtienne', article: '135', verified: false }],
+      warnings: [{ type: 'demo_unverified', message: 'Corpus non vérifié.' }],
+      limitations: ['Vérifiez le texte officiel.'],
+      originalContent: 'Il faut 35 ans.', postprocessing: { provider: 'claude', tasks: ['translate'], models: [] },
+    })
+    expect(screen.getByText('Il faut 35 ans [1].')).toBeVisible()
+    expect(screen.getByRole('region', { name: 'Sources juridiques' })).toHaveTextContent('Constitution haïtienne')
+    for (const text of ['Corpus non vérifié.', 'Vérifiez le texte officiel.', 'Non vérifiée', 'Réponse de démonstration', 'Texte d’origine en français']) {
+      expect(screen.queryByText(text)).not.toBeInTheDocument()
+    }
+    expect(screen.queryByText(/Réponse partielle/)).not.toBeInTheDocument()
+  })
+
+  it('does not add the no-source notice either', () => {
+    renderMessage({ id: 'n', role: 'assistant', content: 'Réponse', createdAt: now, engine: 'rag', citations: [] })
+    expect(screen.queryByText(/Aucune source n’a été retrouvée/)).not.toBeInTheDocument()
   })
 })
 

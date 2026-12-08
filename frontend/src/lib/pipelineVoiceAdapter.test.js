@@ -1,5 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
 import { connectPipeline, spokenAnswer } from './pipelineVoiceAdapter.js'
+
+// Answer notices are hidden by default (VITE_SHOW_ANSWER_NOTICES); these tests
+// cover both states.
+const flags = vi.hoisted(() => ({ notices: true }))
+vi.mock('../services/config.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  get SHOW_ANSWER_NOTICES() { return flags.notices },
+}))
 import { getVoiceAdapter } from './voiceAdapters.js'
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
@@ -128,5 +136,14 @@ describe('juripredict-pipeline voice adapter', () => {
     const answer = { content: 'Repons.', warnings: [{ message: 'Avertissement.' }] }
     expect(spokenAnswer(answer, 'fr')).toBe('Repons. Attention : Avertissement.')
     expect(spokenAnswer(answer, 'ht')).toBe('Repons.')
+  })
+
+  it('reads only the answer when notices are hidden', () => {
+    flags.notices = false
+    try {
+      expect(spokenAnswer({ content: 'Repons.', warnings: [{ message: 'Avertissement.' }] }, 'fr')).toBe('Repons.')
+    } finally {
+      flags.notices = true
+    }
   })
 })

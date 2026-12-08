@@ -1,9 +1,26 @@
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { stripSourceMarkers } from '../../lib/streaming.js'
 import StreamingAnswer from './StreamingAnswer.jsx'
 
+// Answer notices are hidden by default (VITE_SHOW_ANSWER_NOTICES); these tests
+// cover both states.
+const flags = vi.hoisted(() => ({ notices: true }))
+vi.mock('../../services/config.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  get SHOW_ANSWER_NOTICES() { return flags.notices },
+}))
+
 describe('StreamingAnswer (provisional, unverified text)', () => {
+  afterEach(() => { flags.notices = true })
+
+  it('drops the unverified mention when notices are hidden', () => {
+    flags.notices = false
+    render(<StreamingAnswer stream={{ stage: 'generating', text: 'Texte' }} />)
+    expect(screen.getByText('Réponse en cours')).toBeInTheDocument()
+    expect(screen.queryByText(/citations non vérifiées/)).not.toBeInTheDocument()
+  })
+
   it('labels the text as provisional with unverified citations and hides source markers', () => {
     render(<StreamingAnswer stream={{ stage: 'generating', text: 'Le Président choisit [S1] le Premier ministre [S2, S3' }} />)
     expect(screen.getByText('Réponse en cours de génération — texte provisoire, citations non vérifiées')).toBeInTheDocument()

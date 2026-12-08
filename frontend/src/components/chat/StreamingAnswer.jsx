@@ -1,6 +1,7 @@
 import { useElapsedSeconds } from '../../hooks/useElapsedSeconds.js'
 import { useT } from '../../lib/i18n.js'
 import { stripSourceMarkers } from '../../lib/streaming.js'
+import { SHOW_ANSWER_NOTICES } from '../../services/config.js'
 
 const STREAM_STAGES = {
   translating_question: 'Traduction de la question pour la recherche…',
@@ -22,7 +23,7 @@ export default function StreamingAnswer({ stream }) {
   return (
     <div data-testid="streaming-answer" className="animate-fade-in rounded-2xl border border-dashed border-line p-4">
       <p className="text-xs font-semibold uppercase tracking-wide text-fg-subtle">
-        {t('Réponse en cours de génération — texte provisoire, citations non vérifiées')}
+        {SHOW_ANSWER_NOTICES ? t('Réponse en cours de génération — texte provisoire, citations non vérifiées') : t('Réponse en cours')}
       </p>
       <p className="mt-1 flex items-center gap-2 text-sm text-fg-muted">
         <span role="status">{phase}</span>

@@ -1,6 +1,7 @@
 import { AlertTriangle, AudioLines, Bookmark, BrainCircuit, Check, Copy, Download, FileQuestion, FileType, FileText, FlaskConical, Languages, Library, Pencil, SplitSquareVertical, RefreshCw, Share2, ThumbsDown, ThumbsUp, Volume2, VolumeX } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { regenerate, sendMessage } from '../../hooks/useChat.js'
+import { SHOW_ANSWER_NOTICES } from '../../services/config.js'
 import { corpusLabel } from '../../lib/corpora.js'
 import { cx } from '../../lib/cx.js'
 import { formatMessageTime } from '../../lib/dates.js'
@@ -471,14 +472,14 @@ function AssistantMessage({ conversationId, message, isLast, pending }) {
     <div className="group/message flex gap-3 sm:gap-4">
       <LogoMark className="mt-0.5 size-8 shrink-0" />
       <div className="min-w-0 flex-1">
-        <DemoBadge message={message} />
-        <PartialNotice message={message} />
+        {SHOW_ANSWER_NOTICES && <DemoBadge message={message} />}
+        {SHOW_ANSWER_NOTICES && <PartialNotice message={message} />}
         {message.content && <Markdown content={message.content} className="space-y-2 break-words text-base leading-7 text-fg" />}
-        <OriginalAnswer message={message} />
+        {SHOW_ANSWER_NOTICES && <OriginalAnswer message={message} />}
         <AnswerAnalysis analysis={message.analysis} review={message.review} />
-        <PretrainedNotice message={message} />
-        <NoSourcesNotice message={message} />
-        <Notices message={message} />
+        {SHOW_ANSWER_NOTICES && <PretrainedNotice message={message} />}
+        {SHOW_ANSWER_NOTICES && <NoSourcesNotice message={message} />}
+        {SHOW_ANSWER_NOTICES && <Notices message={message} />}
         <CorporaUsed ids={message.corporaUsed} />
         <LegalSources sources={message.citations} saveConversationId={conversation?.ephemeral ? null : conversationId} />
         <div

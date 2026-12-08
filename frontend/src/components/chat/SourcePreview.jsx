@@ -5,6 +5,7 @@ import { answerLanguage } from '../../lib/engines.js'
 import { useT } from '../../lib/i18n.js'
 import { jurisdictionLabel } from '../../lib/jurisdictions.js'
 import { explainText } from '../../services/api.js'
+import { SHOW_ANSWER_NOTICES } from '../../services/config.js'
 import { usePreferences } from '../../stores/preferences.store.js'
 import Badge from '../ui/Badge.jsx'
 import Button from '../ui/Button.jsx'
@@ -72,9 +73,11 @@ function SourceExplanation({ text, reference }) {
           {state.sources.length > 0 && (
             <p className="mt-2 text-xs text-fg-muted">{t('Textes utilisés :')} {state.sources.join(' ; ')}</p>
           )}
-          <p className="mt-2 text-xs text-fg-subtle">
-            {t('Explication non vérifiée juridiquement : référez-vous toujours au texte officiel.')}
-          </p>
+          {SHOW_ANSWER_NOTICES && (
+            <p className="mt-2 text-xs text-fg-subtle">
+              {t('Explication non vérifiée juridiquement : référez-vous toujours au texte officiel.')}
+            </p>
+          )}
         </div>
       )}
     </section>
@@ -110,9 +113,9 @@ export default function SourcePreview({ citation, open, onClose }) {
         <LegalStatusBadge status={c.legalStatus} />
         {c.verified ? (
           <Badge tone="success"><ShieldCheck size={11} aria-hidden="true" /> {t('Vérifiée par le service')}</Badge>
-        ) : (
+        ) : SHOW_ANSWER_NOTICES ? (
           <Badge tone="warning">{t('Non vérifiée')}</Badge>
-        )}
+        ) : null}
       </div>
 
       {c.excerpt ? (

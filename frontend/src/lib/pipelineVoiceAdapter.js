@@ -1,5 +1,6 @@
 import { chatPreferences } from '../hooks/useChat.js'
 import { requestAnswer } from '../services/chat.js'
+import { SHOW_ANSWER_NOTICES } from '../services/config.js'
 import { synthesizeSpeech, transcribeAudio } from '../services/voice.js'
 
 /**
@@ -90,9 +91,9 @@ const browserDeps = {
   },
 }
 
-/** What is read aloud: the answer, then (French) its warnings. */
+/** What is read aloud: the answer, then (French) its warnings when notices are shown. */
 export function spokenAnswer(answer, language) {
-  const warnings = language === 'fr'
+  const warnings = SHOW_ANSWER_NOTICES && language === 'fr'
     ? (answer.warnings ?? []).map((warning) => warning?.message).filter((message) => typeof message === 'string' && message.trim())
     : []
   return [answer.content, ...warnings.map((message) => `Attention : ${message}`)].join(' ')
