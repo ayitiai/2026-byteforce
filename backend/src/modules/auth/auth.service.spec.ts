@@ -4,6 +4,7 @@ import { SupabaseService } from '../../supabase/supabase.service';
 
 describe('AuthService', () => {
   let service: AuthService;
+  const isolated = { auth: { signUp: jest.fn(), signInWithPassword: jest.fn() } };
   const client = {
     auth: {
       signUp: jest.fn(), signInWithPassword: jest.fn(),
@@ -17,7 +18,7 @@ describe('AuthService', () => {
         AuthService,
         {
           provide: SupabaseService,
-          useValue: { client },
+          useValue: { client, createIsolatedClient: () => isolated },
         },
       ],
     }).compile();
@@ -42,5 +43,17 @@ describe('AuthService', () => {
       .mockResolvedValueOnce({ data: { claims: { sub: 'other-user', aal: 'aal2' } }, error: null });
     await expect(service.validateToken('invalid-token')).rejects.toThrow('Invalid or expired token');
     await expect(service.validateToken('mismatched-token')).rejects.toThrow('Invalid or expired token');
+  });
+
+  it('signs in on an isolated client, never on the shared token-checking client', async () => {
+    isolated.auth.signInWithPassword.mockResolvedValue({ data: { session: { access_token: 't' } }, error: null });
+    await expect(service.login('a@example.test', 'password123')).resolves.toEqual({ session: { access_token: 't' } });
+    expect(isolated.auth.signInWithPassword).toHaveBeenCalledWith({ email: 'a@example.test', password: 'password123' });
+    expect(client.auth.signInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it('rejects bad credentials with a generic message', async () => {
+    isolated.auth.signInWithPassword.mockResolvedValue({ data: {}, error: new Error('Invalid login credentials') });
+    await expect(service.login('a@example.test', 'wrong')).rejects.toThrow('Identifiants ou email invalides');
   });
 });

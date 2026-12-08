@@ -30,7 +30,7 @@ export class UsersService {
   async updateProfile(id: string, dto: UpdateUserDto): Promise<UserEntity | null> {
     const user = await this.userRepository.findById(id);
     if (!user) {
-      throw new NotFoundException(`Id not foumnd`);
+      throw new NotFoundException(`User not found`);
     }
     return this.userRepository.createUser({
       id: user.id,
@@ -45,7 +45,7 @@ export class UsersService {
   async findById(id: string):Promise<UserEntity | null>{
     const userId = await this.userRepository.findById(id);
     if(!userId){
-      throw new UnauthorizedException(`User not found!`);
+      throw new NotFoundException(`User not found`);
     }
     return userId;
   }

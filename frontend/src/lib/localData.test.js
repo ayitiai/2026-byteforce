@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { PREFERENCE_DEFAULTS, usePreferences } from '../stores/preferences.store.js'
 import { useConversations } from '../stores/conversations.store.js'
 import { useLibrary } from '../stores/library.store.js'
-import { LOCAL_KEYS, clearAllLocalData, purgePersonalData, resetPreferences } from './localData.js'
+import { LOCAL_KEYS, OWNER_KEY, claimLocalDataFor, clearAllLocalData, purgePersonalData, resetPreferences } from './localData.js'
 
 function seed() {
   localStorage.setItem(LOCAL_KEYS.conversations, JSON.stringify([{ id: 'c1' }]))
@@ -72,5 +72,42 @@ describe('local data policy', () => {
     expect(useConversations.getState().conversations).toEqual([])
     expect(useLibrary.getState().items).toEqual([])
     expect(usePreferences.getState().theme).toBe(PREFERENCE_DEFAULTS.theme)
+  })
+})
+
+describe('local data owner (shared device)', () => {
+  it('erases conversations and the library when another account signs in', () => {
+    seed()
+    claimLocalDataFor('user-a')
+    claimLocalDataFor('user-b')
+    expect(useConversations.getState().conversations).toEqual([])
+    expect(useLibrary.getState().items).toEqual([])
+    expect(localStorage.getItem(LOCAL_KEYS.conversations)).toBeNull()
+    expect(localStorage.getItem(OWNER_KEY)).toBe('user-b')
+    // Preferences are not personal legal data: they stay.
+    expect(usePreferences.getState().theme).toBe('dark')
+  })
+
+  it('keeps the data when the same account signs in again', () => {
+    seed()
+    claimLocalDataFor('user-a')
+    claimLocalDataFor('user-a')
+    expect(useConversations.getState().conversations).toHaveLength(1)
+    expect(localStorage.getItem(LOCAL_KEYS.conversations)).not.toBeNull()
+  })
+
+  it('records the first owner without erasing existing data, and ignores a missing id', () => {
+    seed()
+    claimLocalDataFor(undefined)
+    expect(localStorage.getItem(OWNER_KEY)).toBeNull()
+    claimLocalDataFor('user-a')
+    expect(useConversations.getState().conversations).toHaveLength(1)
+    expect(localStorage.getItem(OWNER_KEY)).toBe('user-a')
+  })
+
+  it('is forgotten with the rest of the local data', () => {
+    claimLocalDataFor('user-a')
+    clearAllLocalData()
+    expect(localStorage.getItem(OWNER_KEY)).toBeNull()
   })
 })

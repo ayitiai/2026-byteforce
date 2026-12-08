@@ -36,6 +36,31 @@ export function purgePersonalData() {
   removeKey(LOCAL_KEYS.library)
 }
 
+// Id of the account the conversations and library on this device belong to.
+export const OWNER_KEY = 'juripredict.owner.v1'
+
+/**
+ * Called whenever a signed-in user is known. If the data on this device belongs
+ * to another account (a session that expired without sign-out, a shared
+ * computer), it is erased before the new user can see it. Same account: kept.
+ */
+export function claimLocalDataFor(userId) {
+  if (!userId) return
+  let owner = null
+  try {
+    owner = localStorage.getItem(OWNER_KEY)
+  } catch {
+    // Storage unavailable: nothing persisted to protect, nothing to record.
+    return
+  }
+  if (owner && owner !== userId) purgePersonalData()
+  try {
+    localStorage.setItem(OWNER_KEY, userId)
+  } catch (error) {
+    console.error('Impossible d’enregistrer le propriétaire des données locales.', error)
+  }
+}
+
 /** Resets display, language and answer preferences to their defaults. */
 export function resetPreferences() {
   usePreferences.setState({ ...PREFERENCE_DEFAULTS })
@@ -50,4 +75,5 @@ export function clearAllLocalData() {
   purgePersonalData()
   resetPreferences()
   removeKey(LOCAL_KEYS.preferences)
+  removeKey(OWNER_KEY)
 }

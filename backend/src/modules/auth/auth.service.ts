@@ -11,8 +11,9 @@ export class AuthService {
 
   // Inscription
   async signUp(email: string, password: string) {
+    // A fresh client: the session it receives must never stay on the shared client.
     const { data, error } =
-      await this.supabase.client.auth.signUp({
+      await this.supabase.createIsolatedClient().auth.signUp({
         email,
         password,
       });
@@ -26,8 +27,9 @@ export class AuthService {
 
   // Connexion
   async login(email: string, password: string) {
+    // A fresh client: the session it receives must never stay on the shared client.
     const { data, error } =
-      await this.supabase.client.auth.signInWithPassword({
+      await this.supabase.createIsolatedClient().auth.signInWithPassword({
         email,
         password,
       });

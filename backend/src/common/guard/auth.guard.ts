@@ -37,7 +37,7 @@ export class AuthGuard implements CanActivate{
           : [],
       };
 
-      request['user'] = user;
+      (request as Request & { user?: AuthenticatedUser }).user = user;
 
       return true;
     } catch {

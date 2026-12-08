@@ -4,6 +4,7 @@ import Layout from './components/layout/Layout.jsx'
 import ShellPage from './components/shell/ShellPage.jsx'
 import HomePage from './pages/HomePage.jsx'
 import PageLoader from './components/ui/PageLoader.jsx'
+import { claimLocalDataFor } from './lib/localData.js'
 import { watchSession } from './services/auth.js'
 import { useSession } from './stores/session.store.js'
 import { usePreferences } from './stores/preferences.store.js'
@@ -30,7 +31,11 @@ export default function App() {
   const interfaceLanguage = usePreferences((state) => state.interfaceLanguage ?? 'fr')
 
   // Keeps the signed-in user in sync (no-op while Supabase Auth is not configured).
-  useEffect(() => watchSession(useSession.getState().setUser), [])
+  // Data left on this device by another account is erased before the new user sees it.
+  useEffect(() => watchSession((user) => {
+    if (user) claimLocalDataFor(user.id)
+    useSession.getState().setUser(user)
+  }), [])
   useEffect(() => {
     document.documentElement.lang = interfaceLanguage === 'ht' ? 'ht' : 'fr'
   }, [interfaceLanguage])
