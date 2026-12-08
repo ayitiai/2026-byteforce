@@ -11,6 +11,9 @@ import { useUi } from '../../stores/ui.store.js'
 // These flows check the answer notices, which are hidden by default
 // (VITE_SHOW_ANSWER_NOTICES); show them here.
 vi.mock('../../services/config.js', async (importOriginal) => ({ ...(await importOriginal()), SHOW_ANSWER_NOTICES: true }))
+// The shell flows use the assistant, which guests cannot (ChatPage.access.test.jsx):
+// keep sign-in off whatever a developer's .env says.
+vi.mock('../../services/auth.js', async (importOriginal) => ({ ...(await importOriginal()), isAuthConfigured: () => false }))
 
 const now = new Date().toISOString()
 const yesterday = new Date(Date.now() - 864e5).toISOString()

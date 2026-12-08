@@ -11,7 +11,9 @@ import {
 import { Link, useNavigate } from 'react-router-dom'
 import { useT } from '../../lib/i18n.js'
 import { useUi } from '../../stores/ui.store.js'
+import { useAssistantAccess } from '../../hooks/useAssistantAccess.js'
 import { sendMessage } from '../../hooks/useChat.js'
+import { keepPendingQuestion } from '../../lib/pendingQuestion.js'
 
 function greeting(date = new Date()) {
   const h = date.getHours()
@@ -47,7 +49,15 @@ export default function Welcome({ composer, ephemeral }) {
   const navigate = useNavigate()
   const openSettings = useUi((state) => state.openSettings)
 
+  const { signInRequired } = useAssistantAccess()
+
   function handleSuggestion(text) {
+    // A guest signs in first; the suggestion comes back in the composer afterwards.
+    if (signInRequired) {
+      keepPendingQuestion(t(text))
+      navigate(`/connexion?next=${encodeURIComponent('/assistant')}`)
+      return
+    }
     const id = sendMessage({ content: text, ephemeral: ephemeral ?? false })
     if (id) navigate(`/assistant/c/${id}`)
   }

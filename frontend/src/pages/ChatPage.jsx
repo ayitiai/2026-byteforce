@@ -8,6 +8,7 @@ import StreamingAnswer from '../components/chat/StreamingAnswer.jsx'
 import CorpusSelector from '../components/chat/CorpusSelector.jsx'
 import Message from '../components/chat/Message.jsx'
 import EngineSelector from '../components/chat/EngineSelector.jsx'
+import SignInPrompt from '../components/chat/SignInPrompt.jsx'
 import Welcome from '../components/chat/Welcome.jsx'
 import AppHeader from '../components/shell/AppHeader.jsx'
 import Badge from '../components/ui/Badge.jsx'
@@ -16,10 +17,12 @@ import EmptyState from '../components/ui/EmptyState.jsx'
 import IconButton from '../components/ui/IconButton.jsx'
 import Menu from '../components/ui/Menu.jsx'
 import { regenerate, sendMessage, stopGeneration, useChatState } from '../hooks/useChat.js'
+import { useAssistantAccess } from '../hooks/useAssistantAccess.js'
 import { useConversationActions } from '../hooks/useConversationActions.js'
 import { useElapsedSeconds } from '../hooks/useElapsedSeconds.js'
 import { DEFAULT_CORPUS_SELECTION } from '../lib/corpora.js'
 import { translateError, useT } from '../lib/i18n.js'
+import { clearPendingQuestion, keepPendingQuestion, readPendingQuestion } from '../lib/pendingQuestion.js'
 import { useConversations } from '../stores/conversations.store.js'
 import { usePreferences } from '../stores/preferences.store.js'
 import { useUi } from '../stores/ui.store.js'
@@ -153,9 +156,13 @@ function ChatView({ conversationId }) {
   const { pending, error, errorKind } = useChatState(conversationId)
   const stream = useConversations((state) => (conversationId ? state.streams?.[conversationId] : undefined))
   // A skill opens the assistant with a question template to complete (draft);
-  // the home page hands over a question to send right away (`send: true`).
+  // the home page hands over a question to send right away (`send: true`); a
+  // question kept while the visitor signed in comes back as the draft.
   const handedOverPrompt = location.state?.send ? location.state.prompt?.trim() ?? '' : ''
-  const [draft, setDraft] = useState(handedOverPrompt ? '' : location.state?.prompt ?? '')
+  const [draft, setDraft] = useState(() =>
+    handedOverPrompt ? '' : location.state?.prompt ?? readPendingQuestion(),
+  )
+  const { ready: accessReady, signInRequired } = useAssistantAccess()
   const handedOverSentRef = useRef(false)
   const [attachments, setAttachments] = useState([])
   const openVoiceSession = useUi((state) => state.openVoiceSession)
@@ -176,12 +183,19 @@ function ChatView({ conversationId }) {
 
   // Sent once (the ref survives StrictMode's double effect); `replace` keeps the
   // Back button from returning to /assistant and sending the question again.
+  // A guest's question is kept for after sign-in instead of being sent (the API
+  // would refuse it); waiting for `accessReady` avoids sending before the session is known.
   useEffect(() => {
-    if (!handedOverPrompt || conversationId || handedOverSentRef.current) return
+    if (!handedOverPrompt || conversationId || handedOverSentRef.current || !accessReady) return
     handedOverSentRef.current = true
+    if (signInRequired) {
+      keepPendingQuestion(handedOverPrompt)
+      navigate('/assistant', { replace: true, state: null })
+      return
+    }
     const id = sendMessage({ content: handedOverPrompt, ephemeral })
     if (id) navigate(`/assistant/c/${id}`, { replace: true })
-  }, [handedOverPrompt, conversationId, ephemeral, navigate])
+  }, [handedOverPrompt, conversationId, ephemeral, navigate, accessReady, signInRequired])
 
   const title = conversation?.title
   useEffect(() => {
@@ -217,6 +231,7 @@ function ChatView({ conversationId }) {
   }
 
   function submit() {
+    clearPendingQuestion()
     const id = sendMessage({ conversationId, content: draft, attachments, ephemeral })
     setDraft('')
     releaseAttachments(attachments)
@@ -238,7 +253,9 @@ function ChatView({ conversationId }) {
     )
   }
 
-  const composer = (
+  const composer = signInRequired ? (
+    <SignInPrompt next={location.pathname} questionKept={Boolean(readPendingQuestion())} />
+  ) : (
     <Composer
       draft={draft}
       onDraftChange={setDraft}
