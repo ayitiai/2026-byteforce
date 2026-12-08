@@ -190,7 +190,7 @@ describe('Claude post-processing', () => {
 
   it('shows the in-depth analysis folded, with supported and unsupported claims one click away', async () => {
     renderMessage({ ...base, analysis })
-    const summary = screen.getByText('Analyse approfondie (Claude)')
+    const summary = screen.getByText('Analyse approfondie')
     expect(screen.getByText(/1 appuyée\(s\), 1 non soutenue\(s\)/)).toBeVisible()
     expect(screen.getByText('· À réviser')).toBeVisible()
     expect(screen.getByText('Avoir 35 ans')).not.toBeVisible()
@@ -204,7 +204,7 @@ describe('Claude post-processing', () => {
 
   it('shows the quality review score and its critical errors', async () => {
     renderMessage({ ...base, review: { scores: { relevance: 4 }, average: 3.4, criticalErrors: ['Article inventé'], weaknesses: ['Limites peu claires'] } })
-    await userEvent.click(screen.getByText('Analyse approfondie (Claude)'))
+    await userEvent.click(screen.getByText('Analyse approfondie'))
     expect(screen.getByText('· Qualité : 3.4/5')).toBeVisible()
     expect(screen.getByText(/Erreur critique : Article inventé/)).toBeVisible()
     expect(screen.getByText('Limites peu claires')).toBeVisible()
@@ -223,7 +223,7 @@ describe('Claude post-processing', () => {
 
   it('shows nothing extra on an answer Claude did not touch', () => {
     renderMessage(base)
-    expect(screen.queryByText('Analyse approfondie (Claude)')).not.toBeInTheDocument()
+    expect(screen.queryByText('Analyse approfondie')).not.toBeInTheDocument()
     expect(screen.queryByText('Réponse d’origine du moteur, avant mise en forme')).not.toBeInTheDocument()
   })
 })

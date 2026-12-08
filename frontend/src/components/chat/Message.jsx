@@ -248,7 +248,7 @@ function AnswerAnalysis({ analysis, review }) {
     <details className="mt-3 rounded-2xl border border-info/30 bg-surface-2 px-3.5 py-2.5 text-sm">
       <summary className="flex cursor-pointer flex-wrap items-center gap-1.5 font-medium text-fg">
         <BrainCircuit size={14} aria-hidden="true" className="text-info" />
-        {t('Analyse approfondie (Claude)')}
+        {t('Analyse approfondie')}
         {analysis && (
           <>
             <span className={cx('font-medium', FINAL_STATUS_TONES[analysis.finalStatus])}>· {t(FINAL_STATUS_LABELS[analysis.finalStatus])}</span>

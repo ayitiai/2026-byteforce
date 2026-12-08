@@ -91,7 +91,7 @@ export interface ClaudeReview {
 }
 
 export const ANALYSIS_DISCLAIMER =
-  'Analyse automatique produite par Claude (Anthropic) à partir des seuls passages retrouvés. Elle ne remplace pas l’avis d’un juriste.';
+  'Analyse automatique produite à partir des seuls passages retrouvés. Elle ne remplace pas l’avis d’un juriste.';
 
 const SCORE_KEYS = [
   'relevance', 'legal_accuracy', 'source_fidelity', 'reasoning', 'citations',

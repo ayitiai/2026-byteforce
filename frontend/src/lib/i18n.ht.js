@@ -281,7 +281,7 @@ export const HT = {
   'Avertissements et limites ({count})': 'Avètisman ak limit ({count})',
   'Texte d’origine en français': 'Tèks orijinal an franse',
   'Réponse d’origine du moteur, avant mise en forme': 'Repons orijinal motè a, anvan yo mete l an fòm',
-  'Analyse approfondie (Claude)': 'Analiz an pwofondè (Claude)',
+  'Analyse approfondie': 'Analiz an pwofondè',
   '{supported} appuyée(s), {unsupported} non soutenue(s)': '{supported} sipòte, {unsupported} pa sipòte',
   'Affirmations appuyées par les passages': 'Afimasyon pasaj yo sipòte',
   'Affirmations non soutenues par les passages': 'Afimasyon pasaj yo pa sipòte',
