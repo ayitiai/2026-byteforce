@@ -293,8 +293,23 @@ export class PublicApiService {
   async answer(request: AnswerRequestDto, userId?: string): Promise<AIAnswerResponse> {
     // DTO constraints validate the public values; filters/preferences remain
     // open records until their versioned public schema is finalized.
-    const result = await this.aiEngine.answer(withCacheScope(request, userId));
-    return this.finalizeAnswer(request, result);
+    const engineRequest = await this.engineRequest(request);
+    const result = await this.aiEngine.answer(withCacheScope(engineRequest, userId));
+    return this.finalizeAnswer(request, result, engineRequest !== request);
+  }
+
+  /**
+   * The local model writes Kreyòl poorly and the corpus is in French. When
+   * Claude translation is on, a Kreyòl question is answered in French by the
+   * engine (question translated to French when Claude can, for retrieval) and
+   * the answer is translated back to Kreyòl in `postProcess`. Otherwise the
+   * request goes to the engine unchanged.
+   */
+  private async engineRequest(request: AnswerRequestDto): Promise<AnswerRequestDto> {
+    if (request.language !== 'ht' || !this.claude?.enabled('translate')) return request;
+    const { question, ...rest } = request;
+    const french = await this.claude.translate(question, 'fr');
+    return { ...rest, language: 'fr', question: french ?? question };
   }
 
   /**
@@ -310,10 +325,11 @@ export class PublicApiService {
         message: 'Le moteur IA ne prend pas en charge les réponses progressives.',
       });
     }
-    for await (const event of this.aiEngine.answerStream(withCacheScope(request, userId), signal)) {
+    const engineRequest = await this.engineRequest(request);
+    for await (const event of this.aiEngine.answerStream(withCacheScope(engineRequest, userId), signal)) {
       if (event.event === 'complete') {
         try {
-          yield { event: 'complete', data: await this.finalizeAnswer(request, event.data) };
+          yield { event: 'complete', data: await this.finalizeAnswer(request, event.data, engineRequest !== request) };
         } catch {
           yield { event: 'error', data: STREAM_ERRORS.invalid_result };
         }
@@ -359,7 +375,8 @@ export class PublicApiService {
     return this.finalizeAnswer(request, result);
   }
 
-  private async finalizeAnswer(request: AnswerRequestDto, result: AIAnswerResponse): Promise<AIAnswerResponse> {
+  /** `frenchPivot`: a Kreyòl request the engine answered in French (see `engineRequest`). */
+  private async finalizeAnswer(request: AnswerRequestDto, result: AIAnswerResponse, frenchPivot = false): Promise<AIAnswerResponse> {
     if (!result || !['success', 'partial', 'error'].includes(result.status)
       || typeof result.answer !== 'string' || !Array.isArray(result.citations)
       || !Array.isArray(result.jurisdictions) || !Array.isArray(result.limitations)) {
@@ -375,7 +392,7 @@ export class PublicApiService {
     const verified = this.demoMode
       ? await this.verifyDemoCitations(citations)
       : await this.verifyCitations(citations, request.jurisdictions);
-    return this.postProcess(request, { ...result, citations: verified, sources: result.sources ? verified : undefined });
+    return this.postProcess(request, { ...result, citations: verified, sources: result.sources ? verified : undefined }, frenchPivot);
   }
 
   /**
@@ -387,13 +404,15 @@ export class PublicApiService {
    * Every Claude output is checked by code; on any failure the RAG answer is
    * returned unchanged. Claude never adds a source.
    */
-  private async postProcess(request: AnswerRequestDto, result: AIAnswerResponse): Promise<AIAnswerResponse> {
+  private async postProcess(request: AnswerRequestDto, result: AIAnswerResponse, frenchPivot = false): Promise<AIAnswerResponse> {
     const claude = this.claude;
     // `partial` answers are included: the engine marks an answer partial when it
     // mentions an article absent from the cited passages, which is exactly what
     // the analysis must surface. Abstentions and errors are never touched.
     const abstention = NO_ANSWER_CODES.has(result.code ?? '');
-    if (!claude?.configured || result.status === 'error' || abstention || !result.answer.trim() || result.citations.length === 0) return result;
+    if (!claude?.configured || result.status === 'error' || abstention || !result.answer.trim() || result.citations.length === 0) {
+      return frenchPivot ? this.translatedNoAnswer(result) : result;
+    }
     const original = result.answer;
     const tasks: NonNullable<AIAnswerResponse['postprocessing']>['tasks'] = [];
     const models = new Set<string>();
@@ -440,19 +459,22 @@ export class PublicApiService {
     }
 
     const fallback = (warning: string | { type: string }) => typeof warning !== 'string' && warning.type === 'language_fallback';
-    if (request.language === 'ht' && claude.enabled('translate') && warnings?.some(fallback)) {
+    if (request.language === 'ht' && claude.enabled('translate') && (frenchPivot || warnings?.some(fallback))) {
       const translated = await claude.translate(answer, 'ht');
       if (translated) {
         answer = translated;
         tasks.push('translate');
         warnings = [
-          ...warnings.filter((warning) => !fallback(warning)),
+          ...(warnings ?? []).filter((warning) => !fallback(warning)),
           { type: 'machine_translation', message: 'Réponse traduite automatiquement du français vers le créole haïtien par Claude (Anthropic) ; traduction non relue.' },
         ];
+      } else if (frenchPivot && !warnings?.some(fallback)) {
+        // The engine answered in French on our request: say so rather than pass it off as Kreyòl.
+        warnings = [...(warnings ?? []), { type: 'language_fallback', message: 'La traduction en créole a échoué : la réponse est donnée en français.' }];
       }
     }
 
-    if (tasks.length === 0) return result;
+    if (tasks.length === 0) return warnings === result.warnings ? result : { ...result, warnings };
     if (tasks.some((task) => task === 'structure' || task === 'translate' || task === 'review')) models.add(claude.model);
     return {
       ...result,
@@ -462,6 +484,22 @@ export class PublicApiService {
       ...(analysis ? { analysis } : {}),
       ...(review ? { review } : {}),
       postprocessing: { provider: 'claude', tasks, models: [...models] },
+    };
+  }
+
+  /**
+   * A Kreyòl request the engine answered in French without a sourced answer
+   * (abstention, precision request, error message): only its text is translated.
+   */
+  private async translatedNoAnswer(result: AIAnswerResponse): Promise<AIAnswerResponse> {
+    if (!this.claude || !result.answer.trim()) return result;
+    const translated = await this.claude.translate(result.answer, 'ht');
+    if (!translated) return result;
+    return {
+      ...result,
+      answer: translated,
+      original_answer: result.answer,
+      postprocessing: { provider: 'claude', tasks: ['translate'], models: [this.claude.model] },
     };
   }
 

@@ -273,21 +273,29 @@ describe('PublicApiService', () => {
     });
 
     describe('Claude post-processing', () => {
-      const claude = (overrides: object = {}) => ({
-        configured: true,
-        model: 'claude-sonnet-5-5',
-        enabled: jest.fn(() => true),
-        review: jest.fn().mockResolvedValue({ answer: '**En bref** : il faut 35 ans [1].', review: { scores: { relevance: 5 }, critical_errors: [], weaknesses: [], model: 'claude-sonnet-5-5' } }),
-        analyze: jest.fn().mockResolvedValue({ legal_analysis: 'Appuyé par [1].', model: 'claude-opus-5-5', requires_human_review: true, final_status: 'APPROVED_WITH_LIMITATIONS' }),
-        translate: jest.fn().mockResolvedValue('Fò w gen 35 an [1].'),
-        ...overrides,
-      });
+      const claude = (overrides: object = {}) => {
+        const processor = {
+          configured: true,
+          model: 'claude-sonnet-5-5',
+          features: ['translate', 'voice', 'regenerate'],
+          review: jest.fn().mockResolvedValue({ answer: '**En bref** : il faut 35 ans [1].', review: { scores: { relevance: 5 }, critical_errors: [], weaknesses: [], model: 'claude-sonnet-5-5' } }),
+          analyze: jest.fn().mockResolvedValue({ legal_analysis: 'Appuyé par [1].', model: 'claude-opus-5-5', requires_human_review: true, final_status: 'APPROVED_WITH_LIMITATIONS' }),
+          // Question (to French) then answer (to Kreyòl).
+          translate: jest.fn((_text: string, target: string) => Promise.resolve(target === 'fr' ? 'Quel âge faut-il ?' : 'Fò w gen 35 an [1].')),
+          ...overrides,
+        };
+        // Like the real processor: a feature is on only when Claude is configured.
+        return { ...processor, enabled: jest.fn((feature: string) => processor.configured && processor.features.includes(feature)) };
+      };
       const engineResult = (warnings: object[] = []) => ({
         status: 'success', answer: 'Il faut 35 ans [1].', jurisdictions: ['HT'], limitations: [], warnings,
         citations: [{ source_id: demoChunk.id }],
       });
-      const build = (result: object, processor: object) =>
-        new PublicApiService(search as never, demoChunks as never, sources as never, engine(result) as never, true, undefined, undefined, processor as never);
+      const buildWith = (result: object, processor: object) => {
+        const aiEngine = engine(result);
+        return { aiEngine, service: new PublicApiService(search as never, demoChunks as never, sources as never, aiEngine as never, true, undefined, undefined, processor as never) };
+      };
+      const build = (result: object, processor: object) => buildWith(result, processor).service;
 
       it('structures and analyzes a regenerated answer against its verified passages, keeping the RAG answer', async () => {
         demoChunks.query.mockResolvedValueOnce([demoChunk]);
@@ -365,12 +373,59 @@ describe('PublicApiService', () => {
         expect(processor.analyze).toHaveBeenCalled();
       });
 
-      it('never post-processes an abstention', async () => {
+      it('never reviews or analyzes an abstention', async () => {
         const processor = claude();
         await build({ status: 'partial', code: 'insufficient_evidence', answer: 'Aucune réponse fiable.', jurisdictions: ['HT'], limitations: [], citations: [] }, processor)
-          .answer({ question: 'q', jurisdictions: ['HT'], language: 'ht', regenerate: true });
+          .answer({ question: 'q', jurisdictions: ['HT'], language: 'fr', regenerate: true });
         expect(processor.review).not.toHaveBeenCalled();
+        expect(processor.analyze).not.toHaveBeenCalled();
         expect(processor.translate).not.toHaveBeenCalled();
+      });
+
+      describe('Kreyòl questions answered in French by the engine, then translated', () => {
+        it('sends the engine a French question and request, and translates the answer to Kreyòl', async () => {
+          demoChunks.query.mockResolvedValueOnce([demoChunk]);
+          const processor = claude();
+          const { aiEngine, service } = buildWith(engineResult([{ type: 'demo_unverified', message: 'démo' }]), processor);
+          const response = await service.answer({ question: 'Ki laj pou w genyen ?', jurisdictions: ['HT'], language: 'ht' });
+          expect(processor.translate).toHaveBeenNthCalledWith(1, 'Ki laj pou w genyen ?', 'fr');
+          expect(aiEngine.answer.mock.calls[0][0]).toMatchObject({ question: 'Quel âge faut-il ?', language: 'fr' });
+          expect(processor.translate).toHaveBeenNthCalledWith(2, 'Il faut 35 ans [1].', 'ht');
+          expect(response).toMatchObject({
+            answer: 'Fò w gen 35 an [1].',
+            original_answer: 'Il faut 35 ans [1].',
+            postprocessing: { provider: 'claude', tasks: ['translate'] },
+          });
+          expect(response.warnings?.map((warning) => typeof warning === 'string' ? warning : warning.type)).toEqual(['demo_unverified', 'machine_translation']);
+        });
+
+        it('keeps the Kreyòl question when its translation fails, and says so when the answer stays in French', async () => {
+          demoChunks.query.mockResolvedValueOnce([demoChunk]);
+          const processor = claude({ translate: jest.fn().mockResolvedValue(null) });
+          const { aiEngine, service } = buildWith(engineResult(), processor);
+          const response = await service.answer({ question: 'Ki laj ?', jurisdictions: ['HT'], language: 'ht' });
+          expect(aiEngine.answer.mock.calls[0][0]).toMatchObject({ question: 'Ki laj ?', language: 'fr' });
+          expect(response.answer).toBe('Il faut 35 ans [1].');
+          expect(response.warnings).toEqual([expect.objectContaining({ type: 'language_fallback' })]);
+        });
+
+        it('translates an abstention without reviewing it', async () => {
+          const processor = claude({ translate: jest.fn((_text: string, target: string) => Promise.resolve(target === 'fr' ? 'q' : 'Pa gen repons ki fyab.')) });
+          const response = await build({ status: 'partial', code: 'insufficient_evidence', answer: 'Aucune réponse fiable.', jurisdictions: ['HT'], limitations: [], citations: [] }, processor)
+            .answer({ question: 'q', jurisdictions: ['HT'], language: 'ht', regenerate: true });
+          expect(response).toMatchObject({ answer: 'Pa gen repons ki fyab.', original_answer: 'Aucune réponse fiable.', code: 'insufficient_evidence' });
+          expect(processor.review).not.toHaveBeenCalled();
+        });
+
+        it('sends the Kreyòl request unchanged when Claude translation is off', async () => {
+          demoChunks.query.mockResolvedValueOnce([demoChunk]);
+          const processor = claude({ features: ['voice'] });
+          const { aiEngine, service } = buildWith(engineResult(), processor);
+          const response = await service.answer({ question: 'Ki laj ?', jurisdictions: ['HT'], language: 'ht' });
+          expect(aiEngine.answer.mock.calls[0][0]).toMatchObject({ question: 'Ki laj ?', language: 'ht' });
+          expect(processor.translate).not.toHaveBeenCalled();
+          expect(response.answer).toBe('Il faut 35 ans [1].');
+        });
       });
     });
 
