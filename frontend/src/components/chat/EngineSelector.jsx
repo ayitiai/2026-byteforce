@@ -21,30 +21,27 @@ export default function EngineSelector() {
   const setPreference = usePreferences((state) => state.setPreference)
   const language = answerLanguage(responseLanguage)
 
+  // Choices that are not deployed are left out instead of being shown as
+  // « bientôt disponible »; the current choice always stays listed.
+  const languages = ANSWER_LANGUAGES.filter(
+    ({ code }) => code === language.code || isEngineAvailable(engine, code),
+  )
+  const engines = ENGINES.filter(({ id }) => id === engine || isEngineAvailable(id, language.code))
+
   const items = [
-    ...ANSWER_LANGUAGES.map(({ code, locale, label }) => {
-      const available = isEngineAvailable(engine, code)
-      return {
-        id: `language-${code}`,
-        label: t(label),
-        description: available ? undefined : t('Bientôt disponible'),
-        checked: code === language.code,
-        disabled: !available,
-        onSelect: () => setPreference('responseLanguage', locale),
-      }
-    }),
-    ...ENGINES.map(({ id, label }, index) => {
-      const available = isEngineAvailable(id, language.code)
-      return {
-        id: `engine-${id}`,
-        label: t(label),
-        description: available ? undefined : t('Bientôt disponible'),
-        checked: id === engine,
-        disabled: !available,
-        separatorBefore: index === 0,
-        onSelect: () => setPreference('engine', id),
-      }
-    }),
+    ...languages.map(({ code, locale, label }) => ({
+      id: `language-${code}`,
+      label: t(label),
+      checked: code === language.code,
+      onSelect: () => setPreference('responseLanguage', locale),
+    })),
+    ...engines.map(({ id, label }, index) => ({
+      id: `engine-${id}`,
+      label: t(label),
+      checked: id === engine,
+      separatorBefore: index === 0,
+      onSelect: () => setPreference('engine', id),
+    })),
   ]
 
   return (

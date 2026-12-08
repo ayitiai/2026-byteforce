@@ -33,7 +33,7 @@ const SUGGESTIONS = [
   },
   {
     icon: FileText,
-    text: 'Comment analyser un contrat selon le droit civil haïtien ?',
+    text: "Comment la Constitution haïtienne protège-t-elle la liberté d'expression ?",
   },
 ]
 
@@ -90,7 +90,7 @@ export default function Welcome({ composer, ephemeral }) {
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-fg-muted">
           {t(
-            'Posez une question sur la Constitution, le Code pénal, le droit civil ou procédural haïtien.',
+            'Posez une question sur la Constitution ou le Code pénal haïtiens.',
           )}
         </p>
       </div>

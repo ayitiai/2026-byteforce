@@ -152,8 +152,11 @@ function ChatView({ conversationId }) {
   const ephemeral = conversation ? Boolean(conversation.ephemeral) : searchParams.get('ephemere') === '1'
   const { pending, error, errorKind } = useChatState(conversationId)
   const stream = useConversations((state) => (conversationId ? state.streams?.[conversationId] : undefined))
-  // A skill can open the assistant with a prepared question.
-  const [draft, setDraft] = useState(location.state?.prompt ?? '')
+  // A skill opens the assistant with a question template to complete (draft);
+  // the home page hands over a question to send right away (`send: true`).
+  const handedOverPrompt = location.state?.send ? location.state.prompt?.trim() ?? '' : ''
+  const [draft, setDraft] = useState(handedOverPrompt ? '' : location.state?.prompt ?? '')
+  const handedOverSentRef = useRef(false)
   const [attachments, setAttachments] = useState([])
   const openVoiceSession = useUi((state) => state.openVoiceSession)
   const [dragging, setDragging] = useState(false)
@@ -170,6 +173,15 @@ function ChatView({ conversationId }) {
   }, [attachments])
 
   useEffect(() => () => releaseAttachments(attachmentsRef.current), [])
+
+  // Sent once (the ref survives StrictMode's double effect); `replace` keeps the
+  // Back button from returning to /assistant and sending the question again.
+  useEffect(() => {
+    if (!handedOverPrompt || conversationId || handedOverSentRef.current) return
+    handedOverSentRef.current = true
+    const id = sendMessage({ content: handedOverPrompt, ephemeral })
+    if (id) navigate(`/assistant/c/${id}`, { replace: true })
+  }, [handedOverPrompt, conversationId, ephemeral, navigate])
 
   const title = conversation?.title
   useEffect(() => {

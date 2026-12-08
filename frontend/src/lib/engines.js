@@ -1,7 +1,8 @@
 import { AVAILABLE_ENGINES } from '../services/config.js'
 
 // Haitian corpus indexed by both RAGs.
-export const CORPUS = ['Constitution', 'Code pénal', 'Code civil', 'Code fiscal']
+/** Texts indexed for the assistant; the other codes are only consultable in Ressources. */
+export const CORPUS = ['Constitution', 'Code pénal']
 
 /** Answer languages; each one has its own RAG. `locale` is stored in preferences. */
 export const ANSWER_LANGUAGES = [

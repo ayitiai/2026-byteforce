@@ -2,7 +2,7 @@ import { Database, Info, Keyboard, Monitor, Moon, Palette, Sparkles, Sun, Trash2
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { cx } from '../../lib/cx.js'
-import { ANSWER_LANGUAGES, answerLocale, ENGINES } from '../../lib/engines.js'
+import { ANSWER_LANGUAGES, answerLanguage, answerLocale, ENGINES, isEngineAvailable } from '../../lib/engines.js'
 import { downloadJson } from '../../lib/export.js'
 import { isJurisdictionAvailable, JURISDICTIONS, sanitizeJurisdictions } from '../../lib/jurisdictions.js'
 import { clearAllLocalData } from '../../lib/localData.js'
@@ -175,6 +175,11 @@ function PersonalizationSettings() {
   const style = usePreferences((state) => state.style)
   const audience = usePreferences((state) => state.audience)
   const setPreference = usePreferences((state) => state.setPreference)
+  // Modes not deployed are left out rather than shown as « bientôt » (the current
+  // one stays listed so the select never shows a value it does not offer).
+  const languageCode = answerLanguage(responseLanguage).code
+  const engines = ENGINES.filter(({ id }) => id === engine || isEngineAvailable(id, languageCode))
+  const standardListed = engines.some(({ id }) => id === 'pretrained')
 
   return (
     <div>
@@ -191,14 +196,16 @@ function PersonalizationSettings() {
       </Row>
       <Row
         label={t('Formule')}
-        description={t('Pro cite la Constitution et les codes pénal, civil et fiscal ; Standard répond sans sources.')}
+        description={standardListed
+          ? t('Pro cite la Constitution et le Code pénal haïtiens ; Standard répond sans sources.')
+          : t('Pro cite la Constitution et le Code pénal haïtiens.')}
         htmlFor="jp-engine"
       >
         <Select
           id="jp-engine"
           value={engine}
           onChange={(value) => setPreference('engine', value)}
-          options={ENGINES.map(({ id, label }) => [id, t(label)])}
+          options={engines.map(({ id, label }) => [id, t(label)])}
         />
       </Row>
       <JurisdictionChoices />

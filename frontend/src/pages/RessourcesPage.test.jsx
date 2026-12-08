@@ -83,6 +83,7 @@ describe('site footer', () => {
       const { pathname } = new URL(href, 'http://localhost')
       expect(known, href).toContain(pathname)
     })
-    expect(within(container.querySelector('footer')).getByText('Politique de confidentialité').closest('a')).toBeNull()
+    // Pages that do not exist yet are not listed at all (no « bientôt » placeholder).
+    expect(within(container.querySelector('footer')).queryByText(/bientôt/i)).toBeNull()
   })
 })

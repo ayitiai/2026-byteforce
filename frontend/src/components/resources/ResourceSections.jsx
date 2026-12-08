@@ -111,25 +111,19 @@ export function ThemeDirectory({ onChange }) {
           >
             <h3 className="text-sm font-semibold uppercase tracking-wide text-info">{t(title)}</h3>
             <ul className="mt-3 space-y-0.5">
-              {items.map((item) => (
+              {/* Themes without any resource yet are left out (no « bientôt » placeholders). */}
+              {items.filter((item) => item.count).map((item) => (
                 <li key={item.id}>
-                  {item.count ? (
-                    <button
-                      type="button"
-                      onClick={item.apply}
-                      className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-left text-sm text-slate-300 transition hover:bg-white/5 hover:text-brand"
-                    >
-                      <span>{t(item.label)}</span>
-                      <span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-xs font-medium text-slate-400">
-                        {item.count}
-                      </span>
-                    </button>
-                  ) : (
-                    <span className="flex items-center justify-between gap-3 px-2 py-1.5 text-sm text-slate-500">
-                      <span>{t(item.label)}</span>
-                      <span className="shrink-0 text-xs">{t('bientôt')}</span>
+                  <button
+                    type="button"
+                    onClick={item.apply}
+                    className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-left text-sm text-slate-300 transition hover:bg-white/5 hover:text-brand"
+                  >
+                    <span>{t(item.label)}</span>
+                    <span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-xs font-medium text-slate-400">
+                      {item.count}
                     </span>
-                  )}
+                  </button>
                 </li>
               ))}
             </ul>

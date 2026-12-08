@@ -35,7 +35,7 @@ const SUGGESTIONS = [
   },
   {
     icon: FileText,
-    text: 'Comment analyser un contrat selon le droit civil haïtien ?',
+    text: "Comment la Constitution haïtienne protège-t-elle la liberté d'expression ?",
   },
 ]
 
@@ -58,14 +58,15 @@ const FEATURES = [
 ]
 
 /**
- * Opens the assistant with the question already typed in the composer: the
- * answer comes from the real RAG (sources, warnings), never from a simulation.
+ * Opens the assistant and sends the question right away (`send: true`), so the
+ * visitor does not have to submit it a second time. The answer comes from the
+ * real RAG (sources, warnings), never from a simulation.
  */
 function useSendAndNavigate() {
   const navigate = useNavigate()
   return function handleSend(text) {
     const prompt = text.trim()
-    if (prompt) navigate('/assistant', { state: { prompt } })
+    if (prompt) navigate('/assistant', { state: { prompt, send: true } })
   }
 }
 
@@ -341,7 +342,7 @@ function CorpusInfo() {
       </h2>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">
         {t(
-          "L'assistant s'appuie sur les textes du droit haïtien. Les références de démonstration sont fictives et ne remplacent pas une source officielle.",
+          "L'assistant répond à partir de la Constitution et du Code pénal haïtiens. Le Code civil, le Code fiscal et le Code des douanes restent consultables dans la bibliothèque juridique.",
         )}
       </p>
       <div className="mt-4 flex flex-wrap gap-2">

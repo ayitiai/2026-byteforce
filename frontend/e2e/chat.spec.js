@@ -34,6 +34,26 @@ test('sends a message and shows the service reply', async ({ page }) => {
   await expect(page.getByRole('link', { name: /Consulter la source/ })).toHaveAttribute('href', 'https://example.org/cc')
 })
 
+test('a question asked on the home page is sent once, without a second submit', async ({ page }) => {
+  const questions = []
+  await page.route('**/api/v1/answers', async (route) => {
+    questions.push(route.request().postDataJSON().question)
+    await route.fulfill({
+      json: { status: 'success', answer: 'Réponse à la question de l’accueil.', jurisdictions: ['HT'], citations: [], limitations: [] },
+    })
+  })
+  await page.goto('/')
+  await page.getByLabel('Votre question juridique').fill('Quelle est la durée du mandat présidentiel ?')
+  await page.getByRole('button', { name: 'Envoyer la question' }).click()
+
+  await expect(page).toHaveURL(/\/assistant\/c\//)
+  await expect(page.getByText('Réponse à la question de l’accueil.')).toBeVisible()
+  // Back returns to the home page, not to /assistant (which would send it again).
+  await page.goBack()
+  await expect(page).toHaveURL(/\/$/)
+  expect(questions).toEqual(['Quelle est la durée du mandat présidentiel ?'])
+})
+
 test('shows an explicit error when the service is unreachable, then retries', async ({ page }) => {
   let calls = 0
   await page.route('**/api/v1/answers', (route) =>

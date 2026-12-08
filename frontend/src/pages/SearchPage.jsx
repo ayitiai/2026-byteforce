@@ -47,8 +47,6 @@ export default function SearchPage() {
         </p>
       </header>
 
-      <LegalSourcesOverview />
-
       <form
         onSubmit={handleSubmit}
         className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:flex-row"
@@ -70,7 +68,7 @@ export default function SearchPage() {
             onChange={(event) =>
               setDraft({ query, value: event.target.value })
             }
-            placeholder={t('Ex. : vol, propriété, contrat…')}
+            placeholder={t('Ex. : vol, liberté d’expression, élections…')}
             className="w-full rounded-xl border border-line-strong py-3 pl-10 pr-3 text-sm"
           />
         </div>
@@ -120,6 +118,9 @@ export default function SearchPage() {
           documentFilter={documentFilter}
         />
       )}
+
+      {/* Source details come after the search, the page's main action. */}
+      <LegalSourcesOverview />
     </div>
   )
 }

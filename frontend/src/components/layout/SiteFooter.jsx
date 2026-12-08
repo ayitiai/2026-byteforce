@@ -7,8 +7,7 @@ import SocialLinks from './SocialLinks.jsx'
 
 const currentYear = new Date().getFullYear()
 
-// Only existing routes are links; pages that do not exist yet are listed as
-// "bientôt" without a link so navigation never leads to an error.
+// Only existing routes are listed: no placeholder for pages that do not exist yet.
 const COLUMNS = [
   {
     title: 'Plateforme',
@@ -45,23 +44,13 @@ const COLUMNS = [
     social: true,
     links: [
       { to: '/support', label: 'Contact et support' },
-      { label: 'Politique de confidentialité', soon: true },
-      { label: 'Conditions d’utilisation', soon: true },
       { to: '/avertissement-juridique', label: 'Avertissement juridique' },
     ],
   },
 ]
 
-function FooterLink({ to, label, soon }) {
+function FooterLink({ to, label }) {
   const t = useT()
-  if (soon) {
-    return (
-      <span className="text-sm text-slate-400">
-        {t(label)}{' '}
-        <span className="ml-1 inline-block whitespace-nowrap rounded-full bg-white/10 px-2 py-0.5 align-middle text-[0.6875rem] font-medium text-slate-300 ring-1 ring-inset ring-white/10">{t('bientôt')}</span>
-      </span>
-    )
-  }
   return (
     <Link
       to={to}
