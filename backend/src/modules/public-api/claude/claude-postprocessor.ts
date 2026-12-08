@@ -117,6 +117,50 @@ export function plainNumbers(text: string): string[] {
 
 const sameList = <T>(a: T[], b: T[]) => a.length === b.length && a.every((value, index) => value === b[index]);
 
+const NUMBER_WORDS: Record<string, number> = {
+  un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10,
+  onze: 11, douze: 12, treize: 13, quatorze: 14, quinze: 15, seize: 16,
+  vingt: 20, vingts: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60, cent: 100, cents: 100, mille: 1000,
+};
+const WORD = /\p{L}+(?:-\p{L}+)*/gu;
+
+const isNumberWord = (word: string) => word.split('-').every((part) => part === 'et' || part in NUMBER_WORDS);
+
+function numberValue(parts: string[]): number {
+  let total = 0;
+  let current = 0;
+  for (const part of parts) {
+    const value = NUMBER_WORDS[part];
+    if (value === 1000) { total += (current || 1) * 1000; current = 0; }
+    else if (value === 100) current = (current || 1) * 100;
+    else if (value === 20 && current % 100 === 4) current = current - 4 + 80; // quatre-vingt(s)
+    else current += value;
+  }
+  return total + current;
+}
+
+/**
+ * French numbers written in words (« cinq », « trente-cinq », « deux cents »,
+ * « quatre-vingt-dix ») as digit strings; consecutive number words form one
+ * number. « un » / « une » alone are articles and do not count.
+ */
+export function wordNumbers(text: string): string[] {
+  const values = new Set<string>();
+  const lower = text.toLowerCase();
+  const words = [...lower.matchAll(WORD)];
+  // Words separated by spaces only; any punctuation ends a number.
+  const joined = (index: number) => /^\s+$/.test(lower.slice((words[index - 1].index ?? 0) + words[index - 1][0].length, words[index].index));
+  for (let index = 0; index < words.length; index += 1) {
+    if (!isNumberWord(words[index][0])) continue;
+    const group = [words[index][0]];
+    while (index + 1 < words.length && isNumberWord(words[index + 1][0]) && joined(index + 1)) group.push(words[++index][0]);
+    const parts = group.flatMap((word) => word.split('-')).filter((part) => part !== 'et');
+    if (parts.length === 0 || (parts.length === 1 && (parts[0] === 'un' || parts[0] === 'une'))) continue;
+    values.add(String(numberValue(parts)));
+  }
+  return [...values].sort();
+}
+
 /**
  * A rewrite or translation is faithful when it cites the same sources and keeps
  * every number (article, age, duration, amount) without adding any.
@@ -125,12 +169,18 @@ const sameList = <T>(a: T[], b: T[]) => a.length === b.length && a.every((value,
 export function isFaithful(source: string, output: string, { keepMarkers = true } = {}): boolean {
   if (!output.trim()) return false;
   if (keepMarkers ? !sameList(sourceMarkers(output), sourceMarkers(source)) : sourceMarkers(output).length > 0) return false;
-  return sameList(plainNumbers(output), plainNumbers(source));
+  // Every number written in digits is kept; a digit may also spell out a number
+  // the source wrote in words (« cinq années » → « senk (5) ane »). Any other
+  // number is an addition.
+  const sourceDigits = plainNumbers(source);
+  const allowed = new Set([...sourceDigits, ...wordNumbers(source)]);
+  const kept = plainNumbers(output);
+  return sourceDigits.every((number) => kept.includes(number)) && kept.every((number) => allowed.has(number));
 }
 
 const TRANSLATE_SYSTEM = `Tâche : traduire fidèlement un texte juridique. Ne réponds pas aux questions qu'il contient et n'ajoute ni ne retire rien.
 - Conserve exactement les marqueurs de sources comme [1] ou [1, 2], à la même place dans la phrase.
-- Conserve tous les nombres en chiffres (articles, âges, durées, montants).
+- Recopie en chiffres chaque nombre écrit en chiffres (articles, âges, durées, montants) et n'en ajoute aucun ; un nombre écrit en lettres peut rester en lettres.
 - Préserve les termes juridiques essentiels ; garde les noms de textes officiels reconnaissables (« Konstitisyon 1987 », « Kòd penal 2020 »).
 - En créole haïtien, utilise l'orthographe standard (Akademi Kreyòl Ayisyen).`;
 

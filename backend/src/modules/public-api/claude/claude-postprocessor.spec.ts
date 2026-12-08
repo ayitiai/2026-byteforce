@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { ANALYSIS_DISCLAIMER, ClaudePostProcessor, type ClaudePostProcessorOptions, isFaithful, plainNumbers, sourceMarkers } from './claude-postprocessor';
+import { ANALYSIS_DISCLAIMER, ClaudePostProcessor, type ClaudePostProcessorOptions, isFaithful, plainNumbers, sourceMarkers, wordNumbers } from './claude-postprocessor';
 
 const options: ClaudePostProcessorOptions = {
   apiKey: 'test-key',
@@ -42,6 +42,21 @@ describe('Claude output checks', () => {
     expect(isFaithful(answer, 'Selon la Constitution de 1987, il faut 35 ans [1] et 5 ans [1, 2].')).toBe(false);
     expect(isFaithful(answer, 'Il faut avoir 35 ans et résider 5 ans.', { keepMarkers: false })).toBe(true);
     expect(isFaithful(answer, 'Il faut avoir 35 ans [1] et résider 5 ans.', { keepMarkers: false })).toBe(false);
+  });
+
+  it('accepts a digit for a number the source wrote in words, never another number', () => {
+    const french = 'Il faut 35 ans et une résidence depuis cinq années consécutives [1].';
+    // Translation seen live (2026-12-08): « cinq » became « senk (5) ».
+    const kreyol = 'Fòk ou gen 35 an akonpli epi yon rezidans depi senk (5) ane konsekitif [1].';
+    expect(isFaithful(french, kreyol)).toBe(true);
+    expect(isFaithful(french, 'Fòk ou gen 35 an epi rezidans depi 6 ane [1].')).toBe(false);
+    expect(isFaithful(french, 'Fòk ou gen rezidans depi senk (5) ane [1].')).toBe(false); // 35 dropped
+    expect(isFaithful('Il faut un immeuble [1].', 'Fòk ou gen 1 kay [1].')).toBe(false); // « un » is an article
+  });
+
+  it('reads French numbers written in words', () => {
+    expect(wordNumbers('cinq années, trente-cinq ans, vingt-et-un jours, quatre-vingt-dix, deux cents, mille')).toEqual(['1000', '200', '21', '35', '5', '90']);
+    expect(wordNumbers('un immeuble, une peine')).toEqual([]);
   });
 });
 
