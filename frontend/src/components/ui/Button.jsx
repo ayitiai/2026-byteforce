@@ -8,8 +8,9 @@ const VARIANTS = {
 }
 
 const SIZES = {
-  sm: 'h-8 gap-1.5 rounded-lg px-3 text-sm',
-  md: 'h-10 gap-2 rounded-xl px-4 text-sm',
+  // Touch screens get larger targets (44 px for md), as IconButton does.
+  sm: 'h-8 gap-1.5 rounded-lg px-3 text-sm pointer-coarse:h-10',
+  md: 'h-10 gap-2 rounded-xl px-4 text-sm pointer-coarse:h-11',
 }
 
 export default function Button({

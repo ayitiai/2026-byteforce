@@ -13,7 +13,7 @@ const server = spawn(
     cwd: process.cwd(),
     // Keep browser tests isolated from a developer's configured API endpoint.
     // Contract tests opt into a separately validated loopback origin.
-    env: { ...process.env, VITE_API_BASE_URL: 'http://127.0.0.1:9', VITE_USE_MOCKS: 'false' },
+    env: { ...process.env, VITE_API_BASE_URL: 'http://127.0.0.1:9', VITE_USE_MOCKS: 'false', VITE_SUPABASE_URL: '', VITE_SUPABASE_ANON_KEY: '' },
     stdio: 'inherit',
     windowsHide: true,
   },

@@ -1,0 +1,9 @@
+# Public pages may be indexed. The app routes hold nothing public (answers and
+# conversations stay in the visitor's browser) and the Control Center is private.
+User-agent: *
+Disallow: /assistant
+Disallow: /bibliotheque
+Disallow: /admin
+Disallow: /auth/
+Disallow: /resultat
+Allow: /

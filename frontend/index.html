@@ -12,14 +12,25 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="JuriPredict" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <!-- Fonts: connect early and load in parallel with the app (was a CSS @import, which delayed text). -->
+    <!--
+      Fonts never block the first paint: the stylesheet is fetched early (preload)
+      and attached by src/lib/fonts.js; text shows in the system font until then.
+      A blocking third-party stylesheet delayed every page by its round trip.
+    -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap" />
+    <link id="jp-fonts" rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap" />
     <meta
       name="description"
       content="Comprendre le droit haïtien, explorer les scénarios, vérifier les sources."
     />
+    <!-- Link previews. Private app routes are excluded from indexing in public/robots.txt. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="JuriPredict AI" />
+    <meta property="og:title" content="JuriPredict AI — Droit haïtien" />
+    <meta property="og:description" content="Comprendre le droit haïtien, explorer les textes, vérifier les sources." />
+    <meta property="og:locale" content="fr_HT" />
+    <meta name="twitter:card" content="summary" />
     <title>JuriPredict AI — Droit haïtien</title>
   </head>
   <body>

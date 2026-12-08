@@ -123,7 +123,7 @@ function HeroComposer({ onSubmit }) {
           type="submit"
           disabled={!draft.trim()}
           aria-label={t('Envoyer la question')}
-          className={`absolute bottom-2.5 right-2.5 grid size-9 place-items-center rounded-full transition-all duration-150 ${
+          className={`absolute bottom-2.5 right-2.5 grid size-9 place-items-center pointer-coarse:size-11 rounded-full transition-all duration-150 ${
             draft.trim()
               ? 'bg-brand text-white shadow-[0_4px_12px_rgba(36,87,230,0.4)] hover:bg-brand-hover cursor-pointer'
               : 'bg-slate-100 text-slate-400 cursor-not-allowed'

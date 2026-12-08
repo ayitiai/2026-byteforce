@@ -13,6 +13,7 @@ import { foldText } from '../lib/search.js'
 import { useConversations } from '../stores/conversations.store.js'
 import { useLibrary } from '../stores/library.store.js'
 import { safeExternalUrl } from '../lib/citations.js'
+import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 
 const FILTERS = [
   { id: 'all', label: 'Tout' },
@@ -58,6 +59,7 @@ function LibraryItem({ item }) {
 
 export default function LibraryPage() {
   const t = useT()
+  useDocumentTitle(t('Bibliothèque'))
   const items = useLibrary((state) => state.items)
   const clearItems = useLibrary((state) => state.clearItems)
   const [query, setQuery] = useState('')

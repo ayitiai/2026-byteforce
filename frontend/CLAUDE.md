@@ -18,6 +18,7 @@ npm test           # Vitest (jsdom), src/**/*.test.{js,jsx}
 npx vitest run src/lib/search.test.js        # single file
 npx vitest run -t "groups the history"       # single test by name
 npm run test:e2e   # Playwright, e2e/ — starts its own Vite server on :5180 (desktop + mobile projects)
+npm run test:pwa   # Playwright, e2e-pwa/ — builds (scripts/serve-pwa-test.mjs) and checks service worker, offline, manifest, lab perf
 ```
 
 Before finishing a change, run lint, `npm test` and `npm run build`; run e2e for shell/chat flow changes.
@@ -55,7 +56,10 @@ Env vars (template in `.env.example`, read in `src/services/config.js`; bundled 
 - **Services**: [src/services/chat.js](src/services/chat.js) (`requestAnswer` → `POST /api/v1/answers`, the shared Partie 1 contract: `question`, `jurisdictions`, `language` + optional `conversation_id`, `engine`, `preferences`; response `status`/`answer`/`jurisdictions`/`citations`/`limitations`, shapes in [src/types/api.js](src/types/api.js)) and [src/services/api.js](src/services/api.js) (analyze/search/article/explain with mock fallback). Components never call `fetch` directly.
 - `context/` (AnalysisContext) is split in three files to satisfy `react/only-export-components`; same reason non-component helpers live in `.js` files next to components (e.g. `chat/attachments.js`, `ui/overlay.js`).
 
-- **Installable app (PWA)**: `public/manifest.webmanifest`, icons in `public/icons/`, `public/sw.js`, wiring in [src/lib/pwa.js](src/lib/pwa.js) (install prompt, iOS instructions, online state). The service worker registers in production builds only and never caches `/api/`, `/resources/` (legal PDFs) or other origins; pages are network-first with the cached shell offline (`OfflineBanner` in AppShell). Installing needs HTTPS (deployed site), not the laptop dev server.
+- **Installable app (PWA)**: `public/manifest.webmanifest`, icons in `public/icons/`, `public/sw.js`, `public/offline.html`, wiring in [src/lib/pwa.js](src/lib/pwa.js) (install prompt, iOS instructions, online state, update lifecycle). The service worker registers in production builds only and never caches `/api/`, `/auth`, `/resources/` (legal PDFs), requests with an `Authorization` header or other origins. The `serviceWorkerBuild` plugin in `vite.config.js` fills `BUILD_VERSION` and `PRECACHE_ASSETS` (entry graph + AppShell/ChatPage/NotFound chunks): keep those placeholders in `sw.js`. A new version waits (no `skipWaiting` at install) until the user accepts it in `components/pwa/AppStatusBanner.jsx` (both layouts, disabled while an answer is pending); only that tab reloads. Installing needs HTTPS (deployed site), not the laptop dev server.
+- **Error boundaries**: `ui/RouteErrorBoundary.jsx` wraps the root routes, the AppShell outlet and the public Layout outlet (reset on pathname). A failed lazy chunk is explained as offline or « nouvelle version » (`lib/appErrors.js`) with a reload action; never log props or prompts there.
+- **Build-time config check**: `vite.config.js` runs `services/apiBaseUrl.js` on `VITE_API_BASE_URL`; a production build with a local/IP/http URL fails on CI/Vercel and warns locally (that build would show a blank page).
+- **Page titles**: public, auth and shell pages call `hooks/useDocumentTitle.js` with a translated label.
 
 ## Specification
 

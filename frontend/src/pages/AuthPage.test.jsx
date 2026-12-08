@@ -23,6 +23,14 @@ function renderPage(mode) {
 }
 
 describe('AuthPage — sign-in', () => {
+  it('has one h1, the visible form title, at every width, and names the tab', () => {
+    renderPage('login')
+    // The desktop-only panel is hidden below 1024 px, so its slogan must not be the h1.
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(screen.getByRole('heading', { level: 1, name: 'Connectez-vous' })).toBeInTheDocument()
+    expect(document.title).toBe('Connexion · JuriPredict')
+  })
+
   it('offers Google sign-in and says honestly that accounts are not active yet', async () => {
     const user = renderPage('login')
     expect(screen.getByText(/Les comptes ne sont pas encore activés/)).toBeInTheDocument()

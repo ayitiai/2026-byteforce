@@ -15,7 +15,8 @@ export default defineConfig({
     command: `npx vite --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: process.env.PLAYWRIGHT_REUSE_SERVER === 'true',
-    // Real requests, intercepted per test with page.route().
-    env: { VITE_API_BASE_URL: 'http://127.0.0.1:9', VITE_USE_MOCKS: 'false' },
+    // Real requests, intercepted per test with page.route(). Supabase is blanked so a
+    // developer's .env cannot switch off the local Control Center demo access.
+    env: { VITE_API_BASE_URL: 'http://127.0.0.1:9', VITE_USE_MOCKS: 'false', VITE_SUPABASE_URL: '', VITE_SUPABASE_ANON_KEY: '' },
   },
 })

@@ -3,7 +3,9 @@ import { Menu, X } from 'lucide-react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import LogoMark from './LogoMark.jsx'
 import SiteFooter from './SiteFooter.jsx'
+import AppStatusBanner from '../pwa/AppStatusBanner.jsx'
 import PageLoader from '../ui/PageLoader.jsx'
+import RouteErrorBoundary from '../ui/RouteErrorBoundary.jsx'
 import { useSession } from '../../stores/session.store.js'
 import { useT } from '../../lib/i18n.js'
 
@@ -55,6 +57,7 @@ export default function Layout() {
       >
         {t('Aller au contenu')}
       </a>
+      <AppStatusBanner surface="dark" />
       <header className="sticky top-0 z-40 border-b border-white/8 bg-navy/95 text-white backdrop-blur supports-[backdrop-filter]:bg-navy/90">
         <nav
           aria-label={t('Navigation principale')}
@@ -132,9 +135,13 @@ export default function Layout() {
         id="contenu"
         className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-8 text-slate-200 sm:px-6 sm:py-10 lg:px-8"
       >
-        <Suspense fallback={<PageLoader className="text-slate-300" />}>
-          <Outlet />
-        </Suspense>
+        <RouteErrorBoundary resetKey={pathname} surface="dark">
+          {/* The loader fills the viewport so the footer is not painted first and
+              then pushed down when the page arrives (CLS 0.58 on /ressources before). */}
+          <Suspense fallback={<PageLoader className="min-h-dvh text-slate-300" />}>
+            <Outlet />
+          </Suspense>
+        </RouteErrorBoundary>
       </main>
 
       <SiteFooter />

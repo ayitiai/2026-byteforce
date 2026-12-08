@@ -1169,4 +1169,17 @@ export const HT = {
   'Préparation de la voix créole…': 'N ap prepare vwa kreyòl la…',
   'La lecture peut mettre jusqu’à une minute à démarrer.': 'Lekti a ka pran jiska yon minit pou l kòmanse.',
   'La réponse est lue avec la voix du navigateur.': 'Repons lan ap li ak vwa navigatè a.',
+  // Error screens and installable-app notices (RouteErrorBoundary, AppStatusBanner).
+  'Cette page n’est pas encore disponible hors ligne': 'Paj sa a poko disponib san koneksyon',
+  'Elle n’a pas été ouverte depuis votre dernière connexion. Reconnectez-vous à Internet, puis réessayez.': 'Ou pa t louvri l depi dènye fwa ou te gen koneksyon. Rekonekte sou entènèt, epi eseye ankò.',
+  'Une nouvelle version de JuriPredict est disponible': 'Gen yon nouvo vèsyon JuriPredict ki disponib',
+  'Cette page a changé depuis votre dernière visite. Rechargez pour obtenir la version à jour.': 'Paj sa a chanje depi dènye vizit ou. Rechaje l pou w jwenn vèsyon ki ajou a.',
+  'Recharger la page': 'Rechaje paj la',
+  'Cette page n’a pas pu s’afficher': 'Paj sa a pa t ka parèt',
+  'Une erreur inattendue s’est produite. Vos conversations enregistrées sur cet appareil ne sont pas affectées.': 'Yon erè nou pa t prevwa rive. Konvèsasyon ki anrejistre sou aparèy sa a pa touche.',
+  'Une nouvelle version de JuriPredict est prête.': 'Yon nouvo vèsyon JuriPredict pare.',
+  'Elle pourra être installée à la fin de la réponse en cours.': 'L ap ka enstale lè repons k ap ekri a fini.',
+  'La page sera rechargée.': 'Paj la pral rechaje.',
+  'Mettre à jour': 'Mete ajou',
+  'Plus tard': 'Pita',
 }

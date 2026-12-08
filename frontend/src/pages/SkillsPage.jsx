@@ -4,6 +4,7 @@ import Button from '../components/ui/Button.jsx'
 import EmptyState from '../components/ui/EmptyState.jsx'
 import { SKILL_CATEGORIES, SKILLS } from '../data/skills.js'
 import { useT } from '../lib/i18n.js'
+import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 
 const CATEGORY_ICONS = { discover: Compass, write: PenLine, analyze: ScanSearch, procedures: ClipboardList }
 
@@ -77,6 +78,7 @@ function SkillDetail({ skill }) {
 
 export default function SkillsPage() {
   const t = useT()
+  useDocumentTitle(t('Skills'))
   const { skillId } = useParams()
   if (!skillId) return <SkillList />
 

@@ -5,6 +5,7 @@ import { useT } from '../lib/i18n.js'
 import ArticleItem from '../components/search/ArticleItem.jsx'
 import LegalSourcesOverview from '../components/search/LegalSourcesOverview.jsx'
 import { searchArticles } from '../services/api.js'
+import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 
 const DOCUMENT_OPTIONS = [
   { value: 'constitution', label: 'Constitution' },
@@ -18,6 +19,7 @@ const NOT_INDEXED_LABELS = { civil: 'Code civil', fiscal: 'Code fiscal', customs
 
 export default function SearchPage() {
   const t = useT()
+  useDocumentTitle(t('Base juridique'))
   const [searchParams, setSearchParams] = useSearchParams()
   const query = searchParams.get('q') ?? ''
   const [draft, setDraft] = useState({ query, value: query })
@@ -36,9 +38,10 @@ export default function SearchPage() {
         <p className="text-sm font-semibold uppercase tracking-wide text-primary">
           {t('Corpus juridique')}
         </p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-fg">
+        {/* The shell header already holds the page's h1. */}
+        <h2 className="mt-2 text-3xl font-bold tracking-tight text-fg">
           {t('Base juridique')}
-        </h1>
+        </h2>
         <p className="mt-3 max-w-2xl leading-7 text-fg-muted">
           {t('Recherchez un mot-clé pour parcourir les textes disponibles et consulter les références originales.')}
         </p>

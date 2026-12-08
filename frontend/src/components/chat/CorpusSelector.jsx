@@ -73,7 +73,7 @@ export default function CorpusSelector() {
           type="button"
           {...triggerProps}
           aria-label={`${t('Textes à consulter')} : ${selectionLabel(selection, corpora, t)}`}
-          className="flex h-9 min-w-0 items-center gap-1.5 rounded-full px-2.5 text-sm text-fg-muted hover:bg-hover hover:text-fg aria-expanded:bg-hover"
+          className="flex h-9 min-w-0 items-center gap-1.5 rounded-full px-2.5 pointer-coarse:h-11 text-sm text-fg-muted hover:bg-hover hover:text-fg aria-expanded:bg-hover"
         >
           <Library size={16} aria-hidden="true" className="shrink-0" />
           <span className="max-w-40 truncate">{selectionLabel(selection, corpora, t)}</span>

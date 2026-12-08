@@ -27,7 +27,57 @@ export const usePwa = create(() => ({
   // Safari on iOS has no install prompt: the user adds the app from the Share menu.
   iosManual: isIos() && !isStandalone(),
   online: typeof navigator === 'undefined' ? true : navigator.onLine !== false,
+  // A new version is installed and waiting; it only takes over when the user asks.
+  updateReady: false,
 }))
+
+// The waiting service worker lives outside the store: it is not serializable state.
+let waitingWorker = null
+let reloadRequested = false
+const UPDATE_CHECK_INTERVAL = 30 * 60 * 1000
+
+function markUpdateReady(worker) {
+  waitingWorker = worker
+  // A newly found version has not been requested yet.
+  reloadRequested = false
+  usePwa.setState({ updateReady: true })
+}
+
+/**
+ * Watches a registration for a new version. A worker that installs while another
+ * one controls the page is an update; the very first install is not.
+ */
+export function trackUpdates(registration, container = navigator.serviceWorker, reload = () => window.location.reload()) {
+  if (registration.waiting && container.controller) markUpdateReady(registration.waiting)
+  registration.addEventListener('updatefound', () => {
+    const worker = registration.installing
+    if (!worker) return
+    worker.addEventListener('statechange', () => {
+      if (worker.state === 'installed' && container.controller) markUpdateReady(worker)
+    })
+  })
+  // Reload only the tab that asked for the update, and only once: other tabs keep
+  // their page (and any answer being written) and see the update notice instead.
+  container.addEventListener('controllerchange', () => {
+    if (!reloadRequested) return
+    reloadRequested = false
+    reload()
+  })
+}
+
+/** Activates the waiting version, then reloads this tab. Returns false when there is none. */
+export function applyUpdate() {
+  if (!waitingWorker) return false
+  reloadRequested = true
+  waitingWorker.postMessage({ type: 'SKIP_WAITING' })
+  usePwa.setState({ updateReady: false })
+  return true
+}
+
+/** Hides the notice for this page load; the new version still applies on the next visit. */
+export function dismissUpdate() {
+  usePwa.setState({ updateReady: false })
+}
 
 /** 'prompt' | 'ios' | null — what the install control should offer. */
 export function installMode({ promptEvent, installed, iosManual }) {
@@ -58,8 +108,24 @@ export function setupPwa({ production = import.meta.env.PROD } = {}) {
   window.addEventListener('online', () => usePwa.setState({ online: true }))
   window.addEventListener('offline', () => usePwa.setState({ online: false }))
   if (production && 'serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js').catch((error) => console.warn('Service worker non enregistré.', error))
-    })
+    const register = () => {
+      navigator.serviceWorker
+        .register('/sw.js')
+        .then((registration) => {
+          trackUpdates(registration)
+          // Long-lived tabs (an installed app is rarely reloaded) look for a new
+          // version when they come back to the foreground, at most every 30 min.
+          let lastCheck = Date.now()
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState !== 'visible' || Date.now() - lastCheck < UPDATE_CHECK_INTERVAL) return
+            lastCheck = Date.now()
+            registration.update().catch(() => {})
+          })
+        })
+        .catch((error) => console.warn('Service worker non enregistré.', error?.message))
+    }
+    // After the first load so it never competes with the page itself.
+    if (document.readyState === 'complete') register()
+    else window.addEventListener('load', register, { once: true })
   }
 }

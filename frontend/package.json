@@ -15,6 +15,7 @@
     "i18n:check": "node scripts/check-i18n.mjs",
     "test:watch": "vitest",
     "test:e2e": "node scripts/run-e2e.mjs",
+    "test:pwa": "playwright test -c playwright.pwa.config.js",
     "test:e2e:auth:preflight": "node scripts/validate-e2e-auth-env.mjs",
     "test:e2e:auth:preflight:test": "node --test scripts/validate-e2e-auth-env.test.mjs"
   },

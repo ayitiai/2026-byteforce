@@ -1,5 +1,5 @@
 import { Check, Copy, Mail, Send, ShieldCheck } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Field, Notice, SubmitButton } from '../components/auth/fields.jsx'
 import SocialLinks from '../components/layout/SocialLinks.jsx'
@@ -13,6 +13,7 @@ import {
 } from '../lib/supportMessage.js'
 import { useT } from '../lib/i18n.js'
 import { SUPPORT_EMAIL, SUPPORT_EMAIL_ACTIVE } from '../services/config.js'
+import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 
 const EMPTY = { name: '', email: '', topic: '', message: '' }
 
@@ -27,13 +28,7 @@ export default function SupportPage() {
   const [prepared, setPrepared] = useState(null)
   const [copied, setCopied] = useState(false)
 
-  useEffect(() => {
-    const previous = document.title
-    document.title = `${t('Contact et support')} · JuriPredict`
-    return () => {
-      document.title = previous
-    }
-  }, [t])
+  useDocumentTitle(t('Contact et support'))
 
   function update(field, value) {
     setValues((current) => ({ ...current, [field]: value }))

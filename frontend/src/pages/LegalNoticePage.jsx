@@ -1,9 +1,11 @@
 import { Link } from 'react-router-dom'
 import { useT } from '../lib/i18n.js'
 import LegalDisclaimer from '../components/layout/LegalDisclaimer.jsx'
+import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 
 export default function LegalNoticePage() {
   const t = useT()
+  useDocumentTitle(t('Avertissement juridique'))
   return (
     <article className="mx-auto max-w-4xl space-y-8">
       <header className="rounded-[2rem] bg-navy px-6 py-10 text-white shadow-[0_20px_50px_rgba(11,25,48,0.18)] sm:px-10">

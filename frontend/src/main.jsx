@@ -5,8 +5,10 @@ import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import App from './App.jsx'
 import { AnalysisProvider } from './context/AnalysisContext.jsx'
+import { loadWebFonts } from './lib/fonts.js'
 import { setupPwa } from './lib/pwa.js'
 
+loadWebFonts()
 setupPwa()
 
 const queryClient = new QueryClient({

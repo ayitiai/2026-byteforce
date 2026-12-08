@@ -2,6 +2,7 @@ import { ArrowRight, BookOpenCheck, Globe2, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import SocialLinks from '../components/layout/SocialLinks.jsx'
 import { useT } from '../lib/i18n.js'
+import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 
 const principles = [
   {
@@ -29,6 +30,7 @@ const team = [
 
 export default function AboutPage() {
   const t = useT()
+  useDocumentTitle(t('À propos'))
   return (
     <article className="mx-auto max-w-4xl space-y-12">
       <header className="rounded-[2rem] bg-navy px-6 py-10 text-white shadow-[0_20px_50px_rgba(11,25,48,0.18)] sm:px-10">

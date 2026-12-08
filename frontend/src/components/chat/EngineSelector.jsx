@@ -56,7 +56,7 @@ export default function EngineSelector() {
         <button
           type="button"
           {...triggerProps}
-          className="flex h-9 min-w-0 items-center gap-1.5 rounded-xl px-2.5 text-base font-semibold text-fg hover:bg-hover aria-expanded:bg-hover"
+          className="flex h-9 min-w-0 items-center gap-1.5 rounded-xl px-2.5 pointer-coarse:h-11 text-base font-semibold text-fg hover:bg-hover aria-expanded:bg-hover"
         >
           <span className="truncate">
             JuriPredict <span className="font-normal text-fg-muted">{t(engineById(engine).label)}</span>

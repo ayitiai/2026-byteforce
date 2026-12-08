@@ -5,6 +5,7 @@ import LoginForm from '../components/auth/LoginForm.jsx'
 import RegisterForm from '../components/auth/RegisterForm.jsx'
 import LogoMark from '../components/layout/LogoMark.jsx'
 import { isAuthConfigured } from '../services/auth.js'
+import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 
 const audiences = [
   { icon: Users, label: 'Citoyen·nes' },
@@ -15,6 +16,7 @@ const audiences = [
 
 export default function AuthPage({ mode = 'login' }) {
   const t = useT()
+  useDocumentTitle(mode === 'register' ? t('Créer un compte') : t('Connexion'))
   const isRegister = mode === 'register'
 
   return (
@@ -30,9 +32,10 @@ export default function AuthPage({ mode = 'login' }) {
           <span className="mb-6 grid size-12 place-items-center rounded-2xl bg-white/10 text-info ring-1 ring-inset ring-white/10">
             <ShieldCheck size={25} aria-hidden="true" />
           </span>
-          <h1 className="font-heading text-4xl font-extrabold leading-tight tracking-tight xl:text-5xl">
+          {/* A slogan, not the page title: the form title below is the h1 at every width. */}
+          <p className="font-heading text-4xl font-extrabold leading-tight tracking-tight text-white xl:text-5xl">
             {t('Le droit haïtien, plus simple à explorer.')}
-          </h1>
+          </p>
           <p className="mt-5 max-w-md text-base leading-8 text-slate-300">
             {t('Retrouvez vos conversations et recevez des réponses adaptées à votre profil, en français ou en kreyòl.')}
           </p>
@@ -63,9 +66,9 @@ export default function AuthPage({ mode = 'login' }) {
           </div>
 
           <p className="text-sm font-semibold uppercase tracking-[0.12em] text-brand">{t(isRegister ? 'Créer un compte' : 'Bon retour')}</p>
-          <h2 className="mt-2 text-balance font-heading text-3xl font-extrabold tracking-tight text-navy">
+          <h1 className="mt-2 text-balance font-heading text-3xl font-extrabold tracking-tight text-navy">
             {t(isRegister ? 'Rejoignez JuriPredict' : 'Connectez-vous')}
-          </h2>
+          </h1>
           <p className="mt-2 text-sm leading-7 text-slate-500">
             {isRegister
               ? t('Quelques questions pour adapter JuriPredict à votre profil, puis vos identifiants.')

@@ -76,7 +76,7 @@ function NavItem({ icon: Icon, label, to, onClick, shortcut, collapsed, end }) {
     </>
   )
   const className = cx(
-    'group flex h-9 items-center gap-3 rounded-xl text-sm transition-colors',
+    'group flex h-9 items-center gap-3 rounded-xl text-sm transition-colors pointer-coarse:h-11',
     collapsed ? 'w-9 justify-center' : 'w-full px-2.5',
   )
 

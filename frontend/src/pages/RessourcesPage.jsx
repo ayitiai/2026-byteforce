@@ -25,6 +25,7 @@ import {
   parseFilters,
   toSearchParams,
 } from '../lib/resourceFilters.js'
+import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 
 const PAGE_SIZE = 12
 const COUNTS = countByCountry(legalResources)
@@ -50,6 +51,7 @@ const questions = [
 
 export default function RessourcesPage() {
   const t = useT()
+  useDocumentTitle(t('Ressources'))
   const [searchParams, setSearchParams] = useSearchParams()
   const filters = useMemo(() => parseFilters(searchParams), [searchParams])
   const results = useMemo(() => filterResources(legalResources, filters), [filters])

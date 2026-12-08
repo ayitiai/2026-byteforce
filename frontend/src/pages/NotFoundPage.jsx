@@ -1,18 +1,12 @@
-import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useT } from '../lib/i18n.js'
+import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 
 /** Unknown URL: say so instead of silently showing the home page. */
 export default function NotFoundPage() {
   const t = useT()
 
-  useEffect(() => {
-    const previous = document.title
-    document.title = `${t('Page introuvable')} · JuriPredict`
-    return () => {
-      document.title = previous
-    }
-  }, [t])
+  useDocumentTitle(t('Page introuvable'))
 
   return (
     <section className="mx-auto flex max-w-xl flex-col items-center py-16 text-center">
