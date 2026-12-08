@@ -78,7 +78,7 @@ function FooterLink({ to, label, soon }) {
 export default function SiteFooter() {
   const t = useT()
   return (
-    <footer className="border-t border-white/8 bg-[#060E1F] text-slate-200">
+    <footer className="border-t border-white/8 bg-navy-deep text-slate-200">
       <div className="mx-auto max-w-[1280px] px-4 py-12 sm:px-6 sm:py-14 lg:px-8">
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-[1.5fr_repeat(4,minmax(0,1fr))] lg:gap-8">
           <div className="col-span-2 lg:col-span-1 lg:pr-4">
@@ -97,6 +97,16 @@ export default function SiteFooter() {
                 <ShieldCheck size={14} aria-hidden="true" /> {t('Assistance juridique intelligente')}
               </span>
             </p>
+            <Link
+              to="/a-propos#byteforce"
+              className="mt-6 inline-flex items-center gap-3 rounded-xl border border-white/10 py-2 pl-2 pr-4 transition hover:border-info/40 hover:bg-white/5"
+            >
+              <img src="/brand/byteforce-mark.webp" alt="" width="256" height="178" loading="lazy" className="h-8 w-auto" />
+              <span className="text-xs leading-4 text-slate-400">
+                {t('Un projet de l’équipe')}
+                <span className="block text-sm font-semibold text-white">ByteForce</span>
+              </span>
+            </Link>
           </div>
 
           {COLUMNS.map(({ title, links, social }) => (

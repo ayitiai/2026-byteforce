@@ -1,5 +1,6 @@
 import { ArrowRight, BookOpenCheck, Globe2, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import SocialLinks from '../components/layout/SocialLinks.jsx'
 import { useT } from '../lib/i18n.js'
 
 const principles = [
@@ -63,17 +64,39 @@ export default function AboutPage() {
         </ul>
       </section>
 
-      <section aria-labelledby="team-heading" className="rounded-[1.75rem] border border-edge bg-white p-6 shadow-sm sm:p-8">
-        <h2 id="team-heading" className="font-heading text-xl font-bold text-navy sm:text-2xl">{t('Équipe ByteForce')}</h2>
-        <ul className="mt-5 divide-y divide-[#e8eef7] rounded-2xl border border-[#e8eef7] bg-mist">
-          {team.map(({ name, role }) => (
-            <li key={name} className="flex flex-col gap-0.5 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-              <span className="font-medium text-navy">{name}</span>
-              <span className="text-sm text-slate-500">{t(role)}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-4 text-sm leading-6 text-slate-500">{t('Projet de hackathon — prototype en cours de développement.')}</p>
+      <section
+        id="byteforce"
+        aria-labelledby="team-heading"
+        className="scroll-mt-24 overflow-hidden rounded-[1.75rem] border border-edge bg-white shadow-sm"
+      >
+        {/* The logo is drawn for a dark background (white « BYTE »). */}
+        <div className="flex justify-center bg-navy-deep px-6 py-8 sm:py-10">
+          <img
+            src="/brand/byteforce-logo.webp"
+            alt={t('ByteForce — Build, Innovate, Empower — Haïti')}
+            width="960"
+            height="602"
+            loading="lazy"
+            decoding="async"
+            className="h-auto w-full max-w-xs sm:max-w-sm"
+          />
+        </div>
+        <div className="p-6 sm:p-8">
+          <h2 id="team-heading" className="font-heading text-xl font-bold text-navy sm:text-2xl">{t('Équipe ByteForce')}</h2>
+          <ul className="mt-5 divide-y divide-[#e8eef7] rounded-2xl border border-[#e8eef7] bg-mist">
+            {team.map(({ name, role }) => (
+              <li key={name} className="flex flex-col gap-0.5 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <span className="font-medium text-navy">{name}</span>
+                <span className="text-sm text-slate-500">{t(role)}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 text-sm leading-6 text-slate-500">{t('Projet de hackathon — prototype en cours de développement.')}</p>
+          <div className="mt-6 flex flex-wrap items-center gap-4 rounded-2xl bg-navy-deep px-5 py-4">
+            <p className="text-sm font-semibold text-white">{t('Suivre ByteForce')}</p>
+            <SocialLinks />
+          </div>
+        </div>
       </section>
 
       <div className="flex flex-col gap-3 sm:flex-row">
