@@ -324,6 +324,8 @@ Reponse : tableau JSON d’articles :
 
 Le frontend applique actuellement le filtre par type de document dans le navigateur. Les prochains travaux peuvent deplacer ce filtre et la pagination vers l’API avec un contrat versionne.
 
+En mode demonstration du backend (`PUBLIC_API_DEMO_MODE`), la recherche et le detail d’article lisent le corpus `demo` (Constitution, Code penal), le meme que celui annonce par `GET /api/v1/corpora` et utilise pour les reponses. Chaque article reste `verified: false` / `verification_status: "unverified"` et ajoute deux champs optionnels : `applicability_note` (pourquoi le texte peut ne pas etre le droit applicable : OCR non relu, texte non en vigueur…) et `page` (premiere page du PDF). `article_number` peut etre vide quand l’article n’a pas ete identifie : `title` porte alors le libelle complet (« Page PDF 12… »). L’interface affiche `applicability_note` seulement si `VITE_SHOW_ANSWER_NOTICES` vaut `'true'`.
+
 ### 4.4 `GET /api/v1/articles/{id}` et `POST /api/v1/explain`
 
 Le detail d’article utilise l’identifiant stable retourne par la recherche ou l’analyse. Il doit retourner les champs article de la reponse de recherche. L’explication envoie :

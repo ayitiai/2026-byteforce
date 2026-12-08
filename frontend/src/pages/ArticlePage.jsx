@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { AlertCircle, ArrowLeft, BookOpen, Copy, ExternalLink } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { safeExternalUrl } from '../lib/citations.js'
+import { articleHeading } from '../lib/articleHeading.js'
 import { useT } from '../lib/i18n.js'
+import { SHOW_ANSWER_NOTICES } from '../services/config.js'
 import LegalDisclaimer from '../components/layout/LegalDisclaimer.jsx'
 import { explainText, getArticle } from '../services/api.js'
 
@@ -88,7 +90,7 @@ export default function ArticlePage() {
     if (!article) return
     try {
       await navigator.clipboard.writeText(
-        `${article.document_title}, article ${article.article_number} — ${article.title}`,
+        `${article.document_title}, ${articleHeading(article)}`,
       )
       setCopiedId(id)
       window.setTimeout(() => setCopiedId(null), 2000)
@@ -137,8 +139,11 @@ export default function ArticlePage() {
             {article.chapter ? ` · ${article.chapter}` : ''}
           </p>
           <h1 className="mt-3 text-2xl font-bold sm:text-3xl">
-            {t('Article')} {article.article_number} — {article.title}
+            {articleHeading(article, t('Article'))}
           </h1>
+          {SHOW_ANSWER_NOTICES && article.applicability_note && (
+            <p className="mt-3 text-sm leading-6 text-slate-300">{article.applicability_note}</p>
+          )}
         </header>
 
         <section

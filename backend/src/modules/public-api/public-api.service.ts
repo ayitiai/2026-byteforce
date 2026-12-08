@@ -88,10 +88,32 @@ export interface PublicArticle {
   verified: boolean;
   article_number: string;
   title: string;
-  chapter: null;
+  chapter: string | null;
   content: string;
   file_url: string | null;
+  /** Demo corpus only: why the text may not be the applicable law (unverified OCR, not in force…). */
+  applicability_note?: string;
+  /** Demo corpus only: first PDF page of the passage. */
+  page?: number;
 }
+
+/** A demo passage row, as read by searchDemo and getDemoArticle. */
+interface DemoArticleRow {
+  id: string;
+  article_number: string | null;
+  article_label: string;
+  text_normalized: string;
+  page_start: number;
+  structure_context: string[];
+  title: string;
+  document_type: string;
+  document_version: string;
+  official_url: string | null;
+  applicability_note: string;
+}
+
+const DEMO_ARTICLE_COLUMNS = `c.id::text, c.article_number, c.article_label, c.text_normalized, c.page_start, c.structure_context,
+              s.title, s.document_type, s.document_version, s.official_url, s.applicability_note`;
 
 
 /**
@@ -189,6 +211,7 @@ export class PublicApiService {
   }
 
   async search(query: string, options: Pick<SearchRequestDto, 'jurisdiction' | 'corpora'> = {}): Promise<PublicArticle[]> {
+    if (this.demoMode) return this.searchDemo(query, options);
     const passages = await this.chunkSearch.searchPassages(query, {
       limit: 20,
       jurisdiction: options.jurisdiction ?? LegalJurisdiction.HAITI,
@@ -213,6 +236,7 @@ export class PublicApiService {
   }
 
   async getArticle(id: string): Promise<PublicArticle> {
+    if (this.demoMode) return this.getDemoArticle(id);
     const chunk = await this.chunks
       .createQueryBuilder('chunk')
       .innerJoinAndSelect('chunk.source', 'source')
@@ -672,6 +696,62 @@ export class PublicApiService {
           ...PUBLIC_VERIFICATION,
         },
       ],
+    };
+  }
+
+  /**
+   * Demo mode: keyword search runs on the demo corpus that /corpora announces and
+   * that grounds the answers (the official tables hold no validated source, so
+   * searching them always came back empty). Results stay unverified and carry the
+   * source's applicability note.
+   */
+  private async searchDemo(query: string, options: Pick<SearchRequestDto, 'jurisdiction' | 'corpora'>): Promise<PublicArticle[]> {
+    const trimmed = query.trim();
+    const jurisdiction = options.jurisdiction ?? LegalJurisdiction.HAITI;
+    if (!trimmed || jurisdiction !== LegalJurisdiction.HAITI) return [];
+    const corpora = [...new Set(options.corpora ?? [])].filter((id) => id !== 'GLOBAL_MULTI_CORPUS_RAG');
+    const rows: DemoArticleRow[] = await this.chunks.query(
+      `SELECT ${DEMO_ARTICLE_COLUMNS}
+         FROM demo.chunk c JOIN demo.source s ON s.id = c.source_id
+        WHERE s.jurisdiction = 'HT'
+          AND c.search @@ plainto_tsquery('french', $1)
+          AND (cardinality($3::text[]) = 0 OR s.corpus_id = ANY($3::text[]))
+        ORDER BY ts_rank(c.search, plainto_tsquery('french', $1)) DESC, s.corpus_id, c.page_start, c.part_index
+        LIMIT $2`,
+      [trimmed, 20, corpora],
+    );
+    return rows.map((row) => this.toDemoArticle(row));
+  }
+
+  private async getDemoArticle(id: string): Promise<PublicArticle> {
+    const rows: DemoArticleRow[] = await this.chunks.query(
+      `SELECT ${DEMO_ARTICLE_COLUMNS}
+         FROM demo.chunk c JOIN demo.source s ON s.id = c.source_id
+        WHERE c.id = $1::uuid AND s.jurisdiction = 'HT'`,
+      [id],
+    );
+    if (!rows[0]) throw new NotFoundException('Article not found in the searchable corpus');
+    return this.toDemoArticle(rows[0]);
+  }
+
+  private toDemoArticle(row: DemoArticleRow): PublicArticle {
+    return {
+      id: row.id,
+      document_title: row.title,
+      document: row.title,
+      document_type: row.document_type,
+      jurisdiction: 'HT',
+      version: row.document_version,
+      publication_date: null,
+      effective_date: null,
+      ...PUBLIC_VERIFICATION,
+      article_number: row.article_number ?? '',
+      title: row.article_label,
+      chapter: row.structure_context.at(-1) ?? null,
+      content: row.text_normalized,
+      file_url: row.official_url && /^https:\/\//i.test(row.official_url) ? row.official_url : null,
+      applicability_note: row.applicability_note,
+      page: row.page_start,
     };
   }
 

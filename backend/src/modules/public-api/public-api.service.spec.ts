@@ -211,6 +211,51 @@ describe('PublicApiService', () => {
     const demoChunks = { createQueryBuilder: jest.fn(() => queryBuilder), query: jest.fn() };
     const engine = (result: object) => ({ answer: jest.fn().mockResolvedValue(result), analyze: jest.fn(), explain: jest.fn() });
 
+    describe('keyword search and article lookup on the demo corpus', () => {
+      const row = {
+        id: demoChunk.id, article_number: '28', article_label: 'Article 28', text_normalized: 'Tout Haïtien a le droit d’exprimer…',
+        page_start: 9, structure_context: ['TITRE III', 'Chapitre II'], title: 'Constitution 1987', document_type: 'constitution',
+        document_version: 'OCR non relu', official_url: 'https://example.test/c.pdf', applicability_note: 'Applicabilité non vérifiée.',
+      };
+      const demoService = () => new PublicApiService(search as never, demoChunks as never, sources as never, new UnavailableAIEngineClient(), true);
+
+      it('searches the demo schema, not the official tables, and never claims verification', async () => {
+        demoChunks.query.mockResolvedValueOnce([row]);
+        const results = await demoService().search('liberté', { corpora: ['GLOBAL_MULTI_CORPUS_RAG', 'CONSTITUTIONAL_RAG'] });
+        expect(search.searchPassages).not.toHaveBeenCalled();
+        const [sql, params] = demoChunks.query.mock.calls[0];
+        expect(sql).toContain('FROM demo.chunk');
+        expect(sql).toContain("plainto_tsquery('french', $1)");
+        expect(params).toEqual(['liberté', 20, ['CONSTITUTIONAL_RAG']]);
+        expect(results).toEqual([expect.objectContaining({
+          id: row.id, document: 'Constitution 1987', article_number: '28', title: 'Article 28', chapter: 'Chapitre II',
+          content: row.text_normalized, file_url: row.official_url, applicability_note: 'Applicabilité non vérifiée.', page: 9,
+          verified: false, verification_status: 'unverified',
+        })]);
+      });
+
+      it('searches every demo corpus for global search and drops non-https or missing links', async () => {
+        demoChunks.query.mockResolvedValueOnce([{ ...row, article_number: null, article_label: 'Page PDF 12', official_url: null }]);
+        const [result] = await demoService().search('vol');
+        expect(demoChunks.query.mock.calls[0][1]).toEqual(['vol', 20, []]);
+        expect(result).toMatchObject({ article_number: '', title: 'Page PDF 12', file_url: null });
+      });
+
+      it('returns nothing for a blank query or another jurisdiction without querying', async () => {
+        await expect(demoService().search('   ')).resolves.toEqual([]);
+        await expect(demoService().search('vol', { jurisdiction: 'FR' as never })).resolves.toEqual([]);
+        expect(demoChunks.query).not.toHaveBeenCalled();
+      });
+
+      it('reads one demo passage by id and answers 404 when it is not in the demo corpus', async () => {
+        demoChunks.query.mockResolvedValueOnce([row]).mockResolvedValueOnce([]);
+        await expect(demoService().getArticle(row.id)).resolves.toMatchObject({ id: row.id, title: 'Article 28', verified: false });
+        expect(demoChunks.query.mock.calls[0][0]).toContain('WHERE c.id = $1::uuid');
+        await expect(demoService().getArticle(row.id)).rejects.toBeInstanceOf(NotFoundException);
+        expect(queryBuilder.getOne).not.toHaveBeenCalled();
+      });
+    });
+
     it('accepts an explicit abstention without citations', async () => {
       const demo = new PublicApiService(search as never, demoChunks as never, sources as never, engine({
         status: 'partial', code: 'insufficient_evidence', answer: 'Aucune réponse fiable.', jurisdictions: ['HT'], limitations: [], citations: [],

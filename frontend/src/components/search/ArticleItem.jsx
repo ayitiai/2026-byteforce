@@ -1,6 +1,8 @@
 import { ArrowUpRight, FileText } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { articleHeading } from '../../lib/articleHeading.js'
 import { useT } from '../../lib/i18n.js'
+import { SHOW_ANSWER_NOTICES } from '../../services/config.js'
 
 const relevanceLabels = {
   high: 'Pertinence élevée',
@@ -20,8 +22,11 @@ export default function ArticleItem({ article }) {
             {article.chapter ? ` · ${article.chapter}` : ''}
           </p>
           <h2 className="mt-2 font-semibold text-fg">
-            {t('Article')} {article.article_number} — {article.title}
+            {articleHeading(article, t('Article'))}
           </h2>
+          {SHOW_ANSWER_NOTICES && article.applicability_note && (
+            <p className="mt-2 text-xs leading-5 text-fg-subtle">{article.applicability_note}</p>
+          )}
           <p className="mt-2 line-clamp-3 text-sm leading-6 text-fg-muted">
             {article.content}
           </p>
