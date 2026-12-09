@@ -25,6 +25,7 @@ from app.demo.constitution_versions import (
     is_amendment,
     select_versions,
 )
+from app.demo.jurisdiction import jurisdiction_signals
 from app.demo.legal_time import FUTURE_VERSION_WARNING, penal_applicability_refusal, temporal_intent
 from app.demo.llm import LLMUnavailable, OllamaClient
 from app.demo.retrieval import CORPORA, DemoRetrievalRepository
@@ -106,11 +107,6 @@ _SOURCE_LABEL = re.compile(r"S\d+")
 _ARTICLE_MENTION = re.compile(r"(?i)\bart(?:icle|\.)\s*(premier|1er|\d+(?:\s*-\s*\d+)?)\b")
 
 
-# Foreign jurisdictions named explicitly: the demo corpus only covers Haitian law.
-_FOREIGN = re.compile(
-    r"(?i)\b(france|français(?:e)?|canada|québec|quebec|canadien(?:ne)?|états[- ]unis|etats[- ]unis|usa|"
-    r"américain(?:e)?|belgique|suisse|dominicaine|dominikani|lafrans|frans|etazini|kanada)\b"
-)
 # Explicit corpus cues: when the user did not pick a corpus, a question that names
 # one is searched in that corpus only (global search otherwise mixes long, unrelated
 # penal OCR pages into constitutional answers). Both cues, or none: global search.
@@ -422,7 +418,9 @@ class DemoAnswerService:
         started = time.perf_counter()
         language = request.language
         corpora = [c for c in (request.corpora or []) if c != "GLOBAL_MULTI_CORPUS_RAG"]
-        if _FOREIGN.search(request.question):
+        # Foreign law only; a nationality, the answer language or a foreigner as the
+        # subject is not a jurisdiction (app/demo/jurisdiction.py).
+        if jurisdiction_signals(request.question).asks_foreign_law:
             return self._abstain(
                 {"jurisdictions": ["HT"], "engine": "rag", "language": language, "search_mode": request.search_mode or "global",
                  "corpora_used": [], "processing": {"retrieval_mode": "hybrid_e5_fts_rrf_demo", "retrieved_documents": 0}},
@@ -434,7 +432,7 @@ class DemoAnswerService:
             await stage("understanding_question")
             understanding = await self._query_understanding.analyze(request.question, language=language)
             if understanding is not None:
-                early = self._understanding_outcome(understanding, language, request.search_mode)
+                early = self._understanding_outcome(understanding, request.question, language, request.search_mode)
                 if early is not None:
                     return early
         # Which version of the law the question needs: current or past penal law is
@@ -805,7 +803,7 @@ class DemoAnswerService:
         french = str(output.get("french", "")).strip()
         return french or question
 
-    def _understanding_outcome(self, understanding, language: str, search_mode: str | None) -> dict | None:
+    def _understanding_outcome(self, understanding, question: str, language: str, search_mode: str | None) -> dict | None:
         """Early answer from the query understanding, or None to continue the pipeline.
 
         Another country's law named explicitly by the user: abstention (the
@@ -815,7 +813,10 @@ class DemoAnswerService:
         base = {"jurisdictions": ["HT"], "engine": "rag", "language": language, "search_mode": search_mode or "global",
                 "corpora_used": [], "processing": {"retrieval_mode": "hybrid_e5_fts_rrf_demo", "retrieved_documents": 0}}
         jurisdiction = understanding.jurisdiction
-        if jurisdiction.explicitly_specified and jurisdiction.primary in {"FR", "US", "DO"}:
+        # The analysis may read a nationality ("nasyonalite dominikèn") as an explicit
+        # country: a question anchored in Haiti is never refused on that basis.
+        anchored = jurisdiction_signals(question).haitian_anchor
+        if jurisdiction.explicitly_specified and jurisdiction.primary in {"FR", "US", "DO"} and not anchored:
             return self._abstain(base, language, "La question vise le droit d'un autre pays ; le corpus de démonstration ne couvre que le droit haïtien.")
         clarification = understanding.clarification
         if clarification.required and self._query_understanding.clarification_enabled:

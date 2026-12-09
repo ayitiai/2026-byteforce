@@ -8,6 +8,7 @@ for the facts ("divorcer en France") makes a question foreign law.
 
 import unittest
 
+from app.demo.jurisdiction import asks_foreign_law, jurisdiction_signals
 from tests.test_demo_answer import passage, run, service
 from tests.test_query_understanding import ANSWER, FakeUnderstanding, analysis, service_with
 
@@ -47,26 +48,21 @@ class HaitianLawIsAnsweredTests(unittest.TestCase):
         self.assertEqual(len(svc._llm.calls), 1)
         self.assertEqual(result["status"], "success")
 
-    @unittest.expectedFailure  # A-1: "française" (nationality) triggers the foreign-law abstention
     def test_french_nationality_is_not_a_jurisdiction(self):
         self.check("nationality_fr")
 
     def test_dominican_nationality_in_creole_is_not_a_jurisdiction(self):
         self.check("nationality_ht")
 
-    @unittest.expectedFailure  # A-1: "en français" (answer language) triggers the abstention
     def test_answer_language_is_not_a_jurisdiction(self):
         self.check("answer_language")
 
-    @unittest.expectedFailure  # A-1: "Américain" (a foreigner as subject) triggers the abstention
     def test_a_foreigner_as_subject_is_not_a_jurisdiction(self):
         self.check("foreigner_subject")
 
-    @unittest.expectedFailure  # A-1: "en France" with a Haitian anchor triggers the abstention
     def test_a_haitian_living_abroad_is_answered(self):
         self.check("haitian_abroad")
 
-    @unittest.expectedFailure  # A-1: a comparison including Haitian law triggers the abstention
     def test_a_comparison_with_haitian_law_is_answered(self):
         self.check("comparison")
 
@@ -90,19 +86,49 @@ class ForeignLawIsRefusedTests(unittest.TestCase):
     def test_french_civil_code(self):
         self.check("code_fr")
 
-    @unittest.expectedFailure  # A-1: "ameriken" (Creole adjective) is not in the pattern
     def test_american_legal_system_in_creole(self):
         self.check("legal_system_ht")
 
-    @unittest.expectedFailure  # A-1: "Saint-Domingue" is not in the pattern
     def test_foreign_city(self):
         self.check("place_city")
+
+
+class JurisdictionSignalsTests(unittest.TestCase):
+    def test_every_haitian_law_question_stays_in_scope(self):
+        for key, question in HAITIAN_LAW_QUESTIONS.items():
+            with self.subTest(key):
+                self.assertFalse(asks_foreign_law(question))
+
+    def test_every_foreign_law_question_is_detected(self):
+        for key, question in FOREIGN_LAW_QUESTIONS.items():
+            with self.subTest(key):
+                self.assertTrue(asks_foreign_law(question))
+
+    def test_language_nationality_and_subject_are_not_jurisdictions(self):
+        for question in ("Réponds en français.", "Reponn an kreyòl.", "Eksplike an franse.",
+                         "Quels sont les droits des Français en Haïti ?", "Un Dominicain peut-il travailler en Haïti ?",
+                         "Comment un Canadien obtient-il un permis de séjour en Haïti ?",
+                         "Kisa lalwa ayisyen di sou nasyonalite fransè ?"):
+            with self.subTest(question):
+                self.assertFalse(asks_foreign_law(question))
+
+    def test_signals_are_reported_separately(self):
+        signals = jurisdiction_signals("Un Haïtien qui vit en France peut-il voter ?")
+        self.assertEqual((signals.foreign_place, signals.foreign_legal_system, signals.haitian_anchor), (True, False, True))
+        signals = jurisdiction_signals("Que prévoit le droit français ?")
+        self.assertEqual((signals.foreign_place, signals.foreign_legal_system, signals.haitian_anchor), (False, True, False))
+
+    def test_more_foreign_law_phrasings(self):
+        for question in ("Quelles sont les lois américaines sur l'immigration ?", "Comment se marier aux États-Unis ?",
+                         "Ki jan pou m divòse Ozetazini ?", "Que dit la Constitution dominicaine sur la nationalité ?",
+                         "Quel est le droit du travail canadien ?", "Comment divorcer au Québec ?"):
+            with self.subTest(question):
+                self.assertTrue(asks_foreign_law(question))
 
 
 class QueryUnderstandingJurisdictionTests(unittest.TestCase):
     """The optional Claude analysis may mark a mentioned nationality as an explicit country."""
 
-    @unittest.expectedFailure  # A-1: Claude's "explicit DO" alone makes a nationality question abstain
     def test_a_nationality_marked_explicit_by_the_analysis_is_still_answered(self):
         understanding = FakeUnderstanding(analysis(jurisdiction={"primary": "DO", "explicitly_specified": True}))
         result = run(service_with(understanding, [passage("a", "13")], ANSWER),
