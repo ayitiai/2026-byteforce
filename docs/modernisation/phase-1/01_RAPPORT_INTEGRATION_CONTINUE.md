@@ -53,6 +53,7 @@ GitHub Actions n'a pas encore exécuté le workflow : cela demande de pousser la
 | `check_retrieval_baseline.py --manifest` avec une empreinte de snapshot modifiée | 1 régression (« corpus snapshot … is not the baseline's »), code de sortie 1 |
 | Contrôles shell du chargement (empreinte, sources, comptes) | Cas nominal accepté ; source inconnue détectée |
 | `test-summary.mjs` sur un journal avec échec et sur un rapport absent | Tableau correct ; test échoué nommé ; avertissement « no report » |
+| `test-summary.mjs` sur les vrais rapports (moteur après fusion avec `fix/jurisdiction-filter`, Jest, Vitest) | 253 réussis + 4 ignorés = 257 ; 318/318 ; 328/328. Une première version comptait les lignes « … ok » et sous-estimait le moteur (164) : des journaux s'intercalent. Elle a été corrigée pour lire la ligne finale d'unittest |
 | Syntaxe YAML | `yaml.safe_load` : 4 jobs |
 
 Les 4 tests ignorés sont des tests d'intégration activés à la demande. Ils exigent un artefact d'extraction, le vrai modèle E5 ou une base locale explicite :
