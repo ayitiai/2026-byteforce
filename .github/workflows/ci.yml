@@ -1,0 +1,111 @@
+# Continuous integration: the three test suites, lint and builds on every push
+# and pull request.
+#
+# No secret is used or needed: the tests fake every provider. Nothing is deployed.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.13"
+  NODE_VERSION: "24"
+
+jobs:
+  ai-engine:
+    name: AI engine — unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: ai-engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: ai-engine/requirements-ci.txt
+      - name: Install test dependencies
+        run: python -m pip install -r requirements-ci.txt
+      - name: Unit tests
+        run: |
+          set -o pipefail
+          python -m unittest discover -s tests -v 2>&1 | tee unittest.log
+      - name: Test summary
+        if: always()
+        run: node ../.github/scripts/test-summary.mjs python "AI engine (unittest)" unittest.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai-engine-unittest-log
+          path: ai-engine/unittest.log
+          retention-days: 14
+
+  backend:
+    name: Backend — lint, build, tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Lint
+        run: npm run lint
+      - name: Build
+        run: npm run build
+      - name: Unit tests
+        run: npm test -- --ci --json --outputFile=jest-report.json
+      - name: Test summary
+        if: always()
+        run: node ../.github/scripts/test-summary.mjs jest "Backend (Jest)" jest-report.json
+      - name: Dependency audit (production)
+        run: npm audit --omit=dev --audit-level=high
+
+  frontend:
+    name: Frontend — lint, i18n, tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Lint
+        run: npm run lint
+      - name: Translation coverage
+        run: npm run i18n:check
+      - name: Unit tests
+        run: npx vitest run --reporter=default --reporter=json --outputFile=vitest-report.json
+      - name: Test summary
+        if: always()
+        run: node ../.github/scripts/test-summary.mjs jest "Frontend (Vitest)" vitest-report.json
+      - name: Production build
+        # Placeholder backend URL: the build validates its format, nothing is deployed.
+        env:
+          VITE_API_BASE_URL: https://api.example.invalid
+        run: npm run build
+      - name: Dependency audit (production)
+        run: npm audit --omit=dev --audit-level=high

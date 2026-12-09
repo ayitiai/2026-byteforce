@@ -1,0 +1,10 @@
+# Unit-test dependencies for CI (Linux runner). The tests never load a real
+# model: sentence-transformers, torch, faster-whisper and Tesseract are imported
+# lazily by the code or faked by the tests, so they are not installed here.
+# The retrieval evaluation job installs requirements-embedding.txt instead.
+-r requirements-test.txt
+anthropic==2.18.0
+av==19.0.2
+numpy==2.5.5
+pypdfium2==4.30.0
+pillow==13.0.0
