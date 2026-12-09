@@ -33,15 +33,22 @@ if (!file || !existsSync(file)) {
   }
 } else if (kind === 'python') {
   const log = readFileSync(file, 'utf8')
-  const count = (pattern) => (log.match(pattern) ?? []).length
-  const passed = count(/ \.\.\. ok$/gm)
-  const skipped = count(/ \.\.\. skipped/gm)
-  const expected = count(/ \.\.\. expected failure$/gm)
-  const failed = count(/^(FAIL|ERROR): /gm) + count(/ \.\.\. unexpected success$/gm)
+  // Counts come from unittest's final lines ("Ran N tests", then "OK (skipped=4)"
+  // or "FAILED (failures=1, errors=2, skipped=4)"): per-test "... ok" lines are
+  // unreliable because log output from the code under test interleaves with them.
   const ran = /^Ran (\d+) tests?/m.exec(log)
-  table({ passed, failed, skipped, expected, total: ran ? Number(ran[1]) : passed + failed + skipped + expected })
+  const status = /^(OK|FAILED)(?: \((.*)\))?\s*$/m.exec(log)
+  if (ran && status) {
+    const field = (name) => Number(new RegExp(`\\b${name}=(\\d+)`).exec(status[2] ?? '')?.[1] ?? 0)
+    const total = Number(ran[1])
+    const failed = field('failures') + field('errors') + field('unexpected successes')
+    const skipped = field('skipped')
+    const expected = field('expected failures')
+    table({ passed: total - failed - skipped - expected, failed, skipped, expected, total })
+  } else {
+    lines.push('⚠️ The test run did not finish (no "Ran N tests" / OK / FAILED line).')
+  }
   for (const match of log.matchAll(/^(FAIL|ERROR): (.+)$/gm)) lines.push(`- ❌ ${match[1]}: ${match[2]}`)
-  if (!ran) lines.push('⚠️ The test run did not finish (no "Ran N tests" line).')
 }
 
 const markdown = `${lines.join('\n')}\n`
