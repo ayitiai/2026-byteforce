@@ -189,7 +189,7 @@ jobs:
           cp "$RUNNER_TEMP/retrieval.json" retrieval-result.json
       - name: Compare with the baseline (fails on any regression)
         working-directory: ai-engine
-        run: python scripts/check_retrieval_baseline.py retrieval-result.json
+        run: python scripts/check_retrieval_baseline.py retrieval-result.json --manifest ../deploy/corpus/MANIFEST.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

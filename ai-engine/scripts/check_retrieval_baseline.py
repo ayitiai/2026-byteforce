@@ -9,7 +9,12 @@ data/evaluations/retrieval_baseline_v1.json:
 Improvements are reported, never fail the gate. Writes a Markdown summary
 (stdout, and $GITHUB_STEP_SUMMARY when set).
 
-Usage: python scripts/check_retrieval_baseline.py RESULT.json [--baseline FILE]
+The baseline is only valid for the corpus snapshot it was measured on: when
+--manifest is given, the run fails if the snapshot SHA-256 or the embedding
+revision in deploy/corpus/MANIFEST.json differ from the baseline's (a new
+corpus needs a new, reviewed baseline, not a silent comparison).
+
+Usage: python scripts/check_retrieval_baseline.py RESULT.json [--baseline FILE] [--manifest FILE]
 """
 
 from __future__ import annotations
@@ -61,14 +66,29 @@ def compare(result: dict, baseline: dict) -> tuple[list[str], list[str], list[st
     return rows, regressions, improvements
 
 
+def snapshot_mismatches(baseline: dict, manifest: dict) -> list[str]:
+    problems = []
+    if manifest.get("sha256") != baseline.get("corpus_snapshot_sha256"):
+        problems.append(f"corpus snapshot {manifest.get('sha256')} is not the baseline's "
+                        f"{baseline.get('corpus_snapshot_sha256')}: regenerate the baseline in a reviewed commit")
+    revision = manifest.get("embedding", {}).get("revision")
+    if revision != baseline.get("embedding", {}).get("revision"):
+        problems.append(f"embedding revision {revision} is not the baseline's "
+                        f"{baseline.get('embedding', {}).get('revision')}: regenerate the baseline")
+    return problems
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("result")
     parser.add_argument("--baseline", default=str(DEFAULT_BASELINE))
+    parser.add_argument("--manifest", help="deploy/corpus/MANIFEST.json of the snapshot that was evaluated")
     args = parser.parse_args()
     result = json.loads(Path(args.result).read_text(encoding="utf-8"))
     baseline = json.loads(Path(args.baseline).read_text(encoding="utf-8"))
     rows, regressions, improvements = compare(result, baseline)
+    if args.manifest:
+        regressions = snapshot_mismatches(baseline, json.loads(Path(args.manifest).read_text(encoding="utf-8"))) + regressions
     lines = [
         "## Retrieval evaluation (gold set, 27 cases)",
         "",
@@ -84,6 +104,7 @@ def main() -> int:
     if improvements and not regressions:
         lines += ["", "Improvements do not update the baseline: change it in a reviewed commit that explains why."]
     report = "\n".join(lines) + "\n"
+    sys.stdout.reconfigure(encoding="utf-8")
     sys.stdout.write(report)
     summary = os.getenv("GITHUB_STEP_SUMMARY")
     if summary:
