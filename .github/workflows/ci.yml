@@ -1,7 +1,9 @@
 # Continuous integration: the three test suites, lint and builds on every push
-# and pull request.
+# and pull request; the retrieval evaluation (gold set) as a regression gate.
 #
-# No secret is used or needed: the tests fake every provider. Nothing is deployed.
+# No secret is used or needed: the tests fake every provider, the evaluation
+# loads the public versioned corpus snapshot into a throwaway database and
+# downloads the public E5 model at its pinned revision. Nothing is deployed.
 name: CI
 
 on:
@@ -19,6 +21,8 @@ concurrency:
 env:
   PYTHON_VERSION: "3.13"
   NODE_VERSION: "24"
+  E5_MODEL: intfloat/multilingual-e5-small
+  E5_REVISION: fd1525a9fd15316a2d503bf26ab031a61d056e98
 
 jobs:
   ai-engine:
@@ -109,3 +113,86 @@ jobs:
         run: npm run build
       - name: Dependency audit (production)
         run: npm audit --omit=dev --audit-level=high
+
+  retrieval-eval:
+    name: Retrieval evaluation — regression gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.7-pg17-trixie
+        env:
+          POSTGRES_PASSWORD: ci-throwaway
+          # The demo repository only accepts a loopback database whose name ends in _test.
+          POSTGRES_DB: juripredict_ci_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d juripredict_ci_test"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+    env:
+      PGHOST: 127.0.0.1
+      PGUSER: postgres
+      PGPASSWORD: ci-throwaway
+      PGDATABASE: juripredict_ci_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: ai-engine/requirements-embedding.txt
+      - name: Install the embedding runtime (CPU PyTorch)
+        working-directory: ai-engine
+        run: |
+          python -m pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements-embedding.txt
+      - name: Cache the E5 model (pinned revision)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/hf
+          key: e5-${{ env.E5_REVISION }}
+      - name: Download the E5 model (public, pinned revision)
+        run: >-
+          python -c "from huggingface_hub import snapshot_download;
+          snapshot_download('${{ env.E5_MODEL }}', revision='${{ env.E5_REVISION }}', cache_dir='$HOME/.cache/hf',
+          ignore_patterns=['onnx/*', 'openvino/*', '*.onnx', 'pytorch_model.bin'])"
+      - name: Load the versioned corpus snapshot (checksum and counts checked)
+        run: |
+          command -v psql || { sudo apt-get update -q && sudo apt-get install -y -q postgresql-client; }
+          psql -v ON_ERROR_STOP=1 -q -f deploy/db/initdb/01-prepare.sql
+          expected="$(sed -n 's/.*"sha256": *"\([0-9a-f]\{64\}\)".*/\1/p' deploy/corpus/MANIFEST.json | head -1)"
+          actual="$(sha256sum deploy/corpus/demo-corpus.sql.gz | cut -d' ' -f1)"
+          [ -n "$expected" ] && [ "$expected" = "$actual" ] || { echo "Corpus checksum mismatch" >&2; exit 1; }
+          gunzip -c deploy/corpus/demo-corpus.sql.gz | psql -v ON_ERROR_STOP=1 -q
+          counts="$(psql -At -F' ' -c "SELECT s.source_key, count(DISTINCT c.id), count(e.chunk_id)
+              FROM demo.source s JOIN demo.chunk c ON c.source_id = s.id LEFT JOIN demo.embedding e ON e.chunk_id = c.id
+             GROUP BY 1 ORDER BY 1")"
+          [ "$(printf '%s\n' "$counts" | grep -c .)" = "$(grep -o '"source_key"' deploy/corpus/MANIFEST.json | wc -l)" ] \
+            || { echo "Loaded sources do not match MANIFEST.json" >&2; exit 1; }
+          printf '%s\n' "$counts" | while read -r key chunks embeddings; do
+            grep -q "\"source_key\" : \"$key\"[^}]*\"chunks\" : $chunks, \"embeddings\" : $embeddings" deploy/corpus/MANIFEST.json \
+              || { echo "Counts for $key do not match MANIFEST.json" >&2; exit 1; }
+            echo "Loaded: $key — $chunks passages"
+          done
+      - name: "Run the evaluation (no LLM, Creole search translations are cached)"
+        working-directory: ai-engine
+        env:
+          AI_ENGINE_DEMO_MODE: unverified_local_demo
+          AI_ENGINE_DATABASE_URL: postgresql://postgres:ci-throwaway@127.0.0.1:5432/juripredict_ci_test
+          AI_ENGINE_EMBEDDING_MODEL_ID: ${{ env.E5_MODEL }}
+          AI_ENGINE_EMBEDDING_MODEL_REVISION: ${{ env.E5_REVISION }}
+          HF_HUB_OFFLINE: "1"
+        run: |
+          cp ../docs/rag-quality/evidence/creole_search_translations.json "$RUNNER_TEMP/translations.json"
+          AI_ENGINE_EMBEDDING_CACHE_DIR="$HOME/.cache/hf" python scripts/eval_retrieval_quality.py \
+            --code-root . --label ci --out "$RUNNER_TEMP/retrieval.json" --translations "$RUNNER_TEMP/translations.json"
+          cp "$RUNNER_TEMP/retrieval.json" retrieval-result.json
+      - name: Compare with the baseline (fails on any regression)
+        working-directory: ai-engine
+        run: python scripts/check_retrieval_baseline.py retrieval-result.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: retrieval-evaluation
+          path: ai-engine/retrieval-result.json
+          retention-days: 30

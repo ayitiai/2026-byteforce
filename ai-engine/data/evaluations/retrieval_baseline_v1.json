@@ -1,0 +1,216 @@
+{
+ "schema_version": "juripredict-retrieval-baseline/v1",
+ "purpose": "Reference retrieval metrics for the CI regression gate (scripts/check_retrieval_baseline.py). Retrieval relevance only: the gold set is labelled by the team, legal review pending.",
+ "measured_on": "2026-12-09",
+ "code_commit": "696597f",
+ "gold_set": "data/evaluations/retrieval_gold_v1.json",
+ "corpus_snapshot_sha256": "4a83d2881544099444eaee854ca78decc6470fc106360c83aae06093d804bbf0",
+ "embedding": {
+  "model": "intfloat/multilingual-e5-small",
+  "revision": "fd1525a9fd15316a2d503bf26ab031a61d056e98"
+ },
+ "creole_translations": "docs/rag-quality/evidence/creole_search_translations.json (cached, no LLM call)",
+ "note": "Identical to docs/rag-quality/evidence/retrieval_final.json (5 Dec 2026). Change only in a reviewed commit that explains why.",
+ "summary": {
+  "all": {
+   "recall_at_5": 0.852,
+   "recall_at_10": 0.87,
+   "context_recall": 0.861,
+   "precision_at_5": 0.274,
+   "mrr": 0.593,
+   "ndcg_at_10": 0.709,
+   "cases": 27
+  },
+  "creole": {
+   "recall_at_5": 0.867,
+   "recall_at_10": 0.867,
+   "context_recall": 0.867,
+   "precision_at_5": 0.28,
+   "mrr": 0.589,
+   "ndcg_at_10": 0.753,
+   "cases": 15
+  },
+  "french": {
+   "recall_at_5": 1.0,
+   "recall_at_10": 1.0,
+   "context_recall": 1.0,
+   "precision_at_5": 0.257,
+   "mrr": 0.679,
+   "ndcg_at_10": 0.76,
+   "cases": 7
+  },
+  "multi_article": {
+   "recall_at_5": 0.667,
+   "recall_at_10": 0.75,
+   "context_recall": 0.708,
+   "precision_at_5": 0.333,
+   "mrr": 0.569,
+   "ndcg_at_10": 0.58,
+   "cases": 6
+  }
+ },
+ "cases": {
+  "ht-arrest-without-warrant": {
+   "recall_at_5": 1.0,
+   "recall_at_10": 1.0,
+   "context_recall": 1.0,
+   "mrr": 0.25
+  },
+  "ht-arrest-no-reason-given": {
+   "recall_at_5": 1.0,
+   "recall_at_10": 1.0,
+   "context_recall": 1.0,
+   "mrr": 1.0
+  },
+  "ht-rights-at-arrest": {
+   "recall_at_5": 1.0,
+   "recall_at_10": 1.0,
+   "context_recall": 1.0,
+   "mrr": 0.5
+  },
+  "ht-prison-without-trial": {
+   "recall_at_5": 1.0,
+   "recall_at_10": 1.0,
+   "context_recall": 1.0,
+   "mrr": 1.0
+  },
+  "ht-48-hours-before-judge": {
+   "recall_at_5": 1.0,
+   "recall_at_10": 1.0,
+   "context_recall": 1.0,
+   "mrr": 1.0
+  },
+  "ht-theft-law": {
+   "recall_at_5": 1.0,
+   "recall_at_10": 1.0,
+   "context_recall": 1.0,
+   "mrr": 0.5
+  },
+  "ht-typo-arrest": {
+   "recall_at_5": 1.0,
+   "recall_at_10": 1.0,
+   "context_recall": 1.0,
+   "mrr": 0.5
+  },
+  "ht-codeswitch-arrest": {
+   "recall_at_5": 1.0,
+   "recall_at_10": 1.0,
+   "context_recall": 1.0,
+   "mrr": 0.5
+  },
+  "ht-president-age": {
+   "recall_at_5": 1.0,
+   "recall_at_10": 1.0,
+   "context_recall": 1.0,
+   "mrr": 0.3333333333333333
+  },
+  "ht-pm-choice": {
+   "recall_at_5": 1.0,
+   "recall_at_10": 1.0,
+   "context_recall": 1.0,
+   "mrr": 0.25
+  },
+  "ht-mandate-length": {
+   "recall_at_5": 0.0,
+   "recall_at_10": 0.0,
+   "context_recall": 0.0,
+   "mrr": 0.0
+  },
+  "ht-capital": {
+   "recall_at_5": 1.0,
+   "recall_at_10": 1.0,
+   "context_recall": 1.0,
+   "mrr": 1.0
+  },
+  "ht-three-powers": {
+   "recall_at_5": 1.0,
+   "recall_at_10": 1.0,
+   "context_recall": 1.0,
+   "mrr": 1.0
+  },
+  "ht-penal-legality": {
+   "recall_at_5": 0.0,
+   "recall_at_10": 0.0,
+   "context_recall": 0.0,
+   "mrr": 0.0
+  },
+  "fr-multi-arrest-rights-duties-remedy": {
+   "recall_at_5": 0.0,
+   "recall_at_10": 0.5,
+   "context_recall": 0.25,
+   "mrr": 0.16666666666666666
+  },
+  "ht-multi-arrest-rights-duties-remedy": {
+   "recall_at_5": 1.0,
+   "recall_at_10": 1.0,
+   "context_recall": 1.0,
+   "mrr": 1.0
+  },
+  "fr-multi-age-and-pm": {
+   "recall_at_5": 0.5,
+   "recall_at_10": 0.5,
+   "context_recall": 0.5,
+   "mrr": 0.5
+  },
+  "fr-multi-conditions-and-mandate": {
+   "recall_at_5": 0.5,
+   "recall_at_10": 0.5,
+   "context_recall": 0.5,
+   "mrr": 0.25
+  },
+  "fr-multi-cross-document": {
+   "recall_at_5": 1.0,
+   "recall_at_10": 1.0,
+   "context_recall": 1.0,
+   "mrr": 0.5
+  },
+  "fr-multi-explicit-three": {
+   "recall_at_5": 1.0,
+   "recall_at_10": 1.0,
+   "context_recall": 1.0,
+   "mrr": 1.0
+  },
+  "fr-president-conditions": {
+   "recall_at_5": 1.0,
+   "recall_at_10": 1.0,
+   "context_recall": 1.0,
+   "mrr": 0.5
+  },
+  "fr-capital": {
+   "recall_at_5": 1.0,
+   "recall_at_10": 1.0,
+   "context_recall": 1.0,
+   "mrr": 0.5
+  },
+  "fr-explicit-135": {
+   "recall_at_5": 1.0,
+   "recall_at_10": 1.0,
+   "context_recall": 1.0,
+   "mrr": 1.0
+  },
+  "fr-penal-legality": {
+   "recall_at_5": 1.0,
+   "recall_at_10": 1.0,
+   "context_recall": 1.0,
+   "mrr": 1.0
+  },
+  "fr-penal-strict": {
+   "recall_at_5": 1.0,
+   "recall_at_10": 1.0,
+   "context_recall": 1.0,
+   "mrr": 0.25
+  },
+  "fr-arrest-without-warrant": {
+   "recall_at_5": 1.0,
+   "recall_at_10": 1.0,
+   "context_recall": 1.0,
+   "mrr": 0.5
+  },
+  "fr-theft-penalty": {
+   "recall_at_5": 1.0,
+   "recall_at_10": 1.0,
+   "context_recall": 1.0,
+   "mrr": 1.0
+  }
+ }
+}
