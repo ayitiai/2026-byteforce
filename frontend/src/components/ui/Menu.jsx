@@ -172,7 +172,7 @@ export default function Menu({ label, trigger, items, header, footer, placement 
                       )}
                     </span>
                     {isRadio && item.checked && (
-                      <Check size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
+                      <Check size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-link" />
                     )}
                     {isCheckbox && (
                       <span

@@ -30,7 +30,7 @@ function Navigation({ onNavigate }) {
                   className={({ isActive }) =>
                     cx(
                       'flex h-9 items-center gap-2.5 rounded-lg px-3 text-sm transition-colors',
-                      isActive ? 'bg-primary-soft font-medium text-primary' : 'text-fg-muted hover:bg-hover hover:text-fg',
+                      isActive ? 'bg-primary-soft font-medium text-link' : 'text-fg-muted hover:bg-hover hover:text-fg',
                     )
                   }
                 >

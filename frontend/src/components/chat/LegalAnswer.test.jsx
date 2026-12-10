@@ -9,7 +9,7 @@ import { PREFERENCE_DEFAULTS, usePreferences } from '../../stores/preferences.st
 import CorpusSelector from './CorpusSelector.jsx'
 import Message from './Message.jsx'
 
-// Answer notices are hidden by default (VITE_SHOW_ANSWER_NOTICES); these tests
+// Answer notices can be hidden (VITE_SHOW_ANSWER_NOTICES='false'); these tests
 // cover both states.
 const flags = vi.hoisted(() => ({ notices: true }))
 vi.mock('../../services/config.js', async (importOriginal) => ({
@@ -142,10 +142,63 @@ describe('multi-corpus answer', () => {
     expect(within(dialog).getByRole('link', { name: /Ouvrir le document à cette page/ })).toHaveAttribute('href', 'https://example.org/constitution.pdf#page=12')
   })
 
+  it('opens the cited source from its marker in the text, and leaves unknown numbers as text', async () => {
+    const user = userEvent.setup()
+    renderMessage({ ...message, content: 'Un fait **établi [1]**, puis [1, 2] et [7].' })
+    expect(screen.getAllByRole('button', { name: 'Voir la source [1] : Constitution haïtienne · Art. 24' })).toHaveLength(2)
+    expect(screen.queryByRole('button', { name: /source \[7\]/ })).not.toBeInTheDocument()
+    expect(screen.getByText(/\[7\]/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Voir la source [2] : Code pénal haïtien · Art. 1' }))
+    expect(await screen.findByRole('dialog', { name: 'Code pénal haïtien · Art. 1' })).toBeInTheDocument()
+  })
+
+  it('keeps markers as plain text when the answer has no source', () => {
+    renderMessage({ ...message, content: 'Sans source [1].', citations: [] })
+    expect(screen.getByText('Sans source [1].')).toBeVisible()
+  })
+
+  it('shortens a long excerpt until it is asked for', async () => {
+    const user = userEvent.setup()
+    renderMessage({ ...message, citations: [{ ...message.citations[0], content_excerpt: 'Texte de test. '.repeat(60) }] })
+    const button = screen.getByRole('button', { name: 'Lire tout l’extrait' })
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+    await user.click(button)
+    expect(screen.getByRole('button', { name: 'Réduire l’extrait' })).toHaveAttribute('aria-expanded', 'true')
+  })
+
   it('says when a Pro answer has no source, and keeps a partial answer visible', () => {
     renderMessage({ id: 'a2', role: 'assistant', content: '', createdAt: now, engine: 'rag', partial: true, citations: [] })
     expect(screen.getByText(/Réponse partielle/)).toBeInTheDocument()
     expect(screen.getByText(/Aucune source n’a été retrouvée/)).toBeInTheDocument()
+  })
+})
+
+describe('reliability state', () => {
+  it('labels an answer whose text is not in force', () => {
+    renderMessage({ id: 'r', role: 'assistant', content: 'Réponse', createdAt: now, engine: 'rag', citations: [{ id: 's', document: 'Code pénal', article: '1' }], warnings: [{ type: 'not_in_force', message: 'Texte publié mais non en vigueur.' }] })
+    expect(screen.getByText('Texte peut-être non applicable aujourd’hui')).toBeVisible()
+  })
+
+  it('presents a refusal as such, not as a partial or unsourced answer', () => {
+    renderMessage({ id: 'r', role: 'assistant', content: 'Les sources ne permettent pas de répondre.', createdAt: now, engine: 'rag', citations: [], partial: true, abstained: true })
+    expect(screen.getByText('Pas de réponse fiable dans les textes disponibles')).toBeVisible()
+    expect(screen.queryByText(/Réponse partielle|Aucune source n’a été retrouvée/)).not.toBeInTheDocument()
+  })
+})
+
+describe('reliability notices come before the answer', () => {
+  const precedes = (first, second) => Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING)
+  const base = { id: 'p', role: 'assistant', content: 'Texte de la réponse', createdAt: now, engine: 'rag', citations: [{ id: 's', document: 'Code pénal', article: '1' }] }
+
+  it.each([
+    ['partial', { partial: true }, /Réponse partielle/],
+    ['without source', { citations: [] }, /Aucune source n’a été retrouvée/],
+    ['Standard', { engine: 'pretrained', citations: [] }, /Réponse Standard, rédigée sans recherche/],
+    ['possibly repealed', { warnings: [{ type: 'outdated', message: 'Voir la loi récente.' }] }, /Voir la loi récente/],
+  ])('%s', (_name, changes, notice) => {
+    renderMessage({ ...base, ...changes })
+    expect(screen.getByText(notice)).toBeVisible()
+    expect(precedes(screen.getByText(notice), screen.getByText('Texte de la réponse'))).toBe(true)
   })
 })
 
@@ -159,15 +212,16 @@ describe('regenerated answer notices', () => {
   it('shows warnings and limitations on a first answer', () => {
     renderMessage(base)
     expect(screen.getByText('Corpus non vérifié.')).toBeVisible()
-    expect(screen.queryByText('Avertissements et limites (2)')).not.toBeInTheDocument()
+    expect(screen.queryByText('Limites de cette réponse (2)')).not.toBeInTheDocument()
   })
 
-  it('folds them behind one line on a regenerated answer, one click away', async () => {
-    renderMessage({ ...base, regenerated: true })
-    const summary = screen.getByText('Avertissements et limites (2)')
+  it('folds them on a regenerated answer, but never a specific warning', async () => {
+    renderMessage({ ...base, regenerated: true, warnings: [...base.warnings, { type: 'not_in_force', message: 'Texte non en vigueur.' }] })
+    expect(screen.getByText('Texte non en vigueur.')).toBeVisible()
+    const summary = screen.getByText('Limites de cette réponse (2)')
     expect(screen.getByText('Corpus non vérifié.')).not.toBeVisible()
+    expect(screen.getByText('Vérifiez le texte officiel.')).not.toBeVisible()
     await userEvent.click(summary)
-    expect(screen.getByText('Corpus non vérifié.')).toBeVisible()
     expect(screen.getByText('Vérifiez le texte officiel.')).toBeVisible()
   })
 })
@@ -228,7 +282,7 @@ describe('Claude post-processing', () => {
   })
 })
 
-describe('answer notices hidden (default for the jury demo)', () => {
+describe('answer notices hidden (VITE_SHOW_ANSWER_NOTICES set to false)', () => {
   beforeEach(() => { flags.notices = false })
   afterEach(() => { flags.notices = true })
 
@@ -240,12 +294,17 @@ describe('answer notices hidden (default for the jury demo)', () => {
       limitations: ['Vérifiez le texte officiel.'],
       originalContent: 'Il faut 35 ans.', postprocessing: { provider: 'claude', tasks: ['translate'], models: [] },
     })
-    expect(screen.getByText('Il faut 35 ans [1].')).toBeVisible()
+    expect(screen.getByText(/Il faut 35 ans/)).toHaveTextContent('Il faut 35 ans [1].')
     expect(screen.getByRole('region', { name: 'Sources juridiques' })).toHaveTextContent('Constitution haïtienne')
     for (const text of ['Corpus non vérifié.', 'Vérifiez le texte officiel.', 'Non vérifiée', 'Réponse de démonstration', 'Texte d’origine en français']) {
       expect(screen.queryByText(text)).not.toBeInTheDocument()
     }
     expect(screen.queryByText(/Réponse partielle/)).not.toBeInTheDocument()
+  })
+
+  it('shows no reliability state either', () => {
+    renderMessage({ id: 'r', role: 'assistant', content: 'Réponse', createdAt: now, engine: 'rag', citations: [] })
+    expect(screen.queryByText('Sans source documentaire')).not.toBeInTheDocument()
   })
 
   it('does not add the no-source notice either', () => {

@@ -28,6 +28,18 @@ import { usePreferences } from '../stores/preferences.store.js'
 import { useUi } from '../stores/ui.store.js'
 
 const NEAR_BOTTOM = 120
+
+/**
+ * Shows the latest exchange from its question: the view goes down until the
+ * question reaches the top, never further, so an answer is read from its start.
+ * It never moves up, which would pull back a reader who is already further down.
+ */
+function showLatestExchange(container, behavior) {
+  const question = [...container.querySelectorAll('[data-message-role="user"]')].at(-1)
+  const bottom = container.scrollHeight - container.clientHeight
+  const top = question ? Math.min(question.offsetTop - 16, bottom) : bottom
+  if (top > container.scrollTop) container.scrollTo({ top, behavior })
+}
 const DEFAULT_TITLE = 'JuriPredict AI — Droit haïtien'
 
 function ChatHeaderActions({ conversation, ephemeral }) {
@@ -85,7 +97,7 @@ function PendingIndicator() {
     ? t('En attente de la réponse du service…')
     : seconds < 20
       ? t('Rédaction de la réponse à partir des articles retrouvés…')
-      : t('Le modèle local rédige toujours la réponse ; cela peut prendre une à deux minutes.')
+      : t('La réponse est longue à préparer ; cela peut prendre une à deux minutes.')
   return (
     <div className="flex animate-fade-in items-center gap-3 text-sm text-fg-muted">
       <span className="flex gap-1" aria-hidden="true">
@@ -199,18 +211,18 @@ function ChatView({ conversationId }) {
 
   const title = conversation?.title
   useEffect(() => {
-    document.title = title ? `${title} · JuriPredict` : DEFAULT_TITLE
+    document.title = `${title ?? t('Assistant juridique')} · JuriPredict`
     return () => {
       document.title = DEFAULT_TITLE
     }
-  }, [title])
+  }, [title, t])
 
-  // Follow new content while the reader is at the bottom, and always after sending.
+  // Follow new content while the reader is near the end, and always after sending.
   useLayoutEffect(() => {
     const container = scrollRef.current
     if (!container || !messages.length) return
     if (nearBottomRef.current || lastMessage?.role === 'user') {
-      container.scrollTo({ top: container.scrollHeight, behavior: messages.length > 1 ? 'smooth' : 'auto' })
+      showLatestExchange(container, messages.length > 1 ? 'smooth' : 'auto')
     }
   }, [messages.length, lastMessage?.role, pending, error])
 
@@ -220,7 +232,7 @@ function ChatView({ conversationId }) {
   useLayoutEffect(() => {
     const container = scrollRef.current
     if (!container || !streamedLength || !nearBottomRef.current) return
-    container.scrollTop = container.scrollHeight
+    showLatestExchange(container, 'auto')
   }, [streamedLength])
 
   function handleScroll() {
@@ -264,6 +276,7 @@ function ChatView({ conversationId }) {
       pending={pending}
       onSubmit={submit}
       onStop={() => stopGeneration(conversationId)}
+      compact={messages.length > 0}
       // Voice transcripts are saved to the conversation: not available when ephemeral.
       onStartVoice={ephemeral ? undefined : () => openVoiceSession(conversationId)}
       tools={<CorpusSelector />}
@@ -316,21 +329,23 @@ function ChatView({ conversationId }) {
       </div>
 
       {messages.length > 0 && (
-        <div className="relative shrink-0 px-3 pb-3 print:hidden sm:px-4">
+        <div className="relative shrink-0 px-3 pb-1.5 print:hidden sm:px-4 sm:pb-3">
           {!nearBottom && (
             <IconButton
               label={t('Aller en bas de la conversation')}
               tooltip={false}
               onClick={() => scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' })}
-              className="absolute -top-12 left-1/2 -translate-x-1/2 rounded-full border border-line bg-surface shadow-pop"
+              round
+              className="absolute -top-12 left-1/2 -translate-x-1/2 border border-line bg-surface shadow-pop"
             >
               <ArrowDown size={17} aria-hidden="true" />
             </IconButton>
           )}
           <div className="mx-auto max-w-(--jp-content-width)">
             {composer}
-            <p className="mt-2 text-center text-xs text-fg-subtle">
-              {t('JuriPredict peut se tromper. Vérifiez toute référence dans les textes officiels ; ceci n’est pas un avis juridique.')}
+            <p className="mt-1 text-center text-xs text-fg-subtle sm:mt-2">
+              <span className="sm:hidden">{t('Peut se tromper. Pas un avis juridique.')}</span>
+              <span className="hidden sm:inline">{t('JuriPredict peut se tromper. Vérifiez toute référence dans les textes officiels ; ceci n’est pas un avis juridique.')}</span>
             </p>
           </div>
         </div>
@@ -339,7 +354,7 @@ function ChatView({ conversationId }) {
       {dragging && (
         <div className="pointer-events-none absolute inset-0 z-10 grid animate-fade-in place-items-center bg-canvas/85">
           <div className="flex flex-col items-center gap-2 rounded-3xl border-2 border-dashed border-primary px-10 py-8 text-center">
-            <Upload size={26} aria-hidden="true" className="text-primary" />
+            <Upload size={26} aria-hidden="true" className="text-link" />
             <p className="font-medium text-fg">{t('Déposez vos fichiers')}</p>
             <p className="text-sm text-fg-muted">{t('PDF, Word (.docx), TXT ou MD · 10 Mo max · un document par question.')}</p>
           </div>

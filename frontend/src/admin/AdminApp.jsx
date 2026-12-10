@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { SearchX, ShieldAlert } from 'lucide-react'
 import { lazy, useState } from 'react'
 import { Route, Routes } from 'react-router-dom'
@@ -10,6 +11,13 @@ import AdminGuard from './AdminGuard.jsx'
 import AdminShell from './AdminShell.jsx'
 import { useAdminAccess } from './core/access.js'
 import { ADMIN_ROUTES } from './navigation.js'
+
+// Only the Control Center uses it: kept out of the public pages' first load.
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: { retry: 1, refetchOnWindowFocus: false },
+  },
+})
 
 const PAGES = ADMIN_ROUTES.map(({ path, permission, load, page }) => ({
   path,
@@ -37,6 +45,7 @@ export default function AdminApp() {
   const theme = useResolvedTheme()
 
   return (
+    <QueryClientProvider client={queryClient}>
     <div data-theme={theme === 'light' ? 'admin-light' : 'admin'} className="relative min-h-dvh bg-canvas text-fg">
       <OverlayRootContext value={overlayRoot}>
         <AdminGuard>
@@ -57,5 +66,6 @@ export default function AdminApp() {
         <div ref={setOverlayRoot} />
       </OverlayRootContext>
     </div>
+    </QueryClientProvider>
   )
 }

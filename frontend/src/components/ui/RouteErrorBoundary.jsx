@@ -22,36 +22,27 @@ const COPY = {
   },
 }
 
-// Surfaces: `themed` inside the app shell (tokens), `dark` on the navy public
-// layout, `light` for standalone pages without a themed ancestor.
-const SURFACES = {
-  themed: { box: 'text-fg', muted: 'text-fg-muted', icon: 'bg-warning-soft text-fg', link: 'text-primary' },
-  dark: { box: 'text-white', muted: 'text-slate-300', icon: 'bg-white/10 text-info', link: 'text-info' },
-  light: { box: 'text-navy', muted: 'text-slate-600', icon: 'bg-amber-100 text-amber-900', link: 'text-brand' },
-}
-
-function ErrorScreen({ kind, surface, className }) {
+function ErrorScreen({ kind, className }) {
   const t = useT()
   const copy = COPY[kind]
-  const tone = SURFACES[surface] ?? SURFACES.light
   const Icon = kind === 'offline' ? WifiOff : AlertTriangle
   return (
-    <div role="alert" className={cx('flex flex-1 flex-col items-center justify-center px-6 py-16 text-center', tone.box, className)}>
-      <span className={cx('grid size-12 place-items-center rounded-2xl', tone.icon)}>
+    <div role="alert" className={cx('flex flex-1 flex-col items-center justify-center px-6 py-16 text-center', 'text-fg', className)}>
+      <span className="grid size-12 place-items-center rounded-2xl bg-warning-soft text-fg">
         <Icon size={22} aria-hidden="true" />
       </span>
       <h1 className="mt-5 max-w-md text-balance font-heading text-xl font-bold tracking-tight">{t(copy.title)}</h1>
-      <p className={cx('mt-2 max-w-md text-sm leading-6', tone.muted)}>{t(copy.body)}</p>
+      <p className="mt-2 max-w-md text-sm leading-6 text-fg-muted">{t(copy.body)}</p>
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand px-5 text-sm font-semibold text-white transition hover:bg-brand/90"
+          className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-on-primary transition hover:bg-primary-hover"
         >
           <RefreshCw size={16} aria-hidden="true" /> {t(copy.action)}
         </button>
         {/* A plain link, not the router: the router tree is what failed. */}
-        <a href="/" className={cx('inline-flex h-11 items-center px-3 text-sm font-semibold underline-offset-4 hover:underline', tone.link)}>
+        <a href="/" className="inline-flex h-11 items-center px-3 text-sm font-semibold text-link underline-offset-4 hover:underline">
           {t('Retour à l’accueil')}
         </a>
       </div>
@@ -84,6 +75,6 @@ export default class RouteErrorBoundary extends Component {
 
   render() {
     if (!this.state.error) return this.props.children
-    return <ErrorScreen kind={describeAppError(this.state.error)} surface={this.props.surface} className={this.props.className} />
+    return <ErrorScreen kind={describeAppError(this.state.error)} className={this.props.className} />
   }
 }

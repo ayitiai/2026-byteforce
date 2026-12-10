@@ -20,7 +20,7 @@ function Highlight({ text, match }) {
   return (
     <>
       {chars.slice(0, match.start).join('')}
-      <mark className="rounded bg-primary-soft px-0.5 text-primary">
+      <mark className="rounded bg-primary-soft px-0.5 text-link">
         {chars.slice(match.start, match.start + match.length).join('')}
       </mark>
       {chars.slice(match.start + match.length).join('')}
@@ -174,7 +174,7 @@ function SearchPanel({ onClose }) {
           <button
             type="button"
             onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
-            className="mx-auto mt-2 block rounded-lg px-3 py-1.5 text-sm font-medium text-primary hover:bg-primary-soft"
+            className="mx-auto mt-2 block rounded-lg px-3 py-1.5 text-sm font-medium text-link hover:bg-primary-soft"
           >
             {t('Afficher plus de résultats')}
           </button>

@@ -52,7 +52,7 @@ const dictionarySource = sources['/src/lib/i18n.ht.js']
 const declaredKeys = [...(dictionarySource ?? '').matchAll(/^\s+'((?:\\.|[^'])*)'\s*:/gm)].map((match) => match[1])
 const duplicateKeys = declaredKeys.filter((key, index) => declaredKeys.indexOf(key) !== index)
 const untranslatedValues = Object.entries(HT).filter(([key, value]) => key === value).map(([key]) => key).sort()
-const intentionalSameText = ['Kreyòl ayisyen', 'Markdown', 'Pipeline RAG', 'Skills', 'Tout', 'p.']
+const intentionalSameText = ['Kreyòl ayisyen', 'Markdown', 'Pipeline RAG', 'Tout', 'p.']
 
 describe('Haitian Creole dictionary', () => {
   it('translates every French string passed to t() in the application', () => {

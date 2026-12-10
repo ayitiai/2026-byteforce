@@ -6,7 +6,7 @@ async function loadAuth({ session, refreshResult }) {
   const refreshSession = vi.fn().mockResolvedValue(refreshResult)
   vi.doMock('./config.js', () => ({ SUPABASE_URL: 'https://auth.test', SUPABASE_ANON_KEY: 'public-anon-key' }))
   vi.doMock('@supabase/supabase-js', () => ({
-    createClient: vi.fn(() => ({ auth: { getSession, refreshSession } })),
+    createClient: vi.fn(() => ({ auth: { getSession, refreshSession, onAuthStateChange: vi.fn() } })),
   }))
   return { ...(await import('./auth.js')), getSession, refreshSession }
 }

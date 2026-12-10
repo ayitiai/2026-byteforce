@@ -136,7 +136,7 @@ describe('requestAnswer (POST /api/v1/answers)', () => {
   it('never shows server details of a 5xx error', async () => {
     respond(500, { detail: 'Traceback: secret stack' })
     const error = await ask().catch((caught) => caught)
-    expect(error.message).toBe('Le service est momentanément indisponible. (erreur 500)')
+    expect(error.message).toBe('Le service est momentanément indisponible. Réessayez dans un instant. (erreur 500)')
     expect(error.detail).toBe('Traceback: secret stack')
   })
 
@@ -144,7 +144,7 @@ describe('requestAnswer (POST /api/v1/answers)', () => {
     respond(401, { detail: 'jwt expired' })
     await expect(ask()).rejects.toMatchObject({ kind: 'unauthorized', message: expect.stringMatching(/Reconnectez-vous/) })
     respond(404, {})
-    await expect(ask()).rejects.toThrow('Le service de réponses n’est pas configuré sur le serveur. (erreur 404)')
+    await expect(ask()).rejects.toThrow('L’assistant n’est pas encore disponible. (erreur 404)')
   })
 
   it('sends the session token when the user is signed in', async () => {
@@ -154,9 +154,14 @@ describe('requestAnswer (POST /api/v1/answers)', () => {
     expect(fetchMock.mock.calls[0][1].headers).toMatchObject({ Authorization: 'Bearer token-123' })
   })
 
+  it('never shows the internal vocabulary of the API', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ detail: "L'API prend en charge les corpus PENAL." }), { status: 400 }))
+    await expect(ask()).rejects.toMatchObject({ message: 'La demande n’a pas pu être traitée. (erreur 400)', detail: expect.stringContaining('API') })
+  })
+
   it('reports an unreachable server', async () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'))
-    await expect(ask()).rejects.toThrow(/Impossible de joindre le serveur/)
+    await expect(ask()).rejects.toThrow(/Le service est injoignable/)
   })
 
   it('stops quietly when the caller aborts', async () => {

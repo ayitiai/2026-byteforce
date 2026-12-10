@@ -5,7 +5,7 @@ import { mockAnswer } from './mocks.js'
 
 function waitFor(ms, signal) {
   return new Promise((resolve, reject) => {
-    const aborted = () => reject(new ApiError('aborted', 'La requête a été arrêtée.'))
+    const aborted = () => reject(new ApiError('aborted', 'Vous avez arrêté la demande.'))
     if (signal?.aborted) return aborted()
     const timer = setTimeout(resolve, ms)
     signal?.addEventListener('abort', () => {
@@ -79,6 +79,8 @@ export function toAnswer(result, { demo = false, engine, language, searchMode, c
     partial,
     // The engine asks for a precision instead of answering (query understanding).
     ...(result.code === 'clarification_required' ? { clarification: true } : {}),
+    // The engine refuses to answer: its texts do not cover the question.
+    ...(result.code === 'insufficient_evidence' ? { abstained: true } : {}),
     demo,
   }
 }
@@ -219,7 +221,7 @@ export async function requestAnswer({
     body,
     signal,
     timeout: ANSWER_TIMEOUT_MS,
-    notFoundMessage: 'Le service de réponses n’est pas configuré sur le serveur.',
+    notFoundMessage: 'L’assistant n’est pas encore disponible.',
   })
   return toAnswer(result, context)
 }
@@ -273,7 +275,7 @@ async function streamAnswer(payload, { signal, onProgress }) {
 
 async function analyzeDocument({ question, language, files, signal, context }) {
   if (files.length > 1) {
-    throw new ApiError('invalid_request', 'Joignez un seul document par question : il sera analysé au regard du corpus juridique.')
+    throw new ApiError('invalid_request', 'Joignez un seul document par question : il sera comparé aux textes juridiques.')
   }
   const form = new FormData()
   if (question?.trim()) form.append('question', question.trim())
@@ -284,7 +286,7 @@ async function analyzeDocument({ question, language, files, signal, context }) {
     body: form,
     signal,
     timeout: ANSWER_TIMEOUT_MS,
-    notFoundMessage: 'L’analyse de documents n’est pas configurée sur le serveur.',
+    notFoundMessage: 'L’analyse de documents n’est pas encore disponible.',
   })
   return toAnswer(result, context)
 }

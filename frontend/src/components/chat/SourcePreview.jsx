@@ -2,7 +2,7 @@ import { BookOpenText, ExternalLink, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { documentUrl, formatCitationDate, normalizeCitation } from '../../lib/citations.js'
 import { answerLanguage } from '../../lib/engines.js'
-import { useT } from '../../lib/i18n.js'
+import { translateError, useT } from '../../lib/i18n.js'
 import { jurisdictionLabel } from '../../lib/jurisdictions.js'
 import { explainText } from '../../services/api.js'
 import { SHOW_ANSWER_NOTICES } from '../../services/config.js'
@@ -22,7 +22,7 @@ const DOCUMENT_TYPES = {
 }
 
 function Field({ label, children }) {
-  if (children === '' || children === null || children === undefined) return null
+  if (children === '' || children === null || children === undefined || children === false) return null
   return (
     <div className="grid gap-0.5 py-1.5 sm:grid-cols-[12rem_1fr] sm:gap-3">
       <dt className="text-xs font-medium text-fg-muted">{label}</dt>
@@ -64,7 +64,7 @@ function SourceExplanation({ text, reference }) {
         </Button>
       )}
       {state.status === 'error' && (
-        <p role="alert" className="mt-2 text-sm text-danger">{state.error}</p>
+        <p role="alert" className="mt-2 text-sm text-danger">{translateError(t, state.error)}</p>
       )}
       {state.status === 'done' && (
         <div className="rounded-xl border border-line bg-surface px-3.5 py-3">
@@ -125,7 +125,7 @@ export default function SourcePreview({ citation, open, onClose }) {
             className={
               c.quoteType === 'paraphrase'
                 ? 'rounded-xl bg-surface-2 px-3.5 py-2.5 text-sm italic leading-relaxed text-fg'
-                : 'rounded-r-xl border-l-4 border-primary bg-surface-2 px-3.5 py-2.5 font-serif text-sm leading-relaxed text-fg'
+                : 'rounded-r-xl border-l-4 border-primary bg-surface-2 px-3.5 py-2.5 legal-text text-fg'
             }
           >
             {c.quoteType === 'paraphrase' ? c.excerpt : `« ${c.excerpt} »`}
@@ -171,7 +171,7 @@ export default function SourcePreview({ citation, open, onClose }) {
             href={href}
             target="_blank"
             rel="noreferrer noopener"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-link hover:underline"
           >
             {t(c.page ? 'Ouvrir le document à cette page' : 'Ouvrir le document')} <ExternalLink size={13} aria-hidden="true" />
           </a>

@@ -9,9 +9,9 @@ export default function SignInPrompt({ next = '/assistant', questionKept = false
   return (
     <section
       aria-labelledby="sign-in-prompt-title"
-      className="rounded-3xl border border-line bg-surface p-5 text-center shadow-sm sm:p-6"
+      className="rounded-3xl border border-line bg-surface p-5 text-center sm:p-6"
     >
-      <span className="mx-auto grid size-10 place-items-center rounded-2xl bg-primary/10 text-primary">
+      <span className="mx-auto grid size-10 place-items-center rounded-2xl bg-primary/10 text-link">
         <LogIn size={18} aria-hidden="true" />
       </span>
       <h2 id="sign-in-prompt-title" className="mt-3 text-base font-semibold text-fg">
@@ -20,7 +20,7 @@ export default function SignInPrompt({ next = '/assistant', questionKept = false
       <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-fg-muted">
         {questionKept
           ? t('Votre question est conservée : elle sera dans la zone de saisie après la connexion.')
-          : t('L’assistant est réservé aux comptes JuriPredict. La base juridique et les ressources restent accessibles sans compte.')}
+          : t('L’assistant est réservé aux comptes JuriPredict. La recherche juridique et les textes restent accessibles sans compte.')}
       </p>
       <div className="mt-4 flex flex-col justify-center gap-2 sm:flex-row">
         <Link

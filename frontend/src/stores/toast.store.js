@@ -14,12 +14,12 @@ export const useToasts = create((set, get) => ({
 
 /**
  * Shows a transient notification.
- * @param {{ title: string, description?: string, tone?: 'info' | 'success' | 'warning' | 'danger', duration?: number }} toast
+ * @param {{ title: string, description?: string, tone?: 'info' | 'success' | 'warning' | 'danger', duration?: number, action?: { label: string, onSelect: () => void } }} toast
  */
-export function toast({ title, description, tone = 'info', duration = DEFAULT_DURATION }) {
+export function toast({ title, description, tone = 'info', duration = DEFAULT_DURATION, action }) {
   const id = crypto.randomUUID()
   useToasts.setState(({ toasts }) => ({
-    toasts: [...toasts.slice(-3), { id, title, description, tone }],
+    toasts: [...toasts.slice(-3), { id, title, description, tone, action }],
   }))
   if (duration > 0) {
     timers.set(id, setTimeout(() => useToasts.getState().dismiss(id), duration))

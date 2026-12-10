@@ -19,13 +19,12 @@ export default function Layout() {
   const setMenuOpen = (open) => setMenuPath(open ? pathname : null)
   const signedIn = useSession((state) => Boolean(state.user))
   const t = useT()
-  // « Assistant IA » already leads to the signed-in space: no second link to it.
+  // The logo leads home and « Poser une question » to the assistant: no second link to either.
   const navLinks = [
-    { to: '/', label: t('Accueil') },
-    { to: '/assistant', label: t('Assistant IA') },
-    { to: '/base-juridique', label: t('Base juridique') },
-    { to: '/ressources', label: t('Ressources') },
-    ...(signedIn ? [] : [{ to: '/connexion', label: t('Connexion') }]),
+    { to: '/base-juridique', label: t('Recherche juridique') },
+    { to: '/ressources', label: t('Textes et ressources') },
+    { to: '/a-propos', label: t('À propos') },
+    ...(signedIn ? [] : [{ to: '/connexion', label: t('Se connecter') }]),
   ]
 
   // Escape closes the mobile menu and returns focus to its toggle.
@@ -50,15 +49,15 @@ export default function Layout() {
   }, [pathname, hash])
 
   return (
-    <div className="jp-on-dark flex min-h-dvh flex-col overflow-x-hidden bg-navy text-slate-200">
+    <div className="flex min-h-dvh flex-col overflow-x-hidden bg-canvas text-fg">
       <a
         href="#contenu"
-        className="sr-only z-50 rounded-md bg-white px-4 py-2 text-navy focus:not-sr-only focus:absolute focus:left-4 focus:top-4"
+        className="sr-only z-50 rounded-md bg-surface px-4 py-2 text-fg focus:not-sr-only focus:absolute focus:left-4 focus:top-4"
       >
         {t('Aller au contenu')}
       </a>
-      <AppStatusBanner surface="dark" />
-      <header className="sticky top-0 z-40 border-b border-white/8 bg-navy/95 text-white backdrop-blur supports-[backdrop-filter]:bg-navy/90">
+      <AppStatusBanner />
+      <header className="sticky top-0 z-40 border-b border-line bg-canvas text-fg">
         <nav
           aria-label={t('Navigation principale')}
           className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3.5 sm:px-6 lg:px-8"
@@ -67,7 +66,7 @@ export default function Layout() {
             to="/"
             end
             onClick={() => setMenuOpen(false)}
-            className="flex shrink-0 items-center gap-3 rounded-xl px-1 py-1 transition hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-info"
+            className="flex shrink-0 items-center gap-3 rounded-xl px-1 py-1 transition hover:opacity-95"
           >
             <LogoMark className="size-10" />
             <img
@@ -75,13 +74,13 @@ export default function Layout() {
               alt="JuriPredict AI"
               width="220"
               height="40"
-              className="h-6 w-auto max-w-36 object-contain brightness-0 invert sm:max-w-44"
+              className="h-6 w-auto max-w-36 object-contain jp-wordmark sm:max-w-44"
             />
           </NavLink>
 
           <button
             type="button"
-            className="rounded-xl p-2.5 text-white transition hover:bg-white/10 md:hidden"
+            className="rounded-xl p-2.5 text-fg transition hover:bg-hover lg:hidden"
             aria-expanded={menuOpen}
             aria-controls="navigation-links"
             aria-label={menuOpen ? t('Fermer le menu') : t('Ouvrir le menu')}
@@ -92,19 +91,18 @@ export default function Layout() {
 
           <div
             id="navigation-links"
-            className={`${menuOpen ? 'flex' : 'hidden'} w-full flex-col gap-1 rounded-2xl border border-white/10 bg-navy-2/95 p-2 shadow-xl md:flex md:w-auto md:flex-row md:items-center md:gap-1 md:border-0 md:bg-transparent md:p-0 md:shadow-none`}
+            className={`${menuOpen ? 'flex' : 'hidden'} w-full flex-col gap-1 rounded-2xl border border-line bg-surface p-2 lg:flex lg:w-auto lg:flex-row lg:items-center lg:gap-1 lg:border-0 lg:bg-transparent lg:p-0`}
           >
             {navLinks.map(({ to, label }) => (
               <NavLink
                 key={to}
                 to={to}
-                end={to === '/'}
                 onClick={() => setMenuOpen(false)}
                 className={({ isActive }) =>
                   `relative rounded-xl px-3.5 py-2.5 text-sm font-medium transition duration-200 ${
                     isActive
-                      ? 'bg-white/8 text-info md:bg-transparent md:after:absolute md:after:-bottom-2 md:after:left-3.5 md:after:right-3.5 md:after:h-0.5 md:after:rounded-full md:after:bg-info'
-                      : 'text-slate-200 hover:bg-white/8 hover:text-white'
+                      ? 'bg-hover text-link lg:bg-transparent lg:after:absolute lg:after:-bottom-2 lg:after:left-3.5 lg:after:right-3.5 lg:after:h-0.5 lg:after:rounded-full lg:after:bg-primary'
+                      : 'text-fg hover:bg-hover hover:text-fg'
                   }`
                 }
               >
@@ -114,16 +112,16 @@ export default function Layout() {
             <NavLink
               to="/assistant"
               onClick={() => setMenuOpen(false)}
-              className="mt-1 inline-flex items-center justify-center rounded-xl bg-info px-4 py-2.5 text-sm font-semibold text-navy shadow-[0_12px_30px_rgba(18,199,176,0.24)] transition hover:bg-info-hover md:hidden"
+              className="mt-1 inline-flex items-center justify-center rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary transition hover:bg-primary-hover lg:hidden"
             >
               {t('Poser une question')}
             </NavLink>
           </div>
 
-          <div className="hidden md:flex md:items-center md:justify-end">
+          <div className="hidden lg:flex lg:items-center lg:justify-end">
             <NavLink
               to="/assistant"
-              className="inline-flex items-center justify-center rounded-xl bg-info px-5 py-2.5 text-sm font-semibold text-navy shadow-[0_12px_30px_rgba(18,199,176,0.28)] transition hover:-translate-y-0.5 hover:bg-info-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-info"
+              className="inline-flex items-center justify-center rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary transition hover:bg-primary-hover"
             >
               {t('Poser une question')}
             </NavLink>
@@ -133,12 +131,12 @@ export default function Layout() {
 
       <main
         id="contenu"
-        className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-8 text-slate-200 sm:px-6 sm:py-10 lg:px-8"
+        className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-8 text-fg sm:px-6 sm:py-10 lg:px-8"
       >
-        <RouteErrorBoundary resetKey={pathname} surface="dark">
+        <RouteErrorBoundary resetKey={pathname}>
           {/* The loader fills the viewport so the footer is not painted first and
               then pushed down when the page arrives (CLS 0.58 on /ressources before). */}
-          <Suspense fallback={<PageLoader className="min-h-dvh text-slate-300" />}>
+          <Suspense fallback={<PageLoader className="min-h-dvh text-fg-muted" />}>
             <Outlet />
           </Suspense>
         </RouteErrorBoundary>

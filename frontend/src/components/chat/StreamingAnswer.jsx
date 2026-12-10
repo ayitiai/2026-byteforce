@@ -6,8 +6,8 @@ import { SHOW_ANSWER_NOTICES } from '../../services/config.js'
 const STREAM_STAGES = {
   translating_question: 'Traduction de la question pour la recherche…',
   retrieving: 'Recherche des articles…',
-  retrieved: 'Articles retrouvés ; le modèle local les lit avant d’écrire…',
-  generating: 'Le modèle local lit les articles avant d’écrire…',
+  retrieved: 'Articles retrouvés ; lecture avant de répondre…',
+  generating: 'Lecture des articles avant de répondre…',
   generated: 'Vérification des citations…',
   validating_citations: 'Vérification des citations…',
   translating_answer: 'Traduction de la réponse en créole (peut prendre plusieurs minutes)…',

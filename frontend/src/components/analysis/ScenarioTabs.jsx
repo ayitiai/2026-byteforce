@@ -10,11 +10,11 @@ export default function ScenarioTabs({ scenarios = [] }) {
   const selectedIndex = Math.min(activeIndex, scenarios.length - 1)
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <div className="overflow-hidden rounded-xl border border-line bg-surface">
       <div
         role="tablist"
         aria-label={t('Scénarios d’analyse')}
-        className="flex flex-wrap gap-1 border-b border-slate-200 px-3 pt-3"
+        className="flex flex-wrap gap-1 border-b border-line px-3 pt-3"
       >
         {scenarios.map((scenario, index) => (
           <button
@@ -27,8 +27,8 @@ export default function ScenarioTabs({ scenarios = [] }) {
             onClick={() => setActiveIndex(index)}
             className={`rounded-t-lg px-4 py-2 text-sm transition ${
               selectedIndex === index
-                ? 'border-b-2 border-brand font-semibold text-brand'
-                : 'text-slate-600 hover:bg-slate-50'
+                ? 'border-b-2 border-primary font-semibold text-link'
+                : 'text-fg-muted hover:bg-hover'
             }`}
           >
             {scenario.title}
@@ -39,7 +39,7 @@ export default function ScenarioTabs({ scenarios = [] }) {
         id="scenario-panel"
         role="tabpanel"
         aria-labelledby={`scenario-tab-${selectedIndex}`}
-        className="min-h-24 p-5 text-sm leading-6 text-slate-700"
+        className="min-h-24 p-5 text-sm leading-6 text-fg"
       >
         {scenarios[selectedIndex].description}
       </p>

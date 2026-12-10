@@ -1,4 +1,4 @@
-import { Database, Info, Keyboard, Monitor, Moon, Palette, Sparkles, Sun, Trash2, Download } from 'lucide-react'
+import { Database, Info, Keyboard, Monitor, Moon, Palette, SlidersHorizontal, Sun, Trash2, Download } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { cx } from '../../lib/cx.js'
@@ -25,7 +25,7 @@ const APP_VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev
 
 const TABS = [
   { id: 'general', label: 'Général', icon: Palette },
-  { id: 'personalization', label: 'Personnalisation', icon: Sparkles },
+  { id: 'personalization', label: 'Personnalisation', icon: SlidersHorizontal },
   { id: 'data', label: 'Données', icon: Database },
   { id: 'shortcuts', label: 'Raccourcis', icon: Keyboard },
   { id: 'about', label: 'À propos', icon: Info },
@@ -80,7 +80,7 @@ function Switch({ id, label, checked, onChange }) {
     >
       <span
         className={cx(
-          'absolute top-0.5 size-5 rounded-full bg-white shadow transition-transform',
+          'absolute top-0.5 size-5 rounded-full bg-white transition-transform',
           checked ? 'translate-x-5.5' : 'translate-x-0.5',
         )}
       />
@@ -110,7 +110,7 @@ function GeneralSettings() {
               onClick={() => setPreference('theme', id)}
               className={cx(
                 'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm transition-colors',
-                theme === id ? 'bg-surface font-medium text-fg shadow-sm' : 'text-fg-muted hover:text-fg',
+                theme === id ? 'bg-surface font-medium text-fg ' : 'text-fg-muted hover:text-fg',
               )}
             >
               <Icon size={15} aria-hidden="true" /> {t(label)}
@@ -256,7 +256,7 @@ function DataSettings() {
   return (
     <div>
       <p className="mb-2 rounded-xl border border-line bg-surface-2 p-3 text-xs leading-relaxed text-fg-muted">
-        {t('Vos conversations, votre bibliothèque et vos préférences restent dans ce navigateur. Elles ne sont pas synchronisées et peuvent être effacées à tout moment. Évitez d’y enregistrer des documents confidentiels.')}
+        {t('Vos conversations, vos enregistrements et vos préférences restent dans ce navigateur. Elles ne sont pas synchronisées et peuvent être effacées à tout moment. Évitez d’y enregistrer des documents confidentiels.')}
       </p>
       <Row
         label={t('Enregistrer l’historique')}
@@ -265,7 +265,7 @@ function DataSettings() {
       >
         <Switch id="jp-history" label={t('Enregistrer l’historique')} checked={history} onChange={(value) => setPreference('history', value)} />
       </Row>
-      <Row label={t('Exporter mes données')} description={t('Conversations, bibliothèque et préférences au format JSON.')}>
+      <Row label={t('Exporter mes données')} description={t('Conversations, enregistrements et préférences au format JSON.')}>
         <Button
           size="sm"
           onClick={() => {
@@ -298,7 +298,7 @@ function DataSettings() {
       />
       <Row
         label={t('Effacer toutes mes données locales')}
-        description={t('Conversations, bibliothèque, préférences et profil en attente, sur cet appareil uniquement.')}
+        description={t('Conversations, enregistrements, préférences et profil en attente, sur cet appareil uniquement.')}
       >
         <Button size="sm" className="text-danger" onClick={() => setClearAllOpen(true)}>
           <Trash2 size={15} aria-hidden="true" /> {t('Tout effacer')}
@@ -309,7 +309,7 @@ function DataSettings() {
         onClose={() => setClearAllOpen(false)}
         danger
         title={t('Effacer toutes vos données locales ?')}
-        description={t('Cette action supprime de ce navigateur vos conversations, votre bibliothèque, vos préférences et votre profil en attente. Elle ne supprime rien sur votre compte ni sur le serveur.')}
+        description={t('Cette action supprime de ce navigateur vos conversations, vos enregistrements, vos préférences et votre profil en attente. Elle ne supprime rien sur votre compte ni sur le serveur.')}
         confirmLabel={t('Tout effacer')}
         onConfirm={() => {
           allConversations.forEach(({ id }) => stopGeneration(id))
@@ -358,7 +358,7 @@ function AboutSettings({ onNavigate }) {
       <p>
         {t('Les conversations et préférences sont conservées dans ce navigateur ; elles ne sont pas synchronisées avec votre compte.')}
       </p>
-      <Link to="/ressources" onClick={onNavigate} className="inline-block font-medium text-primary hover:underline">
+      <Link to="/ressources" onClick={onNavigate} className="inline-block font-medium text-link hover:underline">
         {t('Sources juridiques officielles')}
       </Link>
     </div>

@@ -25,7 +25,7 @@ export default function ConversationItem({ conversation }) {
       >
         <span className="truncate">{conversation.title}</span>
         {pending && (
-          <LoaderCircle size={14} className="ml-auto shrink-0 animate-spin text-primary" aria-label={t('Réponse en cours')} />
+          <LoaderCircle size={14} className="ml-auto shrink-0 animate-spin text-link" aria-label={t('Réponse en cours')} />
         )}
       </NavLink>
       <Menu

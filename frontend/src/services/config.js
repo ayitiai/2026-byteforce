@@ -66,6 +66,6 @@ export const SUPPORT_EMAIL_ACTIVE = import.meta.env.VITE_SUPPORT_EMAIL_ACTIVE ==
 
 // Answer notices (demo badge, "non vérifiée" badges, warnings, limitations,
 // partial / no-source notices, French original under a Kreyòl translation, warnings
-// read aloud). Hidden unless VITE_SHOW_ANSWER_NOTICES='true' (owner's decision for
-// the jury demo, 2026-12-08). The data stays in the answers and the exports.
-export const SHOW_ANSWER_NOTICES = import.meta.env.VITE_SHOW_ANSWER_NOTICES === 'true'
+// read aloud). Shown by default (owner's decision, 2026-12-10); only the exact
+// string 'false' hides them. The data stays in the answers and the exports.
+export const SHOW_ANSWER_NOTICES = import.meta.env.VITE_SHOW_ANSWER_NOTICES !== 'false'

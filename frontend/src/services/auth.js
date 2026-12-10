@@ -2,6 +2,8 @@ import { SUPABASE_ANON_KEY, SUPABASE_URL } from './config.js'
 
 // Profile answered before a Google sign-up, applied after the OAuth redirect.
 const PENDING_PROFILE_KEY = 'juripredict.pendingProfile'
+// Set when the session was opened by a password reset link (this tab only).
+const RECOVERY_KEY = 'juripredict.passwordRecovery'
 
 export function isAuthConfigured() {
   return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY)
@@ -15,11 +17,17 @@ let clientPromise = null
 // Loaded on demand so the Supabase library stays out of the main bundle.
 async function getClient() {
   if (!isAuthConfigured()) throw new Error(AUTH_NOT_CONFIGURED)
-  clientPromise ??= import('@supabase/supabase-js').then(({ createClient }) =>
-    createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  clientPromise ??= import('@supabase/supabase-js').then(({ createClient }) => {
+    const client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       auth: { flowType: 'pkce', persistSession: true, detectSessionInUrl: true },
-    }),
-  )
+    })
+    // Registered at once: Supabase announces a reset link only while it reads the URL.
+    client.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') sessionStorage.setItem(RECOVERY_KEY, '1')
+      if (event === 'SIGNED_OUT') sessionStorage.removeItem(RECOVERY_KEY)
+    })
+    return client
+  })
   return clientPromise
 }
 
@@ -30,15 +38,18 @@ const MESSAGES = [
   [/factor|friendly name/i, 'La double authentification n’a pas pu être préparée. Rechargez la page pour recommencer.'],
   [/already registered|already exists/i, 'Un compte existe déjà avec ce courriel. Connectez-vous plutôt.'],
   [/password should be at least/i, 'Le mot de passe est trop court.'],
-  [/rate limit|too many/i, 'Trop de tentatives. Patientez quelques minutes avant de réessayer.'],
-  [/provider is not enabled|unsupported provider/i, 'Ce mode de connexion n’est pas encore activé sur le serveur.'],
+  [/should be different from the old/i, 'Choisissez un mot de passe différent de l’ancien.'],
+  [/weak|password should contain/i, 'Ce mot de passe est trop simple. Ajoutez des lettres, des chiffres et des symboles.'],
+  [/session missing|session_not_found|jwt expired/i, 'Le lien a expiré. Demandez-en un nouveau.'],
+  [/rate limit|too many|for security purposes/i, 'Trop de tentatives. Patientez quelques minutes avant de réessayer.'],
+  [/provider is not enabled|unsupported provider/i, 'Ce mode de connexion n’est pas encore activé.'],
   [/failed to fetch|network/i, 'Impossible de joindre le service de connexion. Vérifiez votre connexion internet.'],
 ]
 
-function toFrenchError(error) {
+function toFrenchError(error, fallback = 'La connexion a échoué. Réessayez dans un instant.') {
   const message = error?.message ?? ''
   const match = MESSAGES.find(([pattern]) => pattern.test(message))
-  return new Error(match ? match[1] : 'La connexion a échoué. Réessayez dans un instant.')
+  return new Error(match ? match[1] : fallback)
 }
 
 function callbackUrl(next) {
@@ -64,13 +75,18 @@ export async function signInWithGoogle({ next = '/assistant', profile } = {}) {
   }
 }
 
-export async function signInWithGithub({ next = '/assistant' } = {}) {
+/** Same as Google, sign-up profile included. */
+export async function signInWithGithub({ next = '/assistant', profile } = {}) {
   const supabase = await getClient()
+  if (profile) sessionStorage.setItem(PENDING_PROFILE_KEY, JSON.stringify(profile))
   const { error } = await supabase.auth.signInWithOAuth({
     provider: 'github',
     options: { redirectTo: callbackUrl(next) },
   })
-  if (error) throw toFrenchError(error)
+  if (error) {
+    sessionStorage.removeItem(PENDING_PROFILE_KEY)
+    throw toFrenchError(error)
+  }
 }
 
 export async function signInWithPassword({ email, password }) {
@@ -92,11 +108,50 @@ export async function signUpWithPassword({ email, password, profile }) {
   return { user: data.user, needsConfirmation: !data.session }
 }
 
+/**
+ * Emails a reset link that comes back through /auth/callback. The result never
+ * tells whether the account exists: an unknown address is not an error.
+ */
+export async function requestPasswordReset(email) {
+  const supabase = await getClient()
+  const { error } = await supabase.auth.resetPasswordForEmail(String(email).trim(), { redirectTo: callbackUrl(NEW_PASSWORD_PATH) })
+  if (error) throw toFrenchError(error, 'La demande n’a pas pu être envoyée. Réessayez dans un instant.')
+}
+
+export const NEW_PASSWORD_PATH = '/nouveau-mot-de-passe'
+
+/** True when a reset link opened this session (see getClient). */
+export function isPasswordRecovery() {
+  return sessionStorage.getItem(RECOVERY_KEY) === '1'
+}
+
+/**
+ * Sets a new password after a reset link, then closes the account's other
+ * sessions. Accounts with a second factor must confirm it first (`mfa_required`).
+ */
+export async function updatePassword({ password, code = '' }) {
+  if (!isPasswordRecovery()) throw new Error('Le lien a expiré. Demandez-en un nouveau.')
+  const supabase = await getClient()
+  if (code) await verifyTotp({ code })
+  const { error } = await supabase.auth.updateUser({ password })
+  if (error) {
+    if (error.code === 'insufficient_aal' || /aal2/i.test(error.message ?? '')) {
+      throw Object.assign(new Error('Saisissez le code de votre application de double authentification.'), { code: 'mfa_required' })
+    }
+    throw toFrenchError(error, 'Le mot de passe n’a pas pu être modifié. Réessayez dans un instant.')
+  }
+  sessionStorage.removeItem(RECOVERY_KEY)
+  // The password is already changed: a failure here must not look like one.
+  await supabase.auth.signOut({ scope: 'others' }).catch(() => {})
+}
+
 /** Called on /auth/callback: confirms the session and saves a pending sign-up profile. */
 export async function completeSignIn() {
   const supabase = await getClient()
   const { data, error } = await supabase.auth.getSession()
   if (error) throw toFrenchError(error)
+  // Lets Supabase announce a reset link (a zero-delay timer queued while reading the URL).
+  await new Promise((resolve) => setTimeout(resolve))
   if (!data.session) throw new Error('La connexion n’a pas abouti. Recommencez depuis la page de connexion.')
 
   const pending = sessionStorage.getItem(PENDING_PROFILE_KEY)
@@ -132,6 +187,18 @@ export function watchSession(callback) {
   return () => {
     cancelled = true
     subscription?.unsubscribe()
+  }
+}
+
+/**
+ * Whether this browser holds a Supabase session, without loading the library or
+ * reading its content. Only a display hint until the real session check answers.
+ */
+export function hasStoredSession() {
+  try {
+    return Object.keys(localStorage).some((key) => /^sb-.+-auth-token(?:\.0)?$/.test(key))
+  } catch {
+    return false
   }
 }
 

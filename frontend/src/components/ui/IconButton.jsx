@@ -3,10 +3,10 @@ import Tooltip from './Tooltip.jsx'
 
 // Touch screens get 44px targets (platform guidelines), whatever the visual size.
 const SIZES = {
-  sm: 'size-8 rounded-lg pointer-coarse:size-11',
-  md: 'size-9 rounded-xl pointer-coarse:size-11',
-  lg: 'size-10 rounded-xl pointer-coarse:size-11',
-  xl: 'size-14 rounded-xl',
+  sm: 'size-8 pointer-coarse:size-11',
+  md: 'size-9 pointer-coarse:size-11',
+  lg: 'size-10 pointer-coarse:size-11',
+  xl: 'size-14',
 }
 
 // Color sets are exclusive, so callers never need `!important` overrides.
@@ -19,7 +19,7 @@ const TONES = {
   muted: 'bg-hover text-fg-subtle',
 }
 
-/** Square icon-only button; `label` is both its accessible name and tooltip. */
+/** Icon-only button, square or `round`; `label` is both its accessible name and tooltip. */
 export default function IconButton({
   label,
   shortcut,
@@ -28,6 +28,7 @@ export default function IconButton({
   size = 'md',
   tone = 'default',
   active = false,
+  round = false,
   className,
   children,
   type = 'button',
@@ -43,6 +44,7 @@ export default function IconButton({
           TONES[tone] ?? TONES.default,
           active && tone === 'default' && 'bg-hover text-fg',
           SIZES[size],
+          round ? 'rounded-full' : size === 'sm' ? 'rounded-lg' : 'rounded-xl',
           className,
         )}
         {...props}

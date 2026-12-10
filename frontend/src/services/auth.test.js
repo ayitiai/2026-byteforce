@@ -6,13 +6,16 @@ const auth = {
   signInWithPassword: vi.fn(),
   getSession: vi.fn(),
   updateUser: vi.fn(),
+  resetPasswordForEmail: vi.fn(),
+  signOut: vi.fn(),
 }
+const authListeners = []
 const mfa = { listFactors: vi.fn(), unenroll: vi.fn(), enroll: vi.fn() }
 
 vi.mock('./config.js', () => ({ SUPABASE_URL: 'https://projet.supabase.co', SUPABASE_ANON_KEY: 'cle-publique' }))
-vi.mock('@supabase/supabase-js', () => ({ createClient: vi.fn(() => ({ auth: { ...auth, mfa } })) }))
+vi.mock('@supabase/supabase-js', () => ({ createClient: vi.fn(() => ({ auth: { ...auth, mfa, onAuthStateChange: (listener) => { authListeners.push(listener); return { data: { subscription: { unsubscribe() {} } } } } } })) }))
 
-const { completeSignIn, enrollTotp, signInWithGoogle, signInWithPassword, signUpWithPassword } = await import('./auth.js')
+const { completeSignIn, enrollTotp, isPasswordRecovery, requestPasswordReset, signInWithGithub, signInWithGoogle, signInWithPassword, signUpWithPassword, updatePassword } = await import('./auth.js')
 
 beforeEach(() => {
   Object.values(auth).forEach((fn) => fn.mockReset())
@@ -21,6 +24,15 @@ beforeEach(() => {
 })
 
 describe('auth service (Supabase)', () => {
+  it('keeps the sign-up profile for GitHub too, and drops it when sign-in cannot start', async () => {
+    auth.signInWithOAuth.mockResolvedValueOnce({ error: null })
+    await signInWithGithub({ profile: { account_type: 'citizen' } })
+    expect(JSON.parse(sessionStorage.getItem('juripredict.pendingProfile'))).toEqual({ account_type: 'citizen' })
+    auth.signInWithOAuth.mockResolvedValueOnce({ error: new Error('provider is not enabled') })
+    await expect(signInWithGithub({ profile: { account_type: 'citizen' } })).rejects.toThrow('Ce mode de connexion n’est pas encore activé.')
+    expect(sessionStorage.getItem('juripredict.pendingProfile')).toBeNull()
+  })
+
   it('starts Google sign-in with a callback URL and keeps the sign-up profile for later', async () => {
     auth.signInWithOAuth.mockResolvedValue({ error: null })
     await signInWithGoogle({ next: '/assistant', profile: { account_type: 'student' } })
@@ -83,5 +95,51 @@ describe('auth service (Supabase)', () => {
     mfa.listFactors.mockResolvedValue({ data: { all: [] }, error: null })
     mfa.enroll.mockResolvedValue({ data: null, error: { message: 'A factor with the friendly name "" for this user already exists' } })
     await expect(enrollTotp()).rejects.toThrow('La double authentification n’a pas pu être préparée. Rechargez la page pour recommencer.')
+  })
+})
+
+describe('password reset', () => {
+  const recover = async () => {
+    auth.resetPasswordForEmail.mockResolvedValue({ error: null })
+    await requestPasswordReset('a@b.org') // creates the client and its listener
+    authListeners.forEach((listener) => listener('PASSWORD_RECOVERY', {}))
+  }
+
+  it('sends a link back to the new password page', async () => {
+    auth.resetPasswordForEmail.mockResolvedValue({ error: null })
+    await requestPasswordReset(' a@b.org ')
+    expect(auth.resetPasswordForEmail).toHaveBeenCalledWith('a@b.org', {
+      redirectTo: `${window.location.origin}/auth/callback?next=%2Fnouveau-mot-de-passe`,
+    })
+  })
+
+  it('refuses to change the password of an ordinary session', async () => {
+    auth.updateUser.mockClear()
+    expect(isPasswordRecovery()).toBe(false)
+    await expect(updatePassword({ password: 'nouveau-secret' })).rejects.toThrow('Le lien a expiré')
+    expect(auth.updateUser).not.toHaveBeenCalled()
+  })
+
+  it('changes the password once after a reset link and closes the other sessions', async () => {
+    await recover()
+    auth.updateUser.mockResolvedValue({ error: null })
+    auth.signOut.mockResolvedValue({ error: null })
+    await updatePassword({ password: 'nouveau-secret' })
+    expect(auth.updateUser).toHaveBeenCalledWith({ password: 'nouveau-secret' })
+    expect(auth.signOut).toHaveBeenCalledWith({ scope: 'others' })
+    expect(isPasswordRecovery()).toBe(false)
+  })
+
+  it('asks for the second factor when the account has one', async () => {
+    await recover()
+    auth.updateUser.mockResolvedValue({ error: { code: 'insufficient_aal', message: 'AAL2 session is required' } })
+    await expect(updatePassword({ password: 'nouveau-secret' })).rejects.toMatchObject({ code: 'mfa_required' })
+    expect(isPasswordRecovery()).toBe(true)
+  })
+
+  it('drops the permission when the user signs out', async () => {
+    await recover()
+    authListeners.forEach((listener) => listener('SIGNED_OUT', null))
+    expect(isPasswordRecovery()).toBe(false)
   })
 })

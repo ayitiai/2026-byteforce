@@ -278,7 +278,7 @@ function VerificationNotice() {
   const t = useT()
   return (
     <p className="mb-4 flex gap-2 rounded-2xl border border-line bg-surface p-3 text-sm leading-relaxed text-fg-muted">
-      <Info size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
+      <Info size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-link" />
       <span>{t('La vérification porte sur l’authenticité et la version du texte source. Elle ne valide jamais une interprétation générée par l’IA.')}</span>
     </p>
   )

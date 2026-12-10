@@ -7,27 +7,28 @@ import {
   COUNTRIES,
   EMPTY_PROFILE,
   GOVERNMENT_KINDS,
+  isEmail,
   PROFESSIONS,
   profilePayload,
   STUDY_YEARS,
   validateProfile,
 } from '../../lib/registration.js'
-import { signInWithGoogle, signUpWithPassword } from '../../services/auth.js'
+import { signInWithGithub, signInWithGoogle, signUpWithPassword } from '../../services/auth.js'
 import { usePreferences } from '../../stores/preferences.store.js'
 import { useT } from '../../lib/i18n.js'
-import { Divider, Field, GoogleButton, Notice, PasswordField, SubmitButton } from './fields.jsx'
+import { Divider, Field, GitHubButton, GoogleButton, Notice, PasswordField, SubmitButton } from './fields.jsx'
 
 function AccountTypePicker({ value, error, onChange }) {
   const t = useT()
   return (
     <fieldset>
-      <legend className="mb-3 text-sm font-medium text-slate-700">{t('Vous êtes…')}</legend>
+      <legend className="mb-3 text-sm font-medium text-fg">{t('Vous êtes…')}</legend>
       <div role="radiogroup" aria-describedby={error ? 'account-type-error' : undefined} className="grid gap-2 sm:grid-cols-2">
         {ACCOUNT_TYPES.map(({ id, label, description }) => (
           <label
             key={id}
-            className={`flex cursor-pointer gap-3 rounded-xl border p-3 transition has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-brand/20 ${
-              value === id ? 'border-brand bg-brand/5' : 'border-slate-200 hover:border-slate-300'
+            className={`flex cursor-pointer gap-3 rounded-xl border p-3 transition has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary/20 ${
+              value === id ? 'border-primary bg-primary-soft' : 'border-line hover:border-line-strong'
             }`}
           >
             <input
@@ -36,16 +37,16 @@ function AccountTypePicker({ value, error, onChange }) {
               value={id}
               checked={value === id}
               onChange={() => onChange(id)}
-              className="mt-0.5 size-4 shrink-0 accent-brand"
+              className="mt-0.5 size-4 shrink-0 accent-primary"
             />
             <span>
-              <span className="block text-sm font-semibold text-navy">{t(label)}</span>
-              <span className="block text-xs leading-5 text-slate-500">{t(description)}</span>
+              <span className="block text-sm font-semibold text-fg">{t(label)}</span>
+              <span className="block text-xs leading-5 text-fg-muted">{t(description)}</span>
             </span>
           </label>
         ))}
       </div>
-      {error && <p id="account-type-error" className="mt-2 text-xs text-red-600">{t(error)}</p>}
+      {error && <p id="account-type-error" className="mt-2 text-xs text-danger">{t(error)}</p>}
     </fieldset>
   )
 }
@@ -60,17 +61,24 @@ function Options({ items, placeholder }) {
   )
 }
 
-function ProfileStep({ profile, errors, onChange, onContinue }) {
+function ProfileStep({ profile, errors, pending, submitLabel, onChange, onConsentChange, onSubmit }) {
   const t = useT()
   const type = accountType(profile.accountType)
   const set = (key) => (event) => onChange({ [key]: event.target.value })
 
   return (
-    <form noValidate onSubmit={(event) => { event.preventDefault(); onContinue() }} className="space-y-5">
+    <form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (!pending) onSubmit(Boolean(new FormData(event.currentTarget).get('consent')))
+      }}
+      className="space-y-5"
+    >
       <AccountTypePicker value={profile.accountType} error={errors.accountType} onChange={(accountType) => onChange({ accountType })} />
 
       {type && (
-        <div className="space-y-5 border-t border-slate-100 pt-5">
+        <div className="space-y-5 border-t border-line pt-5">
           <Field id="fullName" label="Nom complet" autoComplete="name" value={profile.fullName} onChange={set('fullName')} error={errors.fullName} />
 
           {profile.accountType === 'student' && (
@@ -92,8 +100,8 @@ function ProfileStep({ profile, errors, onChange, onContinue }) {
           )}
 
           {type.organization && (
-            <section aria-labelledby="organization-heading" className="space-y-5 rounded-2xl border border-slate-200 bg-slate-50 p-4">
-              <h3 id="organization-heading" className="flex items-center gap-2 text-sm font-semibold text-navy">
+            <section aria-labelledby="organization-heading" className="space-y-5 rounded-2xl border border-line bg-surface-2 p-4">
+              <h3 id="organization-heading" className="flex items-center gap-2 text-sm font-semibold text-fg">
                 {profile.accountType === 'government' ? <Landmark size={16} aria-hidden="true" /> : <Building2 size={16} aria-hidden="true" />}
                 {t('Votre organisme')}
               </h3>
@@ -131,146 +139,132 @@ function ProfileStep({ profile, errors, onChange, onContinue }) {
         </div>
       )}
 
-      <SubmitButton icon={ArrowRight}>Continuer</SubmitButton>
+      <div>
+        <label className="flex gap-2.5 text-sm leading-6 text-fg-muted">
+          <input id="consent" type="checkbox" name="consent" className="mt-1 size-4 shrink-0 accent-primary" aria-invalid={errors.consent ? true : undefined} aria-describedby={errors.consent ? 'consent-error' : undefined} onChange={onConsentChange} />
+          <span>
+            {t('J’ai lu l’')}<Link to="/avertissement-juridique" target="_blank" rel="noopener noreferrer" className="font-semibold text-link hover:underline">{t('avertissement juridique')}</Link> :{' '}
+            {t('JuriPredict informe mais ne remplace pas un avocat.')}
+          </span>
+        </label>
+        {errors.consent && <p id="consent-error" className="mt-1.5 text-xs text-danger">{t(errors.consent)}</p>}
+      </div>
+
+      <SubmitButton loading={pending} icon={UserPlus}>{submitLabel}</SubmitButton>
     </form>
   )
 }
 
-function CredentialsStep({ profile, onBack, onDone }) {
-  const t = useT()
-  const type = accountType(profile.accountType)
-  const [pending, setPending] = useState('')
-  const [error, setError] = useState('')
+/** First step: how to sign in. Nothing is sent before the profile step is done. */
+function CredentialsStep({ credentials, onContinue }) {
   const [errors, setErrors] = useState({})
-  const setPreference = usePreferences((state) => state.setPreference)
-
-  // The answers also tune the assistant on this device.
-  function applyPreferences() {
-    setPreference('audience', type.audience)
-    setPreference('responseLanguage', profile.language)
-  }
-
-  async function run(kind, action) {
-    setPending(kind)
-    setError('')
-    try {
-      await action()
-    } catch (actionError) {
-      setError(actionError.message)
-      setPending('')
-    }
-  }
 
   function handleSubmit(event) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
+    const email = String(form.get('email')).trim()
+    const password = String(form.get('password'))
     const nextErrors = {}
-    if (String(form.get('password')).length < 8) nextErrors.password = 'Le mot de passe doit contenir au moins 8 caractères.'
-    else if (form.get('password') !== form.get('confirmPassword')) nextErrors.confirmPassword = 'Les deux mots de passe ne correspondent pas.'
-    if (!form.get('consent')) nextErrors.consent = 'Veuillez confirmer avoir pris connaissance de l’avertissement.'
+    if (!isEmail(email)) nextErrors.email = 'Indiquez une adresse courriel valide.'
+    if (password.length < 8) nextErrors.password = 'Le mot de passe doit contenir au moins 8 caractères.'
+    else if (password !== form.get('confirmPassword')) nextErrors.confirmPassword = 'Les deux mots de passe ne correspondent pas.'
     setErrors(nextErrors)
-    if (Object.keys(nextErrors).length) return
-
-    run('password', async () => {
-      const { needsConfirmation } = await signUpWithPassword({
-        email: form.get('email'),
-        password: form.get('password'),
-        profile: profilePayload(profile),
-      })
-      applyPreferences()
-      onDone({ needsConfirmation, email: String(form.get('email')) })
-    })
+    const first = Object.keys(nextErrors)[0]
+    if (first) {
+      event.currentTarget.elements[first]?.focus()
+      return
+    }
+    onContinue({ method: 'password', email, password })
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3 text-sm">
-        <span className="min-w-0 truncate text-slate-600">
-          <span className="font-semibold text-navy">{profile.fullName}</span> · {t(type.label)}
-        </span>
-        <button type="button" onClick={onBack} className="inline-flex shrink-0 items-center gap-1 font-semibold text-brand hover:underline">
-          <ArrowLeft size={15} aria-hidden="true" /> {t('Modifier')}
-        </button>
-      </div>
-
-      <GoogleButton
-        label="S’inscrire avec Google"
-        loading={pending === 'google'}
-        onClick={() =>
-          run('google', async () => {
-            applyPreferences()
-            await signInWithGoogle({ next: '/assistant', profile: profilePayload(profile) })
-          })
-        }
-      />
+    <div>
+      <GoogleButton label="S’inscrire avec Google" onClick={() => onContinue({ method: 'google', email: '', password: '' })} />
+      <GitHubButton label="S’inscrire avec GitHub" onClick={() => onContinue({ method: 'github', email: '', password: '' })} />
       <Divider>ou avec votre courriel</Divider>
-
       <form noValidate onSubmit={handleSubmit} className="space-y-5">
-        <Field
-          id="email"
-          label="Adresse courriel du compte"
-          type="email"
-          autoComplete="email"
-          required
-          defaultValue={type.organization ? profile.professionalEmail : ''}
-          placeholder="vous@exemple.com"
-        />
-        <PasswordField id="password" label="Mot de passe" autoComplete="new-password" required placeholder="8 caractères minimum" error={errors.password} />
-        <PasswordField id="confirmPassword" label="Confirmer le mot de passe" autoComplete="new-password" required placeholder="Répétez votre mot de passe" error={errors.confirmPassword} />
-        <div>
-          <label className="flex gap-2.5 text-sm leading-6 text-slate-600">
-            <input type="checkbox" name="consent" className="mt-1 size-4 shrink-0 accent-brand" aria-invalid={errors.consent ? true : undefined} aria-describedby={errors.consent ? 'consent-error' : undefined} />
-            <span>
-              {t('J’ai lu l’')}<Link to="/avertissement-juridique" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand hover:underline">{t('avertissement juridique')}</Link> :
-              {t('JuriPredict informe mais ne remplace pas un avocat.')}
-            </span>
-          </label>
-          {errors.consent && <p id="consent-error" className="mt-1.5 text-xs text-red-600">{t(errors.consent)}</p>}
-        </div>
-        <SubmitButton loading={pending === 'password'} icon={UserPlus}>Créer mon compte</SubmitButton>
+        <Field id="email" label="Adresse courriel du compte" type="email" autoComplete="email" required defaultValue={credentials.email} placeholder="vous@exemple.com" error={errors.email} />
+        <PasswordField id="password" label="Mot de passe" autoComplete="new-password" required defaultValue={credentials.password} placeholder="8 caractères minimum" error={errors.password} />
+        <PasswordField id="confirmPassword" label="Confirmer le mot de passe" autoComplete="new-password" required defaultValue={credentials.password} placeholder="Répétez votre mot de passe" error={errors.confirmPassword} />
+        <SubmitButton icon={ArrowRight}>Continuer</SubmitButton>
       </form>
-      {error && <Notice tone={/pas encore activée/.test(error) ? 'warning' : 'error'}>{error}</Notice>}
     </div>
   )
 }
 
+const PROVIDERS = {
+  google: { signIn: signInWithGoogle, signUpLabel: 'S’inscrire avec Google', submitLabel: 'Continuer avec Google' },
+  github: { signIn: signInWithGithub, signUpLabel: 'S’inscrire avec GitHub', submitLabel: 'Continuer avec GitHub' },
+}
+const EMPTY_CREDENTIALS = { method: '', email: '', password: '' }
+
 export default function RegisterForm() {
   const t = useT()
   const navigate = useNavigate()
-  const [step, setStep] = useState('profile')
+  const setPreference = usePreferences((state) => state.setPreference)
+  const [step, setStep] = useState('credentials')
+  // Kept in memory only, until the account is created.
+  const [credentials, setCredentials] = useState(EMPTY_CREDENTIALS)
   const [profile, setProfile] = useState(EMPTY_PROFILE)
   const [errors, setErrors] = useState({})
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
   const [done, setDone] = useState(null)
   const headingRef = useRef(null)
+  const provider = PROVIDERS[credentials.method]
 
   function goTo(nextStep) {
+    setError('')
     setStep(nextStep)
     requestAnimationFrame(() => headingRef.current?.focus())
   }
 
-  function continueToCredentials() {
+  // The answers also tune the assistant on this device.
+  function applyPreferences() {
+    setPreference('audience', accountType(profile.accountType).audience)
+    setPreference('responseLanguage', profile.language)
+  }
+
+  async function createAccount(consent) {
     const nextErrors = validateProfile(profile)
+    if (!consent) nextErrors.consent = 'Veuillez confirmer avoir pris connaissance de l’avertissement.'
     setErrors(nextErrors)
-    if (Object.keys(nextErrors).length) {
-      const first = Object.keys(nextErrors)[0]
+    const first = Object.keys(nextErrors)[0]
+    if (first) {
       const target = first === 'accountType' ? document.querySelector('input[name="accountType"]') : document.getElementById(first)
       target?.focus()
       return
     }
-    goTo('credentials')
-  }
 
-  function handleDone(result) {
-    if (result.needsConfirmation) setDone(result)
-    else navigate('/assistant', { replace: true })
+    setPending(true)
+    setError('')
+    try {
+      if (provider) {
+        applyPreferences()
+        await provider.signIn({ next: '/assistant', profile: profilePayload(profile) })
+        return
+      }
+      const { needsConfirmation } = await signUpWithPassword({
+        email: credentials.email,
+        password: credentials.password,
+        profile: profilePayload(profile),
+      })
+      applyPreferences()
+      setCredentials((current) => ({ ...current, password: '' }))
+      if (needsConfirmation) setDone({ email: credentials.email })
+      else navigate('/assistant', { replace: true })
+    } catch (actionError) {
+      setError(actionError.message)
+      setPending(false)
+    }
   }
 
   if (done) {
     return (
       <div className="mt-8 space-y-4">
-        <MailCheck size={28} aria-hidden="true" className="text-brand" />
-        <h3 className="text-xl font-semibold text-navy">{t('Vérifiez votre boîte de réception')}</h3>
-        <p className="text-sm leading-6 text-slate-600">
+        <MailCheck size={28} aria-hidden="true" className="text-link" />
+        <h2 className="text-xl font-semibold text-fg">{t('Vérifiez votre boîte de réception')}</h2>
+        <p className="text-sm leading-6 text-fg-muted">
           {t('Un lien de confirmation a été envoyé à')} <strong>{done.email}</strong>. {t('Ouvrez-le pour activer votre compte.')}
         </p>
       </div>
@@ -279,28 +273,46 @@ export default function RegisterForm() {
 
   return (
     <div className="mt-8">
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-        {t('Étape {step} sur 2', { step: step === 'profile' ? 1 : 2 })}
+      <p className="text-xs font-semibold uppercase tracking-wide text-fg-muted">
+        {t('Étape {step} sur 2', { step: step === 'credentials' ? 1 : 2 })}
       </p>
-      <h3 ref={headingRef} tabIndex={-1} className="mb-5 mt-1 text-lg font-semibold text-navy outline-none">
-        {t(step === 'profile' ? 'Votre profil' : 'Vos identifiants')}
-      </h3>
-      {step === 'profile' ? (
-        <ProfileStep
-          profile={profile}
-          errors={errors}
-          onChange={(changes) => {
-            setProfile((current) => ({ ...current, ...changes }))
-            setErrors((current) => {
-              const next = { ...current }
-              Object.keys(changes).forEach((key) => delete next[key])
-              return next
-            })
+      <h2 ref={headingRef} tabIndex={-1} className="mb-5 mt-1 text-lg font-semibold text-fg outline-none">
+        {t(step === 'credentials' ? 'Vos identifiants' : 'Votre profil')}
+      </h2>
+      {step === 'credentials' ? (
+        <CredentialsStep
+          credentials={credentials}
+          onContinue={(next) => {
+            setCredentials(next)
+            goTo('profile')
           }}
-          onContinue={continueToCredentials}
         />
       ) : (
-        <CredentialsStep profile={profile} onBack={() => goTo('profile')} onDone={handleDone} />
+        <div className="space-y-6">
+          <div className="flex items-center justify-between gap-3 rounded-xl bg-surface-2 px-4 py-3 text-sm">
+            <span className="min-w-0 truncate font-semibold text-fg">{provider ? t(provider.signUpLabel) : credentials.email}</span>
+            <button type="button" disabled={pending} onClick={() => goTo('credentials')} className="inline-flex min-h-6 shrink-0 items-center gap-1 font-semibold text-link hover:underline">
+              <ArrowLeft size={15} aria-hidden="true" /> {t('Modifier')}
+            </button>
+          </div>
+          <ProfileStep
+            profile={profile}
+            errors={errors}
+            pending={pending}
+            submitLabel={provider?.submitLabel ?? 'Créer mon compte'}
+            onChange={(changes) => {
+              setProfile((current) => ({ ...current, ...changes }))
+              setErrors((current) => {
+                const next = { ...current }
+                Object.keys(changes).forEach((key) => delete next[key])
+                return next
+              })
+            }}
+            onConsentChange={() => setErrors(({ consent: _consent, ...rest }) => rest)}
+            onSubmit={createAccount}
+          />
+          {error && <Notice tone={/pas encore activée/.test(error) ? 'warning' : 'error'}>{error}</Notice>}
+        </div>
       )}
     </div>
   )

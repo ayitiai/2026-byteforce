@@ -126,8 +126,8 @@ export default function AppShell() {
         </aside>
 
         <main id="jp-main" className="flex min-w-0 flex-1 flex-col print:block">
-          <AppStatusBanner surface="themed" />
-          <RouteErrorBoundary resetKey={location.pathname} surface="themed">
+          <AppStatusBanner />
+          <RouteErrorBoundary resetKey={location.pathname}>
             <Suspense fallback={<PageLoader className="text-fg-muted" />}>
               <Outlet />
             </Suspense>

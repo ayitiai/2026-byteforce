@@ -52,8 +52,8 @@ export default function SocialLinks({ variant = 'tiles', className }) {
             aria-label={variant === 'tiles' ? t('{network} (nouvel onglet)', { network: label }) : undefined}
             title={variant === 'tiles' ? label : undefined}
             className={cx(
-              'flex items-center rounded-xl bg-white transition hover:-translate-y-0.5 hover:shadow-lg motion-reduce:hover:translate-y-0',
-              variant === 'tiles' ? 'size-11 justify-center' : 'gap-3 border border-edge px-4 py-3 text-sm font-semibold text-navy',
+              'flex items-center rounded-xl bg-white border border-line transition hover:opacity-85',
+              variant === 'tiles' ? 'size-11 justify-center' : 'gap-3 px-4 py-3 text-sm font-semibold text-navy',
             )}
           >
             <BrandIcon id={id} className="size-6 shrink-0" />

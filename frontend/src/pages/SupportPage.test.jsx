@@ -11,6 +11,13 @@ vi.mock('../lib/supportMessage.js', async (importOriginal) => ({
   openMailApp: vi.fn(),
 }))
 
+// The mailbox is not open yet by default; these tests cover both states.
+const mailbox = vi.hoisted(() => ({ active: true }))
+vi.mock('../services/config.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  get SUPPORT_EMAIL_ACTIVE() { return mailbox.active },
+}))
+
 function renderWithRouter(ui) {
   const user = userEvent.setup()
   render(<MemoryRouter>{ui}</MemoryRouter>)
@@ -18,11 +25,17 @@ function renderWithRouter(ui) {
 }
 
 describe('SupportPage', () => {
-  beforeEach(() => vi.mocked(openMailApp).mockClear())
+  beforeEach(() => {
+    vi.mocked(openMailApp).mockClear()
+    mailbox.active = true
+  })
 
-  it('says honestly that the support address is not active yet', () => {
+  it('shows neither the address nor the form while the mailbox is not open', () => {
+    mailbox.active = false
     renderWithRouter(<SupportPage />)
-    expect(screen.getByText(/support@juripredictai\.com n’est pas encore active/)).toBeInTheDocument()
+    expect(screen.getByText(/n’est pas encore ouverte/)).toBeInTheDocument()
+    expect(screen.queryByText(/support@juripredictai\.com/)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Message')).not.toBeInTheDocument()
   })
 
   it('does not open the mail app while fields are invalid, and focuses the first error', async () => {

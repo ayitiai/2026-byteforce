@@ -20,6 +20,6 @@
   ],
   "shortcuts": [
     { "name": "Nouvelle question", "short_name": "Question", "url": "/assistant", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Base juridique", "short_name": "Textes", "url": "/base-juridique", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Recherche juridique", "short_name": "Textes", "url": "/base-juridique", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

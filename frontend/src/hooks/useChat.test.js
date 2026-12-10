@@ -117,7 +117,7 @@ describe('sendMessage', () => {
     )
     const id = sendMessage({ content: 'Question' })
     stopGeneration(id)
-    await vi.waitFor(() => expect(useConversations.getState().errors[id]).toMatch(/arrêtée/))
+    await vi.waitFor(() => expect(useConversations.getState().errors[id]).toMatch(/Vous avez arrêté/))
   })
 })
 

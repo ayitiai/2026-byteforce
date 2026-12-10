@@ -18,7 +18,7 @@ function SkillList() {
         return (
           <section key={id} aria-labelledby={`skills-${id}`}>
             <h2 id={`skills-${id}`} className="mb-3 flex items-center gap-2 text-sm font-semibold text-fg">
-              <Icon size={16} aria-hidden="true" className="text-primary" /> {t(label)}
+              <Icon size={16} aria-hidden="true" className="text-link" /> {t(label)}
             </h2>
             <ul className="grid gap-3 sm:grid-cols-2">
               {SKILLS.filter((skill) => skill.category === id).map((skill) => (
@@ -48,7 +48,7 @@ function SkillDetail({ skill }) {
   return (
     <article className="mx-auto max-w-2xl">
       <Link to="/skills" className="inline-flex items-center gap-1.5 text-sm font-medium text-fg-muted hover:text-fg">
-        <ArrowLeft size={15} aria-hidden="true" /> {t('Tous les skills')}
+        <ArrowLeft size={15} aria-hidden="true" /> {t('Tous les guides')}
       </Link>
       <h2 className="mt-4 text-2xl font-semibold tracking-tight text-fg">{t(skill.title)}</h2>
       <p className="mt-1 text-fg-muted">{t(skill.summary)}</p>
@@ -56,7 +56,7 @@ function SkillDetail({ skill }) {
       <ol className="mt-6 space-y-3">
         {skill.steps.map((step, index) => (
           <li key={step} className="flex gap-3 text-fg">
-            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary-soft text-xs font-semibold text-primary">
+            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary-soft text-xs font-semibold text-link">
               {index + 1}
             </span>
             <span className="leading-relaxed">{t(step)}</span>
@@ -78,7 +78,7 @@ function SkillDetail({ skill }) {
 
 export default function SkillsPage() {
   const t = useT()
-  useDocumentTitle(t('Skills'))
+  useDocumentTitle(t('Guides'))
   const { skillId } = useParams()
   if (!skillId) return <SkillList />
 
@@ -87,8 +87,8 @@ export default function SkillsPage() {
   return (
     <EmptyState
       icon={BookOpenCheck}
-      title={t('Skill introuvable')}
-      action={<Link to="/skills" className="font-medium text-primary hover:underline">{t('Tous les skills')}</Link>}
+      title={t('Guide introuvable')}
+      action={<Link to="/skills" className="font-medium text-link hover:underline">{t('Tous les guides')}</Link>}
     />
   )
 }

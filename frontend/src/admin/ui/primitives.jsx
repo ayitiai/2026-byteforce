@@ -2,11 +2,13 @@ import { TriangleAlert } from 'lucide-react'
 import Badge from '../../components/ui/Badge.jsx'
 import Button from '../../components/ui/Button.jsx'
 import { cx } from '../../lib/cx.js'
+import { useDocumentTitle } from '../../hooks/useDocumentTitle.js'
 import { useT } from '../../lib/i18n.js'
 import { STATUSES } from './status.js'
 
 export function PageHeader({ title, description, actions }) {
   const t = useT()
+  useDocumentTitle(t(title))
   return (
     <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0">

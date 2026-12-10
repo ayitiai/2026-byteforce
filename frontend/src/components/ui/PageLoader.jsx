@@ -3,7 +3,7 @@ import { useT } from '../../lib/i18n.js'
 
 /**
  * Shown while a lazy route chunk downloads, so a slow connection does not look
- * like a blank, broken page. Colors come from the surrounding text color.
+ * like a blank, broken page; it fades in after a moment, so a fast one never flashes. Colors come from the surrounding text color.
  */
 export default function PageLoader({ fullScreen = false, className }) {
   const t = useT()
@@ -11,8 +11,8 @@ export default function PageLoader({ fullScreen = false, className }) {
     <div
       role="status"
       className={cx(
-        'flex flex-1 flex-col items-center justify-center gap-3 py-20 text-sm opacity-80',
-        fullScreen && 'min-h-dvh',
+        'flex flex-1 flex-col items-center justify-center gap-3 py-20 text-sm',
+        fullScreen ? 'min-h-dvh' : 'animate-fade-in [animation-delay:250ms]',
         className,
       )}
     >

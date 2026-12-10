@@ -17,7 +17,7 @@ export async function createVoiceSession({ conversationId, jurisdictions, langua
       method: 'POST',
       signal,
       timeout: 15_000,
-      notFoundMessage: 'Le service de conversation vocale n’est pas configuré sur le serveur.',
+      notFoundMessage: 'La conversation vocale n’est pas encore disponible.',
       body: { conversation_id: conversationId, jurisdictions, language, engine, preferences },
     })
     if (!session?.provider) throw new Error('La session vocale retournée est incomplète.')
@@ -41,7 +41,7 @@ export async function synthesizeSpeech(text, { language = 'ht', signal } = {}) {
     signal,
     timeout: 150_000, // backend waits up to 120 s for the provider
     responseType: 'blob',
-    notFoundMessage: 'La voix du serveur n’est pas configurée.',
+    notFoundMessage: 'La lecture vocale n’est pas encore disponible.',
   })
 }
 
@@ -59,6 +59,6 @@ export async function transcribeAudio(blob, { language = 'fr', channel = 'dictat
     body: blob,
     signal,
     timeout: 120_000,
-    notFoundMessage: 'La transcription vocale n’est pas configurée sur le serveur.',
+    notFoundMessage: 'La dictée n’est pas encore disponible.',
   })
 }

@@ -47,6 +47,23 @@ describe('assistant access for guests', () => {
     expect(screen.getByRole('link', { name: 'Créer un compte' })).toHaveAttribute('href', '/inscription')
   })
 
+  it('shows a guest the sign-in block at once, before the session check answers', () => {
+    useSession.setState({ user: null, ready: false })
+    renderAssistant('/assistant')
+    expect(screen.getByRole('heading', { name: 'Connectez-vous pour poser une question' })).toBeInTheDocument()
+  })
+
+  it('shows the composer at once when this browser holds a session', () => {
+    localStorage.setItem('sb-project-auth-token', 'x')
+    try {
+      useSession.setState({ user: null, ready: false })
+      renderAssistant('/assistant')
+      expect(screen.getByLabelText('Votre question juridique')).toBeInTheDocument()
+    } finally {
+      localStorage.removeItem('sb-project-auth-token')
+    }
+  })
+
   it('keeps a question handed over by the home page instead of sending it', () => {
     useSession.setState({ user: null, ready: true })
     renderAssistant({ pathname: '/assistant', state: { prompt: 'Durée du mandat ?', send: true } })

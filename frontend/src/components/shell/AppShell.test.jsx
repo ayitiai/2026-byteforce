@@ -100,7 +100,7 @@ describe('application shell', () => {
     const dialog = screen.getByRole('dialog', { name: 'Supprimer la conversation ?' })
     await user.click(within(dialog).getByRole('button', { name: 'Supprimer' }))
     expect(useConversations.getState().getConversation('a')).toBeUndefined()
-    expect(await screen.findByText(/Quelle question juridique/)).toBeInTheDocument()
+    expect(await screen.findByText('Posez votre question sur le droit haïtien')).toBeInTheDocument()
   })
 
   it('applies the theme chosen in settings', async () => {
@@ -220,7 +220,7 @@ describe('ephemeral conversation', () => {
     expect(screen.getByText('Éphémère')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Secret' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Partager$/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Enregistrer dans la bibliothèque' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Enregistrer' })).not.toBeInTheDocument()
 
     await user.click(within(screen.getByRole('complementary', { name: 'Navigation principale' })).getByRole('button', { name: /Nouvelle conversation/ }))
     await vi.waitFor(() => expect(useConversations.getState().getConversation('e')).toBeUndefined())
@@ -230,22 +230,28 @@ describe('ephemeral conversation', () => {
 describe('library', () => {
   it('saves an answer and finds it in the library', async () => {
     const { user } = await renderAt('/assistant/c/a')
-    await user.click(screen.getByRole('button', { name: 'Enregistrer dans la bibliothèque' }))
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
     expect(useLibrary.getState().items).toHaveLength(1)
-    expect(screen.getByRole('button', { name: 'Retirer de la bibliothèque' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Enregistré' })).toHaveAttribute('aria-pressed', 'true')
 
-    await user.click(screen.getByRole('link', { name: 'Bibliothèque' }))
-    const search = await screen.findByRole('searchbox', { name: 'Rechercher dans la bibliothèque' })
+    await user.click(screen.getByRole('link', { name: 'Mes enregistrements' }))
+    const search = await screen.findByRole('searchbox', { name: 'Rechercher dans mes enregistrements' })
     expect(screen.getByText('Réponse du service')).toBeInTheDocument()
     await user.type(search, 'introuvable')
     expect(screen.getByText('Aucun élément ne correspond.')).toBeInTheDocument()
+
+    await user.clear(search)
+    await user.click(screen.getByRole('button', { name: 'Retirer de mes enregistrements' }))
+    expect(useLibrary.getState().items).toHaveLength(0)
+    await user.click(screen.getByRole('button', { name: 'Annuler' }))
+    expect(useLibrary.getState().items).toHaveLength(1)
   })
 })
 
 describe('skills', () => {
   it('opens a guide and prepares its question in the assistant', async () => {
     const { user } = await renderAt('/assistant')
-    await user.click(screen.getByRole('link', { name: 'Skills' }))
+    await user.click(screen.getByRole('link', { name: 'Guides' }))
     await user.click(await screen.findByRole('link', { name: /Rédiger un courrier juridique/ }))
     await user.click(await screen.findByRole('button', { name: /Essayer dans l’assistant/ }))
     expect(await screen.findByLabelText('Votre question juridique')).toHaveValue(

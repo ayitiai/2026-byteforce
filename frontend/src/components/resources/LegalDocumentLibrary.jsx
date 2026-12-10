@@ -1,69 +1,79 @@
 import { useMemo, useState } from 'react'
-import { AlertTriangle, BookOpen, Download, ExternalLink, FileText, Search } from 'lucide-react'
+import { AlertTriangle, BookOpen, Download, ExternalLink, Search } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { useT } from '../../lib/i18n.js'
 import { DOCUMENT_TYPES, DOCUMENT_VERIFICATION_FILTERS, filterLegalDocuments, LEGAL_STATUS_LABELS, legalDocuments, VERIFICATION_STATUS_LABELS } from '../../data/legalDocuments.js'
 
 const TYPE_LABELS = { constitution: 'Constitution', code: 'Code', law: 'Loi', decree: 'Décret' }
 const fileSize = (bytes) => bytes == null ? 'Hébergé par la source' : bytes >= 1_000_000 ? `${(bytes / 1_000_000).toFixed(1)} Mo` : `${Math.ceil(bytes / 1_000)} Ko`
 
+const LEGAL_STATUS_TONES = { in_force: 'bg-surface-2 text-fg' }
+
+/** One text: what it is and how far it can be trusted; the rest on demand. */
 function DocumentCard({ document }) {
+  const t = useT()
   return (
-    <article className="flex h-full flex-col rounded-2xl border border-white/10 bg-navy-2 p-5 shadow-sm sm:p-6">
-      <div className="flex items-start justify-between gap-3">
-        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-info/10 text-info"><FileText size={22} aria-hidden="true" /></span>
-        <div className="flex flex-wrap justify-end gap-2 text-xs">
-          <span className="rounded-full bg-white/10 px-2.5 py-1 text-slate-200">Haïti · {TYPE_LABELS[document.documentType]}</span>
-          <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-medium ${document.verificationStatus === 'verified' ? 'bg-emerald-400/10 text-emerald-200' : 'bg-amber-400/10 text-amber-200'}`}>
-            {document.verificationStatus !== 'verified' && <AlertTriangle size={13} aria-hidden="true" />}
-            {VERIFICATION_STATUS_LABELS[document.verificationStatus]}
-          </span>
-        </div>
-      </div>
-      <h3 className="mt-4 text-lg font-semibold leading-snug text-white">{document.title}</h3>
-      <p className="mt-2 flex-1 text-sm leading-6 text-slate-300">{document.description}</p>
-      <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-white/10 pt-4 text-xs">
-        <div><dt className="text-slate-500">Version</dt><dd className="mt-1 leading-5 text-slate-300">{document.version}</dd></div>
-        <div><dt className="text-slate-500">Statut juridique</dt><dd className="mt-1 text-slate-300">{LEGAL_STATUS_LABELS[document.legalStatus] ?? 'Non établi'}</dd></div>
-        <div><dt className="text-slate-500">Publication juridique</dt><dd className="mt-1 text-slate-300">{document.publicationDate ?? 'Non établie'}</dd></div>
-        <div><dt className="text-slate-500">Pages</dt><dd className="mt-1 text-slate-300">{document.pageCount ?? 'Non indiqué'}</dd></div>
-        <div><dt className="text-slate-500">Fichier PDF</dt><dd className="mt-1 text-slate-300">{fileSize(document.fileSize)}</dd></div>
-        <div className="col-span-2"><dt className="text-slate-500">Provenance du fichier</dt><dd className="mt-1 leading-5 text-slate-300">{document.sourceName}</dd></div>
-      </dl>
-      <p className="mt-4 rounded-xl border border-amber-300/20 bg-amber-300/5 p-3 text-xs leading-5 text-amber-100">{document.note}</p>
-      <p className="mt-3 text-xs text-slate-400">Consultation manuelle uniquement. Ce document n’est pas ajouté au corpus de recherche de l’assistant IA.</p>
-      <div className="mt-5 flex flex-wrap gap-3 border-t border-white/10 pt-4">
+    <article className="flex h-full flex-col rounded-xl border border-line bg-surface p-4 sm:p-5">
+      <p className="flex flex-wrap gap-2 text-sm">
+        <span className="rounded-full bg-surface-2 px-2.5 py-1 text-fg">{t(TYPE_LABELS[document.documentType])}</span>
+        <span className={`rounded-full px-2.5 py-1 ${LEGAL_STATUS_TONES[document.legalStatus] ?? 'bg-warning-soft text-warning'}`}>
+          <span className="sr-only">{t('Statut juridique')} : </span>
+          <span>{t(LEGAL_STATUS_LABELS[document.legalStatus] ?? 'Non établi')}</span>
+        </span>
+        <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-medium ${document.verificationStatus === 'verified' ? 'bg-success-soft text-success' : 'bg-warning-soft text-warning'}`}>
+          {document.verificationStatus !== 'verified' && <AlertTriangle size={13} aria-hidden="true" />}
+          {t(VERIFICATION_STATUS_LABELS[document.verificationStatus])}
+        </span>
+      </p>
+      <h3 lang="fr" className="mt-3 font-semibold leading-snug text-fg">{document.title}</h3>
+      <p lang="fr" className="mt-1 flex-1 text-sm leading-6 text-fg-muted">{document.version}</p>
+      <div className="mt-4 flex flex-wrap gap-3">
         {document.fileUrl ? <>
-          <Link to={`/ressources/document/${document.id}`} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-info px-4 py-2 text-sm font-semibold text-navy hover:bg-info-hover"><BookOpen size={16} aria-hidden="true" /> Consulter le PDF</Link>
-          <a href={document.fileUrl} download={document.fileName} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/15 px-4 py-2 text-sm font-semibold text-slate-200 hover:border-info hover:text-white"><Download size={16} aria-hidden="true" /> Télécharger</a>
-        </> : <a href={document.sourcePdfUrl ?? document.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-info px-4 py-2 text-sm font-semibold text-navy hover:bg-info-hover"><ExternalLink size={16} aria-hidden="true" /> {document.sourceActionLabel ?? 'Consulter à la source'}</a>}
+          <Link to={`/ressources/document/${document.id}`} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary-soft px-4 py-2 text-sm font-semibold text-link hover:bg-hover"><BookOpen size={16} aria-hidden="true" /> {t('Consulter le PDF')}</Link>
+          <a href={document.fileUrl} download={document.fileName} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line px-4 py-2 text-sm font-semibold text-fg hover:border-primary hover:text-fg"><Download size={16} aria-hidden="true" /> {t('Télécharger')}</a>
+        </> : <a href={document.sourcePdfUrl ?? document.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary-soft px-4 py-2 text-sm font-semibold text-link hover:bg-hover"><ExternalLink size={16} aria-hidden="true" /> {t(document.sourceActionLabel ?? 'Consulter à la source')}</a>}
       </div>
-      {(document.sourceUrl || document.statusReferenceUrl) && <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs">
-        {document.sourceUrl && <a className="text-info hover:underline" href={document.sourceUrl} target="_blank" rel="noopener noreferrer">{document.sourceLabel}<ExternalLink className="ml-1 inline" size={12} aria-hidden="true" /></a>}
-        {document.statusReferenceUrl && <a className="text-info hover:underline" href={document.statusReferenceUrl} target="_blank" rel="noopener noreferrer">{document.statusReferenceLabel}<ExternalLink className="ml-1 inline" size={12} aria-hidden="true" /></a>}
-      </div>}
+      <details className="mt-3 border-t border-line pt-2 text-sm">
+        <summary className="cursor-pointer rounded py-2 font-medium text-fg hover:text-fg">
+          {t('Provenance et limites')}<span className="sr-only"> : {document.title}</span>
+        </summary>
+        <p lang="fr" className="mt-2 leading-6 text-fg-muted">{document.description}</p>
+        <p lang="fr" className="mt-3 rounded-lg border border-warning/30 bg-warning-soft p-3 leading-6 text-fg">{document.note}</p>
+        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+          <div><dt className="text-fg-muted">{t('Publication juridique')}</dt><dd className="mt-1 text-fg-muted">{document.publicationDate ?? t('Non établie')}</dd></div>
+          <div><dt className="text-fg-muted">{t('Pages')}</dt><dd className="mt-1 text-fg-muted">{document.pageCount ?? t('Non indiqué')}</dd></div>
+          <div><dt className="text-fg-muted">{t('Fichier PDF')}</dt><dd className="mt-1 text-fg-muted">{t(fileSize(document.fileSize))}</dd></div>
+          <div className="col-span-2"><dt className="text-fg-muted">{t('Provenance du fichier')}</dt><dd className="mt-1 leading-5 text-fg-muted">{document.sourceName}</dd></div>
+        </dl>
+        <p className="mt-3 text-sm leading-5 text-fg-muted">{t('À lire ici seulement : l’assistant ne répond pas à partir de ce document.')}</p>
+        {(document.sourceUrl || document.statusReferenceUrl) && <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          {document.sourceUrl && <a className="tap gap-1 text-link hover:underline" href={document.sourceUrl} target="_blank" rel="noopener noreferrer">{document.sourceLabel}<ExternalLink className="shrink-0" size={13} aria-hidden="true" /></a>}
+          {document.statusReferenceUrl && <a className="tap gap-1 text-link hover:underline" href={document.statusReferenceUrl} target="_blank" rel="noopener noreferrer">{document.statusReferenceLabel}<ExternalLink className="shrink-0" size={13} aria-hidden="true" /></a>}
+        </div>}
+      </details>
     </article>
   )
 }
 
 export default function LegalDocumentLibrary() {
+  const t = useT()
   const [query, setQuery] = useState('')
   const [type, setType] = useState('all')
   const [verification, setVerification] = useState('all')
   const results = useMemo(() => filterLegalDocuments(legalDocuments, { query, type, verification }), [query, type, verification])
   return (
-    <section aria-labelledby="legal-pdf-heading" aria-label="Bibliothèque de documents juridiques" className="space-y-5 rounded-3xl border border-white/10 bg-[#0e203a] p-4 sm:p-6 lg:p-8">
+    <section aria-labelledby="legal-pdf-heading" aria-label={t('Bibliothèque de documents juridiques')} className="space-y-5">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-info">Documents PDF</p>
-        <h2 id="legal-pdf-heading" className="mt-2 text-2xl font-bold tracking-tight text-white">Textes juridiques haïtiens</h2>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-300">Textes officiels consultables à la source et copies fournies, avec leur statut juridique et leur provenance. Les fichiers marqués comme archive ou copie non authentifiée ne sont pas présentés comme du droit en vigueur.</p>
+        <h2 id="legal-pdf-heading" className="text-xl font-bold tracking-tight text-fg sm:text-2xl">{t('Textes juridiques haïtiens')}</h2>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-muted">{t('Textes officiels consultables à la source et copies fournies, avec leur statut juridique et leur provenance. Les fichiers marqués comme archive ou copie non authentifiée ne sont pas présentés comme du droit en vigueur.')}</p>
       </div>
       <div className="grid gap-3 md:grid-cols-[minmax(12rem,1fr)_14rem_16rem]">
-        <label className="relative block"><span className="sr-only">Rechercher dans la bibliothèque documentaire</span><Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={17} aria-hidden="true" /><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Titre, mot-clé, version ou source" className="h-11 w-full rounded-xl border border-white/15 bg-white pl-10 pr-3 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-info" /></label>
-        <label className="sr-only" htmlFor="legal-document-type">Type de document</label><select id="legal-document-type" value={type} onChange={(event) => setType(event.target.value)} className="h-11 rounded-xl border border-white/15 bg-navy-2 px-3 text-sm text-white">{DOCUMENT_TYPES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select>
-        <label className="sr-only" htmlFor="legal-document-verification">Statut de vérification</label><select id="legal-document-verification" value={verification} onChange={(event) => setVerification(event.target.value)} className="h-11 rounded-xl border border-white/15 bg-navy-2 px-3 text-sm text-white">{DOCUMENT_VERIFICATION_FILTERS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select>
+        <label className="relative block"><span className="sr-only">{t('Rechercher dans la bibliothèque documentaire')}</span><Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted" size={17} aria-hidden="true" /><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('Titre, mot-clé, version ou source')} className="field w-full pl-10!" /></label>
+        <label className="sr-only" htmlFor="legal-document-type">{t('Type de document')}</label><select id="legal-document-type" value={type} onChange={(event) => setType(event.target.value)} className="field">{DOCUMENT_TYPES.map((item) => <option key={item.id} value={item.id}>{t(item.label)}</option>)}</select>
+        <label className="sr-only" htmlFor="legal-document-verification">{t('Statut de vérification')}</label><select id="legal-document-verification" value={verification} onChange={(event) => setVerification(event.target.value)} className="field">{DOCUMENT_VERIFICATION_FILTERS.map((item) => <option key={item.id} value={item.id}>{t(item.label)}</option>)}</select>
       </div>
-      <p aria-live="polite" className="text-sm text-slate-400">{results.length} {results.length === 1 ? 'document' : 'documents'}</p>
-      {results.length ? <ul className="grid gap-4 xl:grid-cols-2">{results.map((document) => <li key={document.id} className="min-w-0"><DocumentCard document={document} /></li>)}</ul> : <div className="rounded-2xl border border-dashed border-white/20 px-5 py-10 text-center"><p className="font-semibold text-white">Aucun document correspondant</p><p className="mt-2 text-sm text-slate-400">Modifiez la recherche ou les filtres.</p></div>}
+      <p aria-live="polite" className="text-sm text-fg-muted">{results.length} {t(results.length === 1 ? 'document' : 'documents')}</p>
+      {results.length ? <ul className="grid gap-3 md:grid-cols-2">{results.map((document) => <li key={document.id} className="min-w-0"><DocumentCard document={document} /></li>)}</ul> : <div className="rounded-2xl border border-dashed border-line px-5 py-10 text-center"><p className="font-semibold text-fg">{t('Aucun document correspondant')}</p><p className="mt-2 text-sm text-fg-muted">{t('Modifiez la recherche ou les filtres.')}</p></div>}
     </section>
   )
 }

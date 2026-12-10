@@ -47,6 +47,10 @@ const WEBMAIL =
   /@((gmail|googlemail|yahoo|ymail|hotmail|outlook|live|msn|aol|proton|protonmail|gmx|yandex)\.[a-z.]+|icloud\.com|me\.com|mac\.com|pm\.me|mail\.com)$/i
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
+export function isEmail(email) {
+  return EMAIL.test(email.trim())
+}
+
 export function isProfessionalEmail(email) {
   const value = email.trim()
   return EMAIL.test(value) && !WEBMAIL.test(value)

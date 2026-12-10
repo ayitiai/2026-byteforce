@@ -2,10 +2,11 @@
  * JuriPredict design tokens.
  * Raw values live in [data-theme] scopes; Tailwind utilities (bg-surface,
  * text-fg-muted, border-line…) read them through @theme inline in index.css.
- * The application shell sets data-theme on its root, so marketing pages keep
- * their own light styling.
+ * App.jsx sets data-theme on <html>, so public pages, sign-in and the assistant
+ * share one look; a region can force another one (the footer is always dark).
  */
 
+:root,
 [data-theme='light'] {
   color-scheme: light;
   --jp-canvas: #F4F7FB;
@@ -15,15 +16,17 @@
   --jp-hover: #e6edf8;
   --jp-line: rgba(11, 25, 48, 0.10);
   --jp-line-strong: rgba(11, 25, 48, 0.18);
+  --jp-line-field: #7a8aa0;
   --jp-fg: #0B1930;
   --jp-fg-muted: #4f6078;
   --jp-fg-subtle: #596a82; /* 4.5:1 on canvas, surface and surface-2 */
   --jp-primary: #2457E6;
+  --jp-link: var(--jp-primary);
   --jp-primary-hover: #1d49c6;
   --jp-primary-soft: #e8efff;
   --jp-on-primary: #ffffff;
   --jp-secondary: #122541;
-  --jp-success: #15803d;
+  --jp-success: #13753a;
   --jp-success-soft: #e8f6ed;
   --jp-warning: #a15c07;
   --jp-warning-soft: #fdf3e2;
@@ -43,10 +46,12 @@
   --jp-hover: #1b3354;
   --jp-line: rgba(255, 255, 255, 0.10);
   --jp-line-strong: rgba(255, 255, 255, 0.18);
+  --jp-line-field: #6f86a8;
   --jp-fg: #ffffff;
   --jp-fg-muted: #B8C5D8;
   --jp-fg-subtle: #8ea2bf;
   --jp-primary: #2457E6;
+  --jp-link: #8fb0ff; /* primary is only 2.6:1 as text here */
   --jp-primary-hover: #3b6cf0;
   --jp-primary-soft: rgba(36, 87, 230, 0.18);
   --jp-on-primary: #ffffff;
@@ -72,12 +77,14 @@
   --jp-hover: #222d40;
   --jp-line: #1f2a3d;
   --jp-line-strong: #31405a;
+  --jp-line-field: #6b7c99;
   --jp-fg: #e6edf7;
   --jp-fg-muted: #9aa8bd;
   --jp-fg-subtle: #7f8ea6;
-  --jp-primary: #00d4ff;
-  --jp-primary-hover: #5ce3ff;
-  --jp-primary-soft: #06303f;
+  --jp-primary: #7aa2ff;
+  --jp-link: var(--jp-primary);
+  --jp-primary-hover: #9bbaff;
+  --jp-primary-soft: #182a52;
   --jp-on-primary: #04121c;
   --jp-secondary: #c9d6ea;
   --jp-success: #22c55e;
@@ -86,7 +93,7 @@
   --jp-warning-soft: #33260a;
   --jp-danger: #ef4444;
   --jp-danger-soft: #3a1518;
-  --jp-focus: #00d4ff;
+  --jp-focus: #7aa2ff;
   --jp-backdrop: rgb(4 8 18 / 0.7);
   --jp-shadow-pop: 0 12px 32px -8px rgb(0 0 0 / 0.65), 0 2px 6px rgb(0 0 0 / 0.35);
   /* Chart series: validated for colorblind separation on --jp-surface. */
@@ -107,11 +114,12 @@
   --jp-fg-muted: #4f6078;
   --jp-fg-subtle: #596a82;
   --jp-primary: #2457e6;
+  --jp-link: var(--jp-primary);
   --jp-primary-hover: #1d49c6;
   --jp-primary-soft: #e8efff;
   --jp-on-primary: #ffffff;
   --jp-secondary: #122541;
-  --jp-success: #15803d;
+  --jp-success: #13753a;
   --jp-success-soft: #e8f6ed;
   --jp-warning: #a15c07;
   --jp-warning-soft: #fdf3e2;
@@ -124,6 +132,7 @@
   --jp-chart-2: #7044c4;
 }
 
+:root,
 [data-theme] {
   --jp-sidebar-width: 17.5rem;
   --jp-rail-width: 4rem;

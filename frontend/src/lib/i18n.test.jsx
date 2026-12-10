@@ -9,7 +9,7 @@ function TranslationProbe() {
   return (
     <>
       <LanguageSelect />
-      <p>{t('Base juridique')}</p>
+      <p>{t('Recherche juridique')}</p>
       <p>{t('Texte juridique officiel non traduit')}</p>
     </>
   )
@@ -30,7 +30,7 @@ describe('interface localization', () => {
     render(<TranslationProbe />)
 
     expect(screen.getByRole('combobox', { name: 'Langue de l’interface' })).toHaveValue('fr')
-    expect(screen.getByText('Base juridique')).toBeInTheDocument()
+    expect(screen.getByText('Recherche juridique')).toBeInTheDocument()
   })
 
   it('switches the UI to Haitian Creole and persists the preference', async () => {
@@ -40,7 +40,7 @@ describe('interface localization', () => {
       target: { value: 'ht' },
     })
 
-    expect(await screen.findByText('Baz legal')).toBeInTheDocument()
+    expect(await screen.findByText('Rechèch legal')).toBeInTheDocument()
     expect(JSON.parse(localStorage.getItem('juripredict.preferences.v1')).state.interfaceLanguage).toBe('ht')
   })
 
@@ -71,7 +71,7 @@ describe('API error messages', () => {
   it('translates the sentence and keeps the status code and server detail', async () => {
     const { translateError } = await import('./i18n.js')
     const ht = (text, values) => translate(text, 'ht', values)
-    expect(translateError(ht, 'Le service est momentanément indisponible. (erreur 503)')).toBe('Sèvis la pa disponib pou kounye a. (erè 503)')
+    expect(translateError(ht, 'Le service est momentanément indisponible. Réessayez dans un instant. (erreur 503)')).toBe('Sèvis la pa disponib pou kounye a. Eseye ankò nan yon ti moman. (erè 503)')
     expect(translateError(ht, 'La demande n’a pas pu être traitée. (erreur 422) Question vide.')).toBe('Nou pa t kapab trete demann lan. (erè 422) Question vide.')
     expect(translateError(ht, 'Tous les textes')).toBe('Tout tèks yo')
   })

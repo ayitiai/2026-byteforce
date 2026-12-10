@@ -1,145 +1,149 @@
 import { useEffect, useState } from 'react'
-import { BookOpen, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { useT } from '../lib/i18n.js'
+import { translateError, useT } from '../lib/i18n.js'
 import ArticleItem from '../components/search/ArticleItem.jsx'
 import LegalSourcesOverview from '../components/search/LegalSourcesOverview.jsx'
 import { searchArticles } from '../services/api.js'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 
-const DOCUMENT_OPTIONS = [
-  { value: 'constitution', label: 'Constitution' },
-  { value: 'penal', label: 'Code pénal' },
+// `corpora`: what the search service can filter on. A text without it is only
+// consultable in « Textes et ressources ».
+const DOCUMENTS = [
+  { value: 'constitution', label: 'Constitution', corpora: ['CONSTITUTIONAL_RAG'] },
+  { value: 'penal', label: 'Code pénal', corpora: ['PENAL_RAG'] },
   { value: 'civil', label: 'Code civil' },
   { value: 'fiscal', label: 'Code fiscal' },
   { value: 'customs', label: 'Code des douanes' },
 ]
-const DOCUMENT_CORPORA = { constitution: ['CONSTITUTIONAL_RAG'], penal: ['PENAL_RAG'] }
-const NOT_INDEXED_LABELS = { civil: 'Code civil', fiscal: 'Code fiscal', customs: 'Code des douanes' }
+const EXAMPLES = ['vol', 'liberté d’expression', 'élections']
 
 export default function SearchPage() {
   const t = useT()
-  useDocumentTitle(t('Base juridique'))
+  useDocumentTitle(t('Recherche juridique'))
+  // The query and the filter live in the URL, so « Retour à la recherche » and
+  // the browser's Back button find the same results again.
   const [searchParams, setSearchParams] = useSearchParams()
-  const query = searchParams.get('q') ?? ''
+  const query = (searchParams.get('q') ?? '').trim()
+  const documentFilter = DOCUMENTS.some(({ value }) => value === searchParams.get('texte')) ? searchParams.get('texte') : 'all'
   const [draft, setDraft] = useState({ query, value: query })
   const searchInput = draft.query === query ? draft.value : query
-  const [documentFilter, setDocumentFilter] = useState('all')
+
+  function show(nextQuery, nextFilter) {
+    const next = {}
+    if (nextQuery) next.q = nextQuery
+    if (nextFilter !== 'all') next.texte = nextFilter
+    setSearchParams(next)
+  }
 
   function handleSubmit(event) {
     event.preventDefault()
-    const nextQuery = searchInput.trim()
-    setSearchParams(nextQuery ? { q: nextQuery } : {})
+    show(searchInput.trim(), documentFilter)
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-7">
-      <header>
-        <p className="text-sm font-semibold uppercase tracking-wide text-primary">
-          {t('Corpus juridique')}
-        </p>
-        {/* The shell header already holds the page's h1. */}
-        <h2 className="mt-2 text-3xl font-bold tracking-tight text-fg">
-          {t('Base juridique')}
-        </h2>
-        <p className="mt-3 max-w-2xl leading-7 text-fg-muted">
-          {t('Recherchez un mot-clé pour parcourir les textes disponibles et consulter les références originales.')}
-        </p>
-      </header>
+    <div className="mx-auto max-w-4xl space-y-6">
+      {/* The shell header already holds the page's h1. */}
+      <p className="max-w-2xl text-base leading-7 text-fg-muted">
+        {t('Cherchez un mot dans la Constitution et le Code pénal haïtiens, puis lisez l’article complet.')}
+      </p>
 
-      <form
-        onSubmit={handleSubmit}
-        className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:flex-row"
-        role="search"
-      >
-        <label className="sr-only" htmlFor="article-search">
-          {t('Rechercher dans les articles')}
-        </label>
-        <div className="relative min-w-0 flex-1">
-          <Search
-            size={18}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle"
-            aria-hidden="true"
-          />
-          <input
-            id="article-search"
-            type="search"
-            value={searchInput}
-            onChange={(event) =>
-              setDraft({ query, value: event.target.value })
-            }
-            placeholder={t('Ex. : vol, liberté d’expression, élections…')}
-            className="w-full rounded-xl border border-line-strong py-3 pl-10 pr-3 text-sm"
-          />
+      <form onSubmit={handleSubmit} className="space-y-3" role="search">
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <label className="sr-only" htmlFor="article-search">{t('Rechercher dans les articles')}</label>
+          <div className="relative min-w-0 flex-1">
+            <Search size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle" aria-hidden="true" />
+            <input
+              id="article-search"
+              type="search"
+              value={searchInput}
+              onChange={(event) => setDraft({ query, value: event.target.value })}
+              placeholder={t('Ex. : vol, liberté d’expression, élections…')}
+              className="field w-full pl-10!"
+            />
+          </div>
+          <button type="submit" className="min-h-11 rounded-xl bg-primary px-5 text-sm font-semibold text-on-primary hover:bg-primary-hover">
+            {t('Rechercher')}
+          </button>
         </div>
-        <button
-          type="submit"
-          className="rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-on-primary hover:bg-primary-hover"
-        >
-          {t('Rechercher')}
-        </button>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <label htmlFor="document-filter" className="text-sm font-medium text-fg">{t('Filtrer par document')}</label>
+          <select
+            id="document-filter"
+            value={documentFilter}
+            onChange={(event) => show(query, event.target.value)}
+            className="field sm:w-auto"
+          >
+            <option value="all">{t('Tous les documents')}</option>
+            <optgroup label={t('Recherche dans le texte')}>
+              {DOCUMENTS.filter(({ corpora }) => corpora).map(({ value, label }) => <option key={value} value={value}>{t(label)}</option>)}
+            </optgroup>
+            <optgroup label={t('Consultation seulement')}>
+              {DOCUMENTS.filter(({ corpora }) => !corpora).map(({ value, label }) => <option key={value} value={value}>{t(label)}</option>)}
+            </optgroup>
+          </select>
+        </div>
       </form>
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <label
-          htmlFor="document-filter"
-          className="text-sm font-medium text-fg"
-        >
-          {t('Filtrer par document')}
-        </label>
-        <select
-          id="document-filter"
-          value={documentFilter}
-          onChange={(event) => setDocumentFilter(event.target.value)}
-          className="rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm"
-        >
-          <option value="all">{t('Tous les documents')}</option>
-          {DOCUMENT_OPTIONS.map(({ value, label }) => (
-            <option key={value} value={value}>{label}{NOT_INDEXED_LABELS[value] ? ' — recherche IA non disponible' : ''}</option>
-          ))}
-        </select>
-      </div>
+      <Results query={query} documentFilter={documentFilter} onExample={(example) => show(example, documentFilter)} />
 
-      {!query.trim() && (
-        <div className="rounded-2xl border border-dashed border-line-strong bg-surface p-8 text-center">
-          <BookOpen className="mx-auto text-primary" size={28} aria-hidden="true" />
-          <h2 className="mt-3 font-semibold text-fg">
-            {t('Explorez les textes disponibles')}
-          </h2>
-          <p className="mt-2 text-sm text-fg-muted">
-            {t('Saisissez un mot-clé, puis validez avec Entrée ou le bouton de recherche.')}
-          </p>
-        </div>
-      )}
-      {query.trim() && (
-        <SearchResults
-          key={`${query}:${documentFilter}`}
-          query={query}
-          documentFilter={documentFilter}
-        />
-      )}
-
-      {/* Source details come after the search, the page's main action. */}
-      <LegalSourcesOverview />
+      {/* Where the texts come from: only before a search, so results stay alone. */}
+      {!query && <LegalSourcesOverview />}
     </div>
   )
 }
 
-function SearchResults({ query, documentFilter }) {
+function Results({ query, documentFilter, onExample }) {
+  const t = useT()
+  const selected = DOCUMENTS.find(({ value }) => value === documentFilter)
+
+  if (selected && !selected.corpora) {
+    return (
+      <div role="status" className="rounded-xl border border-warning/30 bg-warning-soft p-5 text-sm leading-6 text-fg">
+        <p className="font-semibold">{t('{document} : consultation seulement', { document: t(selected.label) })}</p>
+        <p className="mt-1.5">{t('La recherche par mot ne couvre pas encore ce texte. Vous pouvez le lire, avec son statut et sa source, dans « Textes et ressources ».')}</p>
+        <Link to="/ressources" className="mt-3 inline-flex font-semibold text-link hover:underline">{t('Voir les textes haïtiens')}</Link>
+      </div>
+    )
+  }
+
+  if (!query) {
+    return (
+      <div>
+        <p className="text-sm font-medium text-fg-muted">{t('Essayez par exemple')}</p>
+        <ul className="mt-2 flex flex-wrap gap-2">
+          {EXAMPLES.map((example) => (
+            <li key={example}>
+              <button
+                type="button"
+                onClick={() => onExample(example)}
+                className="min-h-9 rounded-full border border-line-strong bg-surface px-4 text-sm font-medium text-fg hover:bg-hover pointer-coarse:min-h-11"
+              >
+                {example}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+
+  return <SearchResults key={`${query}:${documentFilter}`} query={query} selected={selected} />
+}
+
+function SearchResults({ query, selected }) {
   const t = useT()
   const [articles, setArticles] = useState([])
-  const [loading, setLoading] = useState(Boolean(query.trim()))
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
-    if (documentFilter !== 'all' && !DOCUMENT_CORPORA[documentFilter]) return undefined
     let active = true
-    const corpora = DOCUMENT_CORPORA[documentFilter] ?? []
-    searchArticles(query, { jurisdiction: 'HT', corpora })
+    searchArticles(query, { jurisdiction: 'HT', corpora: selected?.corpora ?? [] })
       .then((data) => {
         if (!Array.isArray(data)) {
-          throw new Error('La réponse de recherche est dans un format inattendu.')
+          throw new Error('Le service a donné une réponse illisible. Réessayez.')
         }
         if (active) setArticles(data)
       })
@@ -160,39 +164,21 @@ function SearchResults({ query, documentFilter }) {
     return () => {
       active = false
     }
-  }, [attempt, documentFilter, query, t])
-
-  if (NOT_INDEXED_LABELS[documentFilter]) {
-    return (
-      <div className="rounded-xl border border-warning/30 bg-warning-soft p-5 text-sm text-fg">
-        <p className="font-semibold">{NOT_INDEXED_LABELS[documentFilter]} : consultation documentaire</p>
-        <p className="mt-2 leading-6">Ce texte n’est pas actuellement indexé pour la recherche IA. Consultez la notice, le statut et la source primaire dans la bibliothèque des ressources.</p>
-        <Link to="/ressources" className="mt-3 inline-flex font-semibold underline">Consulter les documents et leurs sources</Link>
-      </div>
-    )
-  }
-
-  const filteredArticles =
-    documentFilter === 'all'
-      ? articles
-      : articles.filter((article) =>
-          (article.document ?? article.document_title)
-            ?.toLocaleLowerCase()
-            .includes(DOCUMENT_OPTIONS.find(({ value }) => value === documentFilter)?.label.toLocaleLowerCase() ?? ''),
-        )
+  }, [attempt, selected, query, t])
 
   if (loading) {
     return (
-      <p role="status" className="rounded-xl bg-surface p-5 text-sm text-fg-muted">
-        {t('Recherche des textes en cours…')}
-      </p>
+      <div className="space-y-3">
+        <p role="status" className="text-sm text-fg-muted">{t('Recherche des textes en cours…')}</p>
+        {[0, 1, 2].map((item) => <div key={item} aria-hidden="true" className="h-32 animate-pulse rounded-xl bg-surface-2" />)}
+      </div>
     )
   }
 
   if (error) {
     return (
       <div className="rounded-xl border border-danger/30 bg-danger-soft p-4 text-sm text-danger">
-        <p role="alert">{t(error)}</p>
+        <p role="alert">{translateError(t, error)}</p>
         <button
           type="button"
           onClick={() => {
@@ -200,7 +186,7 @@ function SearchResults({ query, documentFilter }) {
             setLoading(true)
             setAttempt((current) => current + 1)
           }}
-          className="mt-3 font-semibold underline"
+          className="mt-3 min-h-6 font-semibold underline"
         >
           {t('Réessayer')}
         </button>
@@ -208,17 +194,24 @@ function SearchResults({ query, documentFilter }) {
     )
   }
 
+  const filteredArticles = selected
+    ? articles.filter((article) =>
+        (article.document ?? article.document_title)?.toLocaleLowerCase().includes(selected.label.toLocaleLowerCase()),
+      )
+    : articles
+
   if (filteredArticles.length === 0) {
     return (
-      <p className="rounded-xl border border-line bg-surface p-5 text-sm text-fg-muted">
-        {t('Aucun article trouvé dans le corpus disponible.')}
-      </p>
+      <div role="status" className="rounded-xl border border-line bg-surface p-5 text-sm leading-6 text-fg-muted">
+        <p className="font-semibold text-fg">{t('Aucun article trouvé pour « {query} »', { query })}</p>
+        <p className="mt-1">{t('Essayez un mot plus simple ou un synonyme. Une absence de résultat ne veut pas dire que la loi n’en parle pas.')}</p>
+      </div>
     )
   }
 
   return (
     <section aria-label={t('Résultats de recherche')} className="space-y-3">
-      <p className="text-sm text-fg-muted">
+      <p role="status" className="text-sm text-fg-muted">
         {filteredArticles.length}{' '}
         {t(filteredArticles.length === 1 ? 'résultat' : 'résultats')} {t('pour')} « {query} »
       </p>

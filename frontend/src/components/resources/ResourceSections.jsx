@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { legalResources } from '../../data/legalResources.js'
 import { COUNTRY_BY_CODE, DOMAIN_GROUPS, RESOURCE_TYPES } from '../../data/resourceTaxonomy.js'
 import { useT } from '../../lib/i18n.js'
+import { handleRadioKeys } from '../../lib/radioKeys.js'
 import { EMPTY_FILTERS } from '../../lib/resourceFilters.js'
 
 // Sections of the /ressources page, kept out of the page component so it only
@@ -15,10 +16,10 @@ export function CountryContext({ filters, onChange }) {
   const diaspora = country.code !== 'HT' && country.code !== 'INT'
 
   return (
-    <div className="rounded-2xl border border-brand/20 bg-brand/5 p-4 sm:p-5">
+    <div className="rounded-2xl border border-primary/20 bg-primary-soft p-4 sm:p-5">
       <div className="flex gap-3">
-        <Info size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-brand" />
-        <div className="min-w-0 space-y-3 text-sm leading-6 text-slate-300">
+        <Info size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-link" />
+        <div className="min-w-0 space-y-3 text-sm leading-6 text-fg-muted">
           {country.code === 'HT' && (
             <p>{t('Ressources sur le droit haïtien : textes officiels, institutions et outils de recherche.')}</p>
           )}
@@ -33,7 +34,7 @@ export function CountryContext({ filters, onChange }) {
               <button
                 type="button"
                 onClick={() => onChange({ country: 'HT', region: '' })}
-                className="font-semibold text-brand hover:underline"
+                className="font-semibold text-link hover:underline"
               >
                 {t('Voir les ressources sur Haïti')}
               </button>
@@ -44,6 +45,7 @@ export function CountryContext({ filters, onChange }) {
             <div
               role="radiogroup"
               aria-label={t('Juridiction en {country}', { country: t(country.label) })}
+              onKeyDown={handleRadioKeys}
               className="flex flex-wrap gap-2"
             >
               {[{ code: '', label: 'Toutes les juridictions' }, ...country.regions].map(({ code, label }) => (
@@ -52,11 +54,12 @@ export function CountryContext({ filters, onChange }) {
                   type="button"
                   role="radio"
                   aria-checked={filters.region === code}
+                  tabIndex={filters.region === code ? 0 : -1}
                   onClick={() => onChange({ region: code })}
-                  className={`rounded-full border px-3 py-1.5 text-sm font-medium transition ${
+                  className={`rounded-full border px-3 py-1.5 text-sm font-medium transition pointer-coarse:min-h-11 ${
                     filters.region === code
-                      ? 'border-brand bg-brand text-white'
-                      : 'border-white/10 bg-white/5 text-slate-300 hover:border-brand hover:text-brand'
+                      ? 'border-primary bg-primary text-on-primary'
+                      : 'border-line bg-surface-2 text-fg-muted hover:border-primary hover:text-link'
                   }`}
                 >
                   {t(label)}
@@ -99,17 +102,15 @@ export function ThemeDirectory({ onChange }) {
   ]
 
   return (
-    <section aria-labelledby="themes-heading">
-      <h2 id="themes-heading" className="text-xl font-bold tracking-tight text-white sm:text-2xl">
-        {t('Explorer par thème')}
-      </h2>
-      <div className="mt-5 grid gap-4 md:grid-cols-3">
+    <details className="rounded-xl border border-line px-4 py-1">
+      <summary className="cursor-pointer rounded py-2.5 font-medium text-fg">{t('Explorer par thème')}</summary>
+      <div className="mb-3 mt-2 grid gap-4 md:grid-cols-3">
         {columns.map(({ id, title, items }) => (
           <div
             key={id}
-            className="rounded-2xl border border-white/10 bg-navy-2 p-5 shadow-sm transition hover:shadow-md hover:shadow-black/20"
+            className="rounded-2xl border border-line bg-surface p-5 transition "
           >
-            <h3 className="text-sm font-semibold uppercase tracking-wide text-info">{t(title)}</h3>
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-link">{t(title)}</h3>
             <ul className="mt-3 space-y-0.5">
               {/* Themes without any resource yet are left out (no « bientôt » placeholders). */}
               {items.filter((item) => item.count).map((item) => (
@@ -117,10 +118,10 @@ export function ThemeDirectory({ onChange }) {
                   <button
                     type="button"
                     onClick={item.apply}
-                    className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-left text-sm text-slate-300 transition hover:bg-white/5 hover:text-brand"
+                    className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-left text-sm pointer-coarse:min-h-11 text-fg-muted transition hover:bg-hover hover:text-link"
                   >
                     <span>{t(item.label)}</span>
-                    <span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-xs font-medium text-slate-400">
+                    <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-xs font-medium text-fg-muted">
                       {item.count}
                     </span>
                   </button>
@@ -130,7 +131,7 @@ export function ThemeDirectory({ onChange }) {
           </div>
         ))}
       </div>
-    </section>
+    </details>
   )
 }
 
@@ -138,10 +139,10 @@ export function EmptyResults({ filters, onChange, onReset }) {
   const t = useT()
   const country = COUNTRY_BY_CODE[filters.country]
   return (
-    <div className="flex flex-col items-center rounded-2xl border border-dashed border-white/15 bg-navy-2 px-6 py-12 text-center">
-      <SearchX size={28} aria-hidden="true" className="text-slate-500" />
-      <h3 className="mt-4 text-lg font-semibold text-white">{t('Aucune ressource ne correspond')}</h3>
-      <p className="mt-2 max-w-md text-sm leading-6 text-slate-400">
+    <div className="flex flex-col items-center rounded-2xl border border-dashed border-line bg-surface px-6 py-12 text-center">
+      <SearchX size={28} aria-hidden="true" className="text-fg-muted" />
+      <h3 className="mt-4 text-lg font-semibold text-fg">{t('Aucune ressource ne correspond')}</h3>
+      <p className="mt-2 max-w-md text-sm leading-6 text-fg-muted">
         {t("Le catalogue est en cours d'enrichissement et ne couvre pas encore tous les domaines")}
         {country ? ` ${t('pour')} ${t(country.label)}` : ''}.{' '}
         {t("Élargissez votre recherche ou interrogez l'assistant.")}
@@ -151,7 +152,7 @@ export function EmptyResults({ filters, onChange, onReset }) {
           <button
             type="button"
             onClick={() => onChange({ ...EMPTY_FILTERS, country: filters.country }, true)}
-            className="rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-200 hover:border-brand hover:text-brand"
+            className="rounded-xl border border-line bg-surface-2 px-4 py-2.5 text-sm font-semibold text-fg hover:border-primary hover:text-link"
           >
             {t('Toutes les ressources : {country}', { country: t(country.label) })}
           </button>
@@ -159,13 +160,13 @@ export function EmptyResults({ filters, onChange, onReset }) {
         <button
           type="button"
           onClick={onReset}
-          className="rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-200 hover:border-brand hover:text-brand"
+          className="rounded-xl border border-line bg-surface-2 px-4 py-2.5 text-sm font-semibold text-fg hover:border-primary hover:text-link"
         >
           {t('Réinitialiser les filtres')}
         </button>
         <Link
           to="/assistant"
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary hover:bg-primary-hover"
         >
           {t("Demander à l'assistant")} <ArrowRight size={16} aria-hidden="true" />
         </Link>

@@ -73,9 +73,9 @@ test('navigates with the sidebar or mobile drawer', async ({ page, isMobile }) =
     await page.getByRole('button', { name: 'Ouvrir la navigation' }).click()
   }
   const sidebar = page.getByRole('complementary', { name: 'Navigation principale' })
-  await sidebar.getByRole('link', { name: 'Base juridique' }).click()
+  await sidebar.getByRole('link', { name: 'Recherche juridique' }).click()
   await expect(page).toHaveURL(/\/base-juridique$/)
-  await expect(page.getByRole('heading', { name: 'Base juridique', level: 1 }).first()).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Recherche juridique', level: 1 }).first()).toBeVisible()
   if (isMobile) await expect(sidebar).not.toBeInViewport()
 })
 
@@ -192,5 +192,36 @@ test('Enter sends on desktop and adds a new line on touch keyboards', async ({ p
     await expect(page).toHaveURL(/\/assistant$/)
   } else {
     await expect(page).toHaveURL(/\/assistant\/c\//)
+  }
+})
+
+// Runs with the default configuration: the notices must not depend on an environment variable.
+test('a long answer opens on its question, with its reliability notices in view', async ({ page }) => {
+  const paragraphs = Array.from({ length: 12 }, (_, index) => `Paragraphe ${index + 1}. ${'Texte de test. '.repeat(25)}`)
+  await page.route('**/api/v1/answers', (route) =>
+    route.fulfill({
+      json: {
+        status: 'partial',
+        answer: paragraphs.join('\n\n'),
+        jurisdictions: ['HT'],
+        citations: [{ document: 'Texte de test', article: '1', verified: false }],
+        warnings: [{ type: 'outdated', message: 'Alerte de test.' }],
+        limitations: ['Limite de test.'],
+      },
+    }),
+  )
+  await page.goto('/assistant')
+  // Two rounds: a first answer, then a follow-up below a long conversation.
+  for (const question of ['Première question ?', 'Deuxième question ?']) {
+    await page.getByLabel('Votre question juridique').fill(question)
+    await page.getByRole('button', { name: 'Envoyer le message' }).click()
+    const answer = page.getByRole('article', { name: 'Réponse de JuriPredict' }).last()
+    await expect(page.getByRole('article', { name: 'Votre message' }).last()).toContainText(question)
+    await expect(answer.getByText(/Paragraphe 1\./)).toBeAttached()
+    for (const text of [/Réponse partielle/, 'Alerte de test.']) await expect(answer.getByText(text)).toBeInViewport()
+    await expect(page.getByRole('article', { name: 'Votre message' }).last()).toBeInViewport()
+    await expect(answer.getByText(/Paragraphe 1\./)).toBeInViewport()
+    await expect(answer.getByText('Non vérifiée')).toBeAttached()
+    await expect(answer.getByText('Limite de test.')).toBeAttached()
   }
 })

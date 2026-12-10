@@ -38,6 +38,8 @@ Moteur IA FastAPI (pod RunPod) — routes /internal/v1/* ; /healthz seule route 
 - **Connexion** : e-mail/mot de passe ou Google (OAuth, PKCE, `redirectTo` vers `/auth/callback`). La destination après connexion passe par `safeNext()` (chemins internes uniquement : pas de redirection ouverte).
 - **Route backend `POST /auth/login`** : relais de `signInWithPassword`, non utilisé par le frontend, limité à 10 requêtes/min ; depuis SEC-05, il utilise un client Supabase isolé par appel.
 
+- **Mot de passe oublié** : `/mot-de-passe-oublie` envoie un lien Supabase qui revient par `/auth/callback?next=/nouveau-mot-de-passe`. Le message ne révèle jamais si le compte existe. Le formulaire du nouveau mot de passe ne s'ouvre qu'après l'événement `PASSWORD_RECOVERY` de Supabase (une session ordinaire ne suffit pas ; contrôle d'interface, côté navigateur), demande le second facteur si le compte en a un, puis ferme les autres sessions. Le lien doit être ouvert dans le navigateur qui l'a demandé (PKCE). **À configurer dans Supabase** : autoriser `/auth/callback` (avec paramètres) dans les URL de redirection et vérifier l'envoi des courriels. Non testé avec un vrai courriel.
+
 ## 3. Cycle de vie de la session
 
 | Étape | Comportement |

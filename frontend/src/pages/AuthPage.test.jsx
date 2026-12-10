@@ -47,60 +47,113 @@ describe('AuthPage — sign-in', () => {
   })
 })
 
+describe('AuthPage — password reset', () => {
+  it('is reachable from sign-in', () => {
+    renderPage('login')
+    expect(screen.getByRole('link', { name: 'Mot de passe oublié ?' })).toHaveAttribute('href', '/mot-de-passe-oublie')
+  })
+
+  it('does not pretend to send a link while accounts are not active', async () => {
+    const user = renderPage('forgot')
+    expect(document.title).toBe('Mot de passe oublié · JuriPredict')
+    await user.type(screen.getByLabelText('Adresse courriel'), 'marie@example.org')
+    await user.click(screen.getByRole('button', { name: 'Envoyer le lien' }))
+    expect(await screen.findByText(/aucune information n’a été envoyée/)).toBeInTheDocument()
+    expect(screen.queryByText(/un lien vient de lui être envoyé/)).not.toBeInTheDocument()
+  })
+
+  it('offers no new password form without a reset link', () => {
+    sessionStorage.clear()
+    renderPage('new-password')
+    expect(screen.queryByLabelText('Nouveau mot de passe')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Demander un nouveau lien' })).toHaveAttribute('href', '/mot-de-passe-oublie')
+  })
+
+  it('checks both passwords before sending', async () => {
+    sessionStorage.setItem('juripredict.passwordRecovery', '1')
+    const user = renderPage('new-password')
+    await user.type(screen.getByLabelText('Nouveau mot de passe'), 'secret-un')
+    await user.type(screen.getByLabelText('Confirmer le mot de passe'), 'secret-deux')
+    await user.click(screen.getByRole('button', { name: 'Enregistrer le mot de passe' }))
+    expect(screen.getByLabelText('Confirmer le mot de passe')).toHaveAccessibleDescription('Les deux mots de passe ne correspondent pas.')
+    sessionStorage.clear()
+  })
+})
+
 describe('AuthPage — account creation', () => {
-  it('asks NGOs for organisation details and a professional email before the credentials step', async () => {
+  async function fillCredentials(user, email = 'jean@exemple.org') {
+    await user.type(screen.getByLabelText('Adresse courriel du compte'), email)
+    await user.type(screen.getByLabelText('Mot de passe'), 'motdepasse1')
+    await user.type(screen.getByLabelText('Confirmer le mot de passe'), 'motdepasse1')
+    await user.click(screen.getByRole('button', { name: 'Continuer' }))
+  }
+
+  it('asks for the credentials first and checks them before the profile', async () => {
     const user = renderPage('register')
+    expect(screen.getByText('Étape 1 sur 2')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Adresse courriel du compte'), 'jean')
+    await user.type(screen.getByLabelText('Mot de passe'), 'motdepasse1')
+    await user.type(screen.getByLabelText('Confirmer le mot de passe'), 'autre-chose')
+    await user.click(screen.getByRole('button', { name: 'Continuer' }))
+    expect(screen.getByLabelText('Adresse courriel du compte')).toHaveAccessibleDescription('Indiquez une adresse courriel valide.')
+    expect(screen.getByText('Les deux mots de passe ne correspondent pas.')).toBeInTheDocument()
+    expect(screen.getByText('Étape 1 sur 2')).toBeInTheDocument()
+  })
+
+  it('asks NGOs for organisation details and a professional email', async () => {
+    const user = renderPage('register')
+    await fillCredentials(user)
+    expect(screen.getByText('Étape 2 sur 2')).toBeInTheDocument()
     await user.click(screen.getByRole('radio', { name: /ONG/ }))
     await user.type(screen.getByLabelText('Nom complet'), 'Marie Joseph')
     await user.type(screen.getByLabelText('Nom de l’ONG'), 'ONG Exemple')
     await user.type(screen.getByLabelText('Votre fonction'), 'Coordinatrice')
     await user.type(screen.getByLabelText('Courriel professionnel'), 'marie@gmail.com')
-    await user.click(screen.getByRole('button', { name: 'Continuer' }))
-
+    await user.click(screen.getByRole('checkbox'))
+    await user.click(screen.getByRole('button', { name: 'Créer mon compte' }))
     expect(screen.getByLabelText('Courriel professionnel')).toHaveAccessibleDescription(/messageries gratuites/)
-    expect(screen.getByText('Étape 1 sur 2')).toBeInTheDocument()
 
     await user.clear(screen.getByLabelText('Courriel professionnel'))
     await user.type(screen.getByLabelText('Courriel professionnel'), 'marie@ong-exemple.org')
-    await user.click(screen.getByRole('button', { name: 'Continuer' }))
-
-    expect(screen.getByText('Étape 2 sur 2')).toBeInTheDocument()
-    expect(screen.getByText('Marie Joseph').parentElement).toHaveTextContent('Marie Joseph · ONG')
-    expect(screen.getByRole('button', { name: 'S’inscrire avec Google' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Adresse courriel du compte')).toHaveValue('marie@ong-exemple.org')
+    await user.click(screen.getByRole('button', { name: 'Créer mon compte' }))
+    expect(await screen.findByText(/aucune information n’a été envoyée/)).toBeInTheDocument()
   })
 
   it('opens the legal notice in a new tab without giving it access to the page', async () => {
     const user = renderPage('register')
-    await user.click(screen.getByRole('radio', { name: /Étudiant·e en droit/ }))
-    await user.type(screen.getByLabelText('Nom complet'), 'Jean Pierre')
-    await user.type(screen.getByLabelText('Université ou faculté'), 'FDSE')
-    await user.click(screen.getByRole('button', { name: 'Continuer' }))
-
+    await fillCredentials(user)
     const link = screen.getByRole('link', { name: 'avertissement juridique' })
     expect(link).toHaveAttribute('href', '/avertissement-juridique')
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveAttribute('rel', 'noopener noreferrer')
   })
 
-  it('shows student questions and validates the credentials step', async () => {
+  it('needs the notice to be accepted, and keeps every answer when going back', async () => {
     const user = renderPage('register')
+    await fillCredentials(user)
     await user.click(screen.getByRole('radio', { name: /Étudiant·e en droit/ }))
-    expect(screen.getByLabelText('Université ou faculté')).toBeInTheDocument()
     expect(screen.queryByLabelText('Courriel professionnel')).not.toBeInTheDocument()
-
     await user.type(screen.getByLabelText('Nom complet'), 'Jean Pierre')
     await user.type(screen.getByLabelText('Université ou faculté'), 'FDSE')
-    await user.click(screen.getByRole('button', { name: 'Continuer' }))
-
-    await user.type(screen.getByLabelText('Adresse courriel du compte'), 'jean@exemple.org')
-    await user.type(screen.getByLabelText('Mot de passe'), 'motdepasse1')
-    await user.type(screen.getByLabelText('Confirmer le mot de passe'), 'autre-chose')
     await user.click(screen.getByRole('button', { name: 'Créer mon compte' }))
-    expect(screen.getByText('Les deux mots de passe ne correspondent pas.')).toBeInTheDocument()
     expect(screen.getByText(/Veuillez confirmer avoir pris connaissance/)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /Modifier/ }))
+    expect(screen.getByLabelText('Adresse courriel du compte')).toHaveValue('jean@exemple.org')
+    await user.click(screen.getByRole('button', { name: 'Continuer' }))
     expect(screen.getByLabelText('Université ou faculté')).toHaveValue('FDSE')
+  })
+
+  it('asks for the profile before leaving for Google', async () => {
+    const user = renderPage('register')
+    await user.click(screen.getByRole('button', { name: 'S’inscrire avec Google' }))
+    expect(screen.getByText('Étape 2 sur 2')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Continuer avec Google' }))
+    expect(screen.getByText('Choisissez le profil qui vous correspond.')).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: /Citoyen/ }))
+    await user.type(screen.getByLabelText('Nom complet'), 'Jean Pierre')
+    await user.click(screen.getByRole('checkbox'))
+    await user.click(screen.getByRole('button', { name: 'Continuer avec Google' }))
+    expect(await screen.findByText(/aucune information n’a été envoyée/)).toBeInTheDocument()
   })
 })

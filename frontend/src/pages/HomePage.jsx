@@ -1,61 +1,24 @@
 import {
   ArrowRight,
   BookOpen,
-  FileText,
-  Gavel,
-  Globe2,
-  MessageSquareText,
-  Scale,
-  ShieldCheck,
-  Sparkles,
+  Check,
+  Search,
 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useT } from '../lib/i18n.js'
 import { legalResources } from '../data/legalResources.js'
 import { COUNTRIES } from '../data/resourceTaxonomy.js'
+import { useAssistantAccess } from '../hooks/useAssistantAccess.js'
 import CountryFlag from '../components/ui/CountryFlag.jsx'
 import { CORPUS } from '../lib/engines.js'
+import { ACCOUNT_TYPES } from '../lib/registration.js'
 import { countByCountry } from '../lib/resourceFilters.js'
 
 const COUNTS = countByCountry(legalResources)
 
-const SUGGESTIONS = [
-  {
-    icon: Scale,
-    text: 'Que prévoit la Constitution haïtienne concernant les droits fondamentaux ?',
-  },
-  {
-    icon: Gavel,
-    text: 'Quelles sont les peines prévues pour le vol dans le Code pénal haïtien ?',
-  },
-  {
-    icon: ShieldCheck,
-    text: "Quels droits a une personne pendant une procédure judiciaire en Haïti ?",
-  },
-  {
-    icon: FileText,
-    text: "Comment la Constitution haïtienne protège-t-elle la liberté d'expression ?",
-  },
-]
-
-const FEATURES = [
-  {
-    icon: Scale,
-    title: 'Accessibilité juridique',
-    text: 'Des explications claires, pensées pour tous les publics.',
-  },
-  {
-    icon: ShieldCheck,
-    title: 'IA responsable',
-    text: 'Sources citées, limites signalées, jamais de certitude inventée.',
-  },
-  {
-    icon: Globe2,
-    title: 'Portée internationale',
-    text: 'Le droit haïtien, comparé à la France, aux États-Unis et au Canada.',
-  },
-]
+const SECONDARY_LINK =
+  'mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong bg-surface px-4 text-sm font-semibold text-fg transition hover:bg-hover'
 
 /**
  * Opens the assistant and sends the question right away (`send: true`), so the
@@ -92,10 +55,8 @@ function HeroComposer({ onSubmit }) {
         {t('Votre question juridique')}
       </label>
       <div
-        className={`relative overflow-hidden rounded-[1.75rem] bg-white transition-all duration-200 ${
-          focused
-            ? 'ring-2 ring-info ring-offset-2 ring-offset-navy shadow-[0_8px_32px_-8px_rgba(0,0,0,0.5)]'
-            : 'shadow-[0_8px_32px_-8px_rgba(0,0,0,0.3)]'
+        className={`relative overflow-hidden rounded-2xl border bg-surface transition-colors ${
+          focused ? 'border-primary ring-2 ring-primary/30' : 'border-line-field'
         }`}
       >
         <textarea
@@ -118,7 +79,7 @@ function HeroComposer({ onSubmit }) {
             el.style.height = `${el.scrollHeight}px`
           }}
           style={{ resize: 'none', overflow: 'hidden' }}
-          className="block max-h-[30dvh] min-h-20 w-full sm:min-h-[56px] bg-transparent px-5 py-4 pr-14 text-base leading-6 text-slate-800 outline-none placeholder:text-slate-400"
+          className="block max-h-[30dvh] min-h-20 w-full sm:min-h-[56px] bg-transparent px-5 py-4 pr-14 text-base leading-6 text-fg outline-none placeholder:text-fg-subtle"
         />
         <button
           type="submit"
@@ -126,14 +87,14 @@ function HeroComposer({ onSubmit }) {
           aria-label={t('Envoyer la question')}
           className={`absolute bottom-2.5 right-2.5 grid size-9 place-items-center pointer-coarse:size-11 rounded-full transition-all duration-150 ${
             draft.trim()
-              ? 'bg-brand text-white shadow-[0_4px_12px_rgba(36,87,230,0.4)] hover:bg-brand-hover cursor-pointer'
-              : 'bg-slate-100 text-slate-400 cursor-not-allowed'
+              ? 'cursor-pointer bg-primary text-on-primary hover:bg-primary-hover'
+              : 'cursor-not-allowed bg-surface-2 text-fg-subtle'
           }`}
         >
           <ArrowRight size={18} aria-hidden="true" />
         </button>
       </div>
-      <div className="mt-3 flex flex-col items-center justify-between gap-2 text-xs text-slate-400 sm:flex-row">
+      <div className="mt-3 flex flex-col items-center justify-between gap-2 text-xs text-fg-muted sm:flex-row">
         <p className="hidden pointer-fine:block">{t('Entrée pour envoyer · Shift+Entrée pour un saut de ligne')}</p>
         <p className="text-center sm:text-right">{t('Évitez de saisir des noms, adresses ou numéros de dossier.')}</p>
       </div>
@@ -141,101 +102,86 @@ function HeroComposer({ onSubmit }) {
   )
 }
 
-/** Clickable suggestion chips */
-function SuggestionGrid({ onSelect }) {
-  const t = useT()
-  return (
-    <div className="grid gap-2 sm:grid-cols-2">
-      {SUGGESTIONS.map(({ icon: Icon, text }) => (
-        <button
-          key={text}
-          type="button"
-          onClick={() => onSelect(text)}
-          className="group flex items-start gap-3 rounded-2xl border border-white/15 bg-white/5 p-4 text-left text-sm text-slate-200 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-white/30 hover:bg-white/10"
-        >
-          <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-xl bg-info/15 text-info">
-            <Icon size={14} aria-hidden="true" />
-          </span>
-          <span className="leading-snug">{t(text)}</span>
-        </button>
-      ))}
-    </div>
-  )
-}
-
-/** Main hero section with conversational input */
-function ConversationalHero() {
+/** Promise and main input. */
+function Hero() {
   const t = useT()
   const handleSend = useSendAndNavigate()
+  const { signInRequired } = useAssistantAccess()
 
   return (
-    <section
-      aria-labelledby="hero-heading"
-      className="relative isolate overflow-hidden rounded-[2rem] bg-navy px-4 py-9 text-white shadow-[0_28px_60px_rgba(11,25,48,0.35)] sm:rounded-[2.5rem] sm:px-10 sm:py-16 lg:py-20"
-    >
-      {/* Background gradient */}
-      <div
-        className="pointer-events-none absolute inset-0"
-        aria-hidden="true"
-        style={{
-          background:
-            'radial-gradient(circle at 20% 20%, rgba(18,199,176,0.15) 0%, transparent 50%), radial-gradient(circle at 80% 80%, rgba(36,87,230,0.18) 0%, transparent 50%)',
-        }}
-      />
-
-      <div className="relative mx-auto w-full max-w-2xl text-center">
-        {/* Badge */}
-        <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm font-medium text-slate-200">
-          <Sparkles size={14} className="text-info" aria-hidden="true" />
-          <span>
-            <strong className="font-semibold text-white">JuriPredict AI</strong>
-            {' · '}
-            {t('spécialiste du droit haïtien')}
-          </span>
-        </div>
-
-        {/* Title */}
-        <h1
-          id="hero-heading"
-          className="text-balance text-3xl font-black tracking-tight sm:text-4xl lg:text-5xl"
-          style={{ lineHeight: 1.1 }}
-        >
-          {t('Comment puis-je vous aider')}
-          <span className="mt-1 block text-info">{t("aujourd'hui ?")}</span>
+    <section aria-labelledby="hero-heading" className="py-4 sm:py-10">
+      <div className="mx-auto w-full max-w-2xl text-center">
+        <h1 id="hero-heading" className="text-balance text-3xl font-bold leading-[1.15] tracking-tight sm:text-4xl lg:text-5xl">
+          {t('Comprendre le droit haïtien, texte de loi à l’appui.')}
         </h1>
-
-        <p className="mx-auto mt-5 max-w-lg text-base leading-7 text-slate-300">
-          {t(
-            'Explorez le droit, comprenez les textes juridiques et obtenez des réponses documentées grâce à JuriPredict AI.',
-          )}
+        <p className="mx-auto mt-5 max-w-xl text-pretty text-base leading-7 text-fg-muted">
+          {t('Posez votre question en français ou en kreyòl. JuriPredict répond à partir de la Constitution et du Code pénal, et montre les articles sur lesquels il s’appuie.')}
         </p>
-
-        {/* Main input */}
         <div id="analysis-start" className="mt-7 scroll-mt-24 sm:mt-10">
           <HeroComposer onSubmit={handleSend} />
         </div>
-
-        {/* Suggestions */}
-        <div className="mt-7">
-          <p className="mb-3 text-xs font-medium uppercase tracking-wide text-slate-400">
-            {t('Suggestions')}
+        {signInRequired && (
+          <p className="mt-4 text-sm leading-6 text-fg-muted">
+            {t('Un compte est nécessaire pour recevoir une réponse. La recherche et les textes sont accessibles sans compte.')}{' '}
+            <Link to="/inscription" className="font-semibold text-link hover:underline">{t('Créer un compte')}</Link>
           </p>
-          <SuggestionGrid onSelect={handleSend} />
-        </div>
+        )}
+      </div>
+    </section>
+  )
+}
 
-        {/* Quick links */}
-        <div className="mt-7 flex flex-wrap justify-center gap-2">
-          <Link
-            to="/assistant"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-medium text-slate-200 transition hover:bg-white/10 hover:text-white"
-          >
-            <MessageSquareText size={15} aria-hidden="true" /> {t('Assistant IA')}
+const STEPS = [
+  { title: 'Posez votre question', text: 'Décrivez la situation avec vos mots, sans nom ni numéro de dossier.' },
+  { title: 'Lisez la réponse', text: 'Une explication en langage courant, avec son niveau de fiabilité indiqué en tête.' },
+  { title: 'Vérifiez le texte', text: 'Chaque source citée s’ouvre avec l’extrait de loi et ce que l’on sait de son statut.' },
+]
+
+function HowItWorks() {
+  const t = useT()
+  return (
+    <section aria-labelledby="how-heading" className="border-t border-line pt-8">
+      <h2 id="how-heading" className="text-xl font-bold tracking-tight text-fg sm:text-2xl">{t('Comment ça marche')}</h2>
+      <ol className="mt-6 grid gap-6 sm:grid-cols-3">
+        {STEPS.map(({ title, text }, index) => (
+          <li key={title} className="border-l-2 border-primary pl-4">
+            <p className="text-sm font-semibold text-link" aria-hidden="true">{index + 1}</p>
+            <h3 className="mt-1 font-semibold text-fg">{t(title)}</h3>
+            <p className="mt-1.5 text-sm leading-6 text-fg-muted">{t(text)}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+/** What the assistant answers on, against what can only be read here. */
+function Coverage() {
+  const t = useT()
+  return (
+    <section aria-labelledby="coverage-heading" className="border-t border-line pt-8">
+      <h2 id="coverage-heading" className="text-xl font-bold tracking-tight text-fg sm:text-2xl">{t('Ce que JuriPredict couvre')}</h2>
+      <div className="mt-6 grid gap-8 md:grid-cols-2">
+        <div>
+          <h3 className="font-semibold text-fg">{t('L’assistant répond sur')}</h3>
+          <ul className="mt-2 space-y-1.5 text-base text-fg">
+            {CORPUS.map((document) => (
+              <li key={document} className="flex items-center gap-2">
+                <Check size={16} aria-hidden="true" className="shrink-0 text-link" /> {t(document)}
+              </li>
+            ))}
+          </ul>
+          <Link to="/base-juridique" className={SECONDARY_LINK}>
+            <Search size={15} aria-hidden="true" /> {t('Rechercher un article')}
           </Link>
-          <Link
-            to="/ressources"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-medium text-slate-200 transition hover:bg-white/10 hover:text-white"
-          >
-            <BookOpen size={15} aria-hidden="true" /> {t('Bibliothèque juridique')}
+        </div>
+        <div>
+          <h3 className="font-semibold text-fg">{t('Vous pouvez aussi consulter')}</h3>
+          <p className="mt-2 text-sm leading-6 text-fg-muted">
+            {t('Le Code civil, le Code fiscal et le Code des douanes haïtiens, ainsi que des ressources de France, des États-Unis et du Canada. L’assistant ne répond pas encore sur ces textes.')}
+          </p>
+          <Link to="/ressources" className={SECONDARY_LINK}>
+            <BookOpen size={15} aria-hidden="true" /> {t('Voir les textes haïtiens')}
           </Link>
         </div>
       </div>
@@ -249,41 +195,23 @@ function CountryStrip() {
   const featured = COUNTRIES.filter(({ code }) => COUNTS[code] && code !== 'INT').slice(0, 5)
   if (!featured.length) return null
   return (
-    <section
-      aria-labelledby="country-strip-heading"
-      className="rounded-[2rem] bg-navy p-5 text-white shadow-[0_12px_32px_rgba(11,25,48,0.10)] sm:p-6"
-    >
+    <section aria-labelledby="country-strip-heading" className="border-t border-line pt-8">
       <div className="mb-4 flex items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-info">
-            {t('Haïti et la diaspora')}
-          </p>
-          <h2
-            id="country-strip-heading"
-            className="mt-1 text-lg font-bold tracking-tight text-white"
-          >
-            {t('Ressources par pays')}
-          </h2>
-        </div>
-        <Link
-          to="/ressources"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-info hover:text-[#3dddcf]"
-        >
+        <h2 id="country-strip-heading" className="text-xl font-bold tracking-tight text-fg sm:text-2xl">{t('Ressources par pays')}</h2>
+        <Link to="/ressources?vue=annuaire" className="tap gap-1.5 text-sm font-semibold text-link hover:underline">
           {t('Tout voir')} <ArrowRight size={15} aria-hidden="true" />
         </Link>
       </div>
-      <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+      <ul className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         {featured.map(({ code, label }) => (
           <li key={code}>
             <Link
               to={`/ressources?pays=${code}`}
-              className="flex h-full flex-col rounded-2xl border border-white/10 bg-white/5 p-4 transition duration-200 hover:-translate-y-0.5 hover:border-info/50 hover:bg-white/8"
+              className="flex h-full flex-col items-start rounded-2xl border border-line bg-surface p-4 transition hover:border-primary/50 hover:bg-hover"
             >
               <CountryFlag code={code} className="h-6" />
-              <span className="mt-2 text-sm font-semibold text-white">{t(label)}</span>
-              <span className="text-xs text-slate-400">
-                {COUNTS[code]} {t('ressources')}
-              </span>
+              <span className="mt-2 text-sm font-semibold text-fg">{t(label)}</span>
+              <span className="text-sm text-fg-muted">{COUNTS[code]} {t('ressources')}</span>
             </Link>
           </li>
         ))}
@@ -292,96 +220,49 @@ function CountryStrip() {
   )
 }
 
-/** Three feature cards */
-function FeatureCards() {
+function Audiences() {
   const t = useT()
   return (
-    <section
-      aria-labelledby="features-heading"
-      className="rounded-[2rem] bg-white/5 p-5 sm:p-7"
-    >
-      <div className="mb-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-info">
-          {t('Une aide à la recherche')}
-        </p>
-        <h2
-          id="features-heading"
-          className="mt-2 text-xl font-bold tracking-tight text-white sm:text-2xl"
-        >
-          {t('Une analyse utile, sans perdre de vue les sources')}
-        </h2>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-3">
-        {FEATURES.map(({ icon: Icon, title, text }) => (
-          <article
-            key={title}
-            className="group rounded-[1.5rem] border border-white/10 bg-navy-2 p-6 shadow-[0_8px_20px_rgba(0,0,0,0.15)] transition duration-200 hover:-translate-y-1 hover:border-info/40 hover:shadow-[0_16px_32px_rgba(0,0,0,0.25)]"
-          >
-            <span className="grid size-11 place-items-center rounded-2xl bg-info/10 text-info ring-1 ring-inset ring-info/20">
-              <Icon size={20} aria-hidden="true" />
-            </span>
-            <h3 className="mt-4 font-semibold text-white">{t(title)}</h3>
-            <p className="mt-2 text-sm leading-6 text-slate-400">{t(text)}</p>
-          </article>
+    <section aria-labelledby="audiences-heading" className="border-t border-line pt-8">
+      <h2 id="audiences-heading" className="text-xl font-bold tracking-tight text-fg sm:text-2xl">{t('Pour qui ?')}</h2>
+      <dl className="mt-5 grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+        {ACCOUNT_TYPES.map(({ id, label, description }) => (
+          <div key={id}>
+            <dt className="font-semibold text-fg">{t(label)}</dt>
+            <dd className="mt-1 text-sm leading-6 text-fg-muted">{t(description)}</dd>
+          </div>
         ))}
-      </div>
+      </dl>
     </section>
   )
 }
 
-/** Corpus info section */
-function CorpusInfo() {
+function Limits() {
   const t = useT()
   return (
-    <section
-      aria-labelledby="corpus-heading"
-      className="rounded-[2rem] border border-white/10 bg-navy-2 p-5 sm:p-7"
-    >
-      <h2 id="corpus-heading" className="text-lg font-bold text-white">
-        {t('Corpus juridiques disponibles')}
+    <section aria-labelledby="limits-heading" className="border-t border-line pt-8">
+      <h2 id="limits-heading" className="text-xl font-bold tracking-tight text-fg sm:text-2xl">
+        {t('JuriPredict informe, il ne remplace pas un avocat')}
       </h2>
-      <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">
-        {t(
-          "L'assistant répond à partir de la Constitution et du Code pénal haïtiens. Le Code civil, le Code fiscal et le Code des douanes restent consultables dans la bibliothèque juridique.",
-        )}
+      <p className="mt-3 max-w-3xl text-base leading-7 text-fg-muted">
+        {t('Les réponses sont produites par une intelligence artificielle et peuvent être fausses ou incomplètes. Vérifiez toujours le texte officiel et consultez un professionnel avant d’agir.')}
       </p>
-      <div className="mt-4 flex flex-wrap gap-2">
-        {CORPUS.map((document) => (
-          <span
-            key={document}
-            className="rounded-full bg-white/5 px-3 py-1.5 text-sm font-medium text-slate-300 ring-1 ring-inset ring-white/10"
-          >
-            {document}
-          </span>
-        ))}
-      </div>
-      <div className="mt-5 flex flex-wrap gap-3">
-        <Link
-          to="/assistant"
-          className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-[0_6px_18px_rgba(36,87,230,0.28)] transition hover:-translate-y-0.5 hover:bg-brand-hover"
-        >
-          <MessageSquareText size={15} aria-hidden="true" />
-          {t("Ouvrir l'assistant IA")}
-        </Link>
-        <Link
-          to="/ressources"
-          className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:border-white/20 hover:bg-white/10"
-        >
-          <BookOpen size={15} aria-hidden="true" />
-          {t('Bibliothèque juridique')}
-        </Link>
-      </div>
+      <Link to="/avertissement-juridique" className="tap mt-3 text-sm font-semibold text-link hover:underline">
+        {t('Lire l’avertissement juridique')}
+      </Link>
     </section>
   )
 }
 
 export default function HomePage() {
   return (
-    <div className="space-y-8 sm:space-y-10 lg:space-y-12">
-      <ConversationalHero />
+    <div className="space-y-10 sm:space-y-12 lg:space-y-14">
+      <Hero />
+      <HowItWorks />
+      <Coverage />
       <CountryStrip />
-      <FeatureCards />
-      <CorpusInfo />
+      <Audiences />
+      <Limits />
     </div>
   )
 }

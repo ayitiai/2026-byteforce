@@ -62,7 +62,7 @@ describe('apiRequest', () => {
       signal.addEventListener('abort', fail)
     }))
     const promise = apiRequest('/x', { timeout: 5000 })
-    const assertion = expect(promise).rejects.toMatchObject({ kind: 'timeout', message: 'La requête a expiré après 5 secondes.' })
+    const assertion = expect(promise).rejects.toMatchObject({ kind: 'timeout', message: 'Le service met trop de temps à répondre. Réessayez dans un instant.' })
     await vi.advanceTimersByTimeAsync(5000)
     await assertion
   })

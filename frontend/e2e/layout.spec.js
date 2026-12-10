@@ -44,12 +44,12 @@ test('footer country link opens the matching resources from the top of the page'
   expect(await page.evaluate(() => scrollY)).toBe(0)
 })
 
-test('home hero calls to action reach the assistant and the resources', async ({ page }) => {
+test('home calls to action reach the search and the texts', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Comment puis-je vous aider')
-  await page.getByRole('link', { name: 'Bibliothèque juridique' }).first().click()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Comprendre le droit haïtien')
+  await page.getByRole('link', { name: 'Voir les textes haïtiens' }).first().click()
   await expect(page).toHaveURL(/\/ressources$/)
   await page.goto('/')
-  await page.getByRole('link', { name: 'Assistant IA' }).first().click()
-  await expect(page).toHaveURL(/\/assistant$/)
+  await page.getByRole('link', { name: 'Rechercher un article' }).click()
+  await expect(page).toHaveURL(/\/base-juridique$/)
 })

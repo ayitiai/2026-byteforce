@@ -23,8 +23,8 @@ describe('LegalDocumentLibrary', () => {
     expect(screen.getAllByRole('link', { name: /Télécharger/ })[0]).toHaveAttribute('href', '/resources/legal/haiti-constitution-1987-amended-copy.pdf')
     const constitutionCard = screen.getByRole('heading', { name: 'Constitution de 1987 amendée — copie fournie' }).closest('article')
     const penalCodeCard = screen.getByRole('heading', { name: /Code pénal haïtien/ }).closest('article')
-    expect(within(constitutionCard).getByText(/pas ajouté au corpus/)).toBeInTheDocument()
-    expect(within(penalCodeCard).getByText(/pas ajouté au corpus/)).toBeInTheDocument()
+    expect(within(constitutionCard).getByText(/l’assistant ne répond pas à partir de ce document/)).toBeInTheDocument()
+    expect(within(penalCodeCard).getByText(/l’assistant ne répond pas à partir de ce document/)).toBeInTheDocument()
   })
 
   it('searches and filters the catalog without an AI service', () => {

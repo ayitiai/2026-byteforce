@@ -4,6 +4,7 @@ import { useDictation } from '../../hooks/useDictation.js'
 import { useServerDictation } from '../../hooks/useServerDictation.js'
 import { DOCUMENT_ANALYSIS, VOICE_TRANSCRIPTION } from '../../services/runtimeOptions.js'
 import { answerLanguage } from '../../lib/engines.js'
+import { cx } from '../../lib/cx.js'
 import { useT } from '../../lib/i18n.js'
 import { usePreferences } from '../../stores/preferences.store.js'
 import IconButton from '../ui/IconButton.jsx'
@@ -18,7 +19,7 @@ function AttachmentChip({ attachment, onRemove }) {
       {attachment.previewUrl ? (
         <img src={attachment.previewUrl} alt="" className="size-10 shrink-0 rounded-xl object-cover" />
       ) : (
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-soft text-link">
           <FileText size={18} aria-hidden="true" />
         </span>
       )}
@@ -40,8 +41,9 @@ function AttachmentChip({ attachment, onRemove }) {
   )
 }
 
+// `compact`: below a conversation, where small screens need the room to read.
 // `tools` are extra controls rendered next to the attachment button (e.g. the corpus selector).
-export default function Composer({ draft, onDraftChange, attachments, onAttachmentsChange, pending, onSubmit, onStop, onStartVoice, autoFocus, tools }) {
+export default function Composer({ draft, onDraftChange, attachments, onAttachmentsChange, pending, onSubmit, onStop, onStartVoice, autoFocus, compact = false, tools }) {
   const t = useT()
   const textareaRef = useRef(null)
   const fileInputRef = useRef(null)
@@ -101,12 +103,15 @@ export default function Composer({ draft, onDraftChange, attachments, onAttachme
     if (canSend) send()
   }
 
-  const placeholder = language.code === 'ht' ? 'Poze yon kesyon sou lwa ayisyen yo…' : t('Posez votre question sur le droit haïtien…')
+  // In a conversation the answer needs the room: one-line placeholder, tighter frame.
+  const placeholder = language.code === 'ht'
+    ? (compact ? 'Poze kesyon w…' : 'Poze yon kesyon sou lwa ayisyen yo…')
+    : t(compact ? 'Posez votre question…' : 'Posez votre question sur le droit haïtien…')
 
   return (
     <form
       onSubmit={submit}
-      className="rounded-[1.75rem] border border-line bg-surface p-2 shadow-[0_2px_12px_-4px_rgb(15_27_45/0.12)] transition-colors focus-within:border-line-strong"
+      className={`rounded-2xl border border-line-field bg-surface transition-colors focus-within:border-primary ${compact ? 'px-1.5 py-0.5 sm:p-2' : 'p-2'}`}
     >
       {attachments.length > 0 && (
         <ul aria-label={t('Pièces jointes')} className="flex gap-2 overflow-x-auto px-1 pb-2 pt-1">
@@ -157,7 +162,7 @@ export default function Composer({ draft, onDraftChange, attachments, onAttachme
         }}
       />
 
-      <div className="flex items-center gap-1 pt-1">
+      <div className={cx('flex items-center gap-1', compact ? 'sm:pt-1' : 'pt-1')}>
         {DOCUMENT_ANALYSIS && (
           <Menu
             label={t('Ajouter')}
@@ -166,7 +171,7 @@ export default function Composer({ draft, onDraftChange, attachments, onAttachme
               { id: 'document', label: t('Joindre un document à analyser'), description: t('PDF, Word (.docx), TXT ou MD · 10 Mo max · un document par question.'), icon: FileText, onSelect: () => fileInputRef.current?.click() },
             ]}
             trigger={(triggerProps) => (
-              <IconButton label={t('Ajouter des fichiers')} tooltipPlacement="top" className="rounded-full" {...triggerProps}>
+              <IconButton label={t('Ajouter des fichiers')} tooltipPlacement="top" round {...triggerProps}>
                 <Paperclip size={18} aria-hidden="true" />
               </IconButton>
             )}
@@ -198,7 +203,7 @@ export default function Composer({ draft, onDraftChange, attachments, onAttachme
             aria-pressed={dictation.listening}
             onClick={toggleDictation}
             tone={dictation.listening ? 'danger' : 'default'}
-            className="rounded-full"
+            round
           >
             {dictation.listening ? <MicOff size={18} aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}
           </IconButton>
@@ -209,7 +214,7 @@ export default function Composer({ draft, onDraftChange, attachments, onAttachme
             tooltipPlacement="top"
             onClick={onStop}
             tone="inverse"
-            className="rounded-full"
+            round
           >
             <Square size={13} fill="currentColor" aria-hidden="true" />
           </IconButton>
@@ -221,8 +226,7 @@ export default function Composer({ draft, onDraftChange, attachments, onAttachme
               dictation.cancel()
               onStartVoice()
             }}
-            tone="secondary"
-            className="rounded-full"
+            round
           >
             <AudioLines size={18} aria-hidden="true" />
           </IconButton>
@@ -233,7 +237,7 @@ export default function Composer({ draft, onDraftChange, attachments, onAttachme
             type="submit"
             disabled={!canSend}
             tone={canSend ? 'primary' : 'muted'}
-            className="rounded-full"
+            round
           >
             <ArrowUp size={19} aria-hidden="true" />
           </IconButton>

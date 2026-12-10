@@ -11,11 +11,11 @@ function Screen({ icon: Icon = ShieldAlert, title, description, children }) {
   return (
     <main className="grid min-h-dvh place-items-center px-5 text-center">
       <div className="max-w-sm">
-        <Icon size={28} aria-hidden="true" className="mx-auto text-primary" />
+        <Icon size={28} aria-hidden="true" className="mx-auto text-link" />
         <h1 className="mt-3 text-xl font-semibold text-fg">{t(title)}</h1>
         {description && <p className="mt-2 text-sm leading-relaxed text-fg-muted">{t(description)}</p>}
         {children}
-        <Link to="/" className="mt-5 inline-block text-sm font-medium text-primary hover:underline">{t('Retour au site')}</Link>
+        <Link to="/" className="mt-5 inline-block text-sm font-medium text-link hover:underline">{t('Retour au site')}</Link>
       </div>
     </main>
   )
@@ -25,7 +25,7 @@ function Loading() {
   const t = useT()
   return (
     <main className="grid min-h-dvh place-items-center" role="status" aria-label={t('Chargement…')}>
-      <LoaderCircle size={24} aria-hidden="true" className="animate-spin text-primary" />
+      <LoaderCircle size={24} aria-hidden="true" className="animate-spin text-link" />
     </main>
   )
 }

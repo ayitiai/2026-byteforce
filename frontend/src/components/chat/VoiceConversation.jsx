@@ -41,7 +41,7 @@ function Orb({ status, level }) {
       <span
         className={cx(
           'grid size-32 place-items-center rounded-full shadow-pop transition-colors duration-300 sm:size-36',
-          offline ? 'bg-surface-2 text-fg-subtle' : 'bg-linear-to-br from-primary to-secondary text-on-primary',
+          offline ? 'bg-surface-2 text-fg-subtle' : 'bg-primary text-on-primary',
         )}
         style={{ transform: `scale(${1 + amplitude * 0.12})`, transition: 'transform 120ms linear' }}
       >
@@ -110,17 +110,18 @@ function VoiceSession({ conversationId, onConversationCreated, onClose }) {
               aria-pressed={muted}
               onClick={voice.toggleMute}
               tone={muted ? 'danger' : 'default'}
-              className="rounded-full border border-line"
+              round
+              className="border border-line"
             >
               {muted ? <MicOff size={22} aria-hidden="true" /> : <Mic size={22} aria-hidden="true" />}
             </IconButton>
           )}
           {inSession ? (
-            <Button variant="danger" className="h-14 rounded-full px-6" onClick={close} data-autofocus>
+            <Button variant="danger" round className="h-14 px-6" onClick={close} data-autofocus>
               <PhoneOff size={20} aria-hidden="true" /> {t('Terminer')}
             </Button>
           ) : (
-            <Button className="h-12 rounded-full px-6" onClick={close} data-autofocus>
+            <Button round className="h-12 px-6" onClick={close} data-autofocus>
               {t('Fermer')}
             </Button>
           )}

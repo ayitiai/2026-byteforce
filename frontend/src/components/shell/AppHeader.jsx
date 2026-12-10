@@ -15,7 +15,7 @@ export default function AppHeader({ title, leading, actions }) {
   const setMobileSidebarOpen = useUi((state) => state.setMobileSidebarOpen)
 
   return (
-    <header className="flex h-14 shrink-0 items-center gap-1 border-b border-line/70 bg-canvas/80 px-2 backdrop-blur print:hidden sm:px-3">
+    <header className="flex h-14 shrink-0 items-center gap-1 border-b border-line/70 bg-canvas px-2 print:hidden sm:px-3">
       <IconButton
         label={t('Ouvrir la navigation')}
         className="md:hidden"

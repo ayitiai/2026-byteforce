@@ -2,10 +2,8 @@ import { Eye, EyeOff, LoaderCircle } from 'lucide-react'
 import { useState } from 'react'
 import { useT } from '../../lib/i18n.js'
 
-const inputClass =
-  'h-12 w-full rounded-xl border bg-white px-4 text-sm outline-none transition placeholder:text-slate-400 focus:ring-4'
-const stateClass = (error) =>
-  error ? 'border-red-400 focus:border-red-500 focus:ring-red-100' : 'border-slate-200 focus:border-brand focus:ring-brand/10'
+const inputClass = 'field w-full'
+const stateClass = (error) => (error ? 'border-danger!' : '')
 
 /** Labelled input/select with an accessible error message. */
 export function Field({ id, label, hint, error, optional, as = 'input', children, className = '', placeholder, ...props }) {
@@ -14,9 +12,9 @@ export function Field({ id, label, hint, error, optional, as = 'input', children
   const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined
   return (
     <div className={className}>
-      <label htmlFor={id} className="mb-2 block text-sm font-medium text-slate-700">
+      <label htmlFor={id} className="mb-2 block text-sm font-medium text-fg">
         {t(label)}
-        {optional && <span className="font-normal text-slate-400"> ({t('facultatif')})</span>}
+        {optional && <span className="font-normal text-fg-muted"> ({t('facultatif')})</span>}
       </label>
       <Control
         id={id}
@@ -29,8 +27,8 @@ export function Field({ id, label, hint, error, optional, as = 'input', children
       >
         {children}
       </Control>
-      {hint && !error && <p id={`${id}-hint`} className="mt-1.5 text-xs leading-5 text-slate-500">{t(hint)}</p>}
-      {error && <p id={`${id}-error`} className="mt-1.5 text-xs leading-5 text-red-600">{t(error)}</p>}
+      {hint && !error && <p id={`${id}-hint`} className="mt-1.5 text-xs leading-5 text-fg-muted">{t(hint)}</p>}
+      {error && <p id={`${id}-error`} className="mt-1.5 text-xs leading-5 text-danger">{t(error)}</p>}
     </div>
   )
 }
@@ -40,7 +38,7 @@ export function PasswordField({ id, label, error, placeholder, ...props }) {
   const [visible, setVisible] = useState(false)
   return (
     <div>
-      <label htmlFor={id} className="mb-2 block text-sm font-medium text-slate-700">{t(label)}</label>
+      <label htmlFor={id} className="mb-2 block text-sm font-medium text-fg">{t(label)}</label>
       <div className="relative">
         <input
           id={id}
@@ -48,7 +46,7 @@ export function PasswordField({ id, label, error, placeholder, ...props }) {
           type={visible ? 'text' : 'password'}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
-          className={`${inputClass} ${stateClass(error)} pr-12`}
+          className={`${inputClass} ${stateClass(error)} pr-12!`}
           placeholder={placeholder ? t(placeholder) : undefined}
           {...props}
         />
@@ -56,12 +54,12 @@ export function PasswordField({ id, label, error, placeholder, ...props }) {
           type="button"
           onClick={() => setVisible((value) => !value)}
           aria-label={t(visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe')}
-          className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-xl text-slate-400 transition hover:text-slate-700"
+          className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-xl text-fg-muted transition hover:text-fg"
         >
           {visible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
         </button>
       </div>
-      {error && <p id={`${id}-error`} className="mt-1.5 text-xs leading-5 text-red-600">{t(error)}</p>}
+      {error && <p id={`${id}-error`} className="mt-1.5 text-xs leading-5 text-danger">{t(error)}</p>}
     </div>
   )
 }
@@ -84,7 +82,7 @@ export function GoogleButton({ label, loading, onClick }) {
       type="button"
       onClick={onClick}
       disabled={loading}
-      className="flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+      className="flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-line-strong bg-surface px-4 text-sm font-semibold text-fg transition hover:bg-hover disabled:opacity-60"
     >
       {loading ? <LoaderCircle size={18} aria-hidden="true" className="animate-spin" /> : <GoogleLogo />}
       {t(label)}
@@ -99,7 +97,7 @@ export function GitHubButton({ label, loading, onClick }) {
       type="button"
       onClick={onClick}
       disabled={loading}
-      className="mt-3 flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+      className="mt-3 flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-line-strong bg-surface px-4 text-sm font-semibold text-fg transition hover:bg-hover disabled:opacity-60"
     >
       {loading ? <LoaderCircle size={18} aria-hidden="true" className="animate-spin" /> : <GitHubLogo />}
       {t(label)}
@@ -118,10 +116,10 @@ function GitHubLogo() {
 export function Divider({ children }) {
   const t = useT()
   return (
-    <div className="my-6 flex items-center gap-3 text-xs font-medium uppercase tracking-wide text-slate-400" role="separator">
-      <span className="h-px flex-1 bg-slate-200" />
+    <div className="my-6 flex items-center gap-3 text-xs font-medium uppercase tracking-wide text-fg-muted" role="separator">
+      <span className="h-px flex-1 bg-line-strong" />
       {t(children)}
-      <span className="h-px flex-1 bg-slate-200" />
+      <span className="h-px flex-1 bg-line-strong" />
     </div>
   )
 }
@@ -129,9 +127,9 @@ export function Divider({ children }) {
 export function Notice({ tone = 'warning', children }) {
   const t = useT()
   const styles = {
-    warning: 'border-amber-200 bg-amber-50 text-amber-900',
-    error: 'border-red-200 bg-red-50 text-red-800',
-    success: 'border-emerald-200 bg-emerald-50 text-emerald-900',
+    warning: 'border-warning/30 bg-warning-soft text-fg',
+    error: 'border-danger/30 bg-danger-soft text-fg',
+    success: 'border-success/30 bg-success-soft text-fg',
   }
   return (
     <p role={tone === 'error' ? 'alert' : 'status'} className={`rounded-xl border p-3 text-sm leading-6 ${styles[tone]}`}>
@@ -146,7 +144,7 @@ export function SubmitButton({ loading, icon: Icon, children }) {
     <button
       type="submit"
       disabled={loading}
-      className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-60"
+      className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary transition hover:bg-primary-hover disabled:opacity-60"
     >
       {loading ? <LoaderCircle size={17} aria-hidden="true" className="animate-spin" /> : Icon && <Icon size={17} aria-hidden="true" />}
       {t(children)}

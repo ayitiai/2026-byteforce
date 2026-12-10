@@ -35,18 +35,23 @@ const KIND_BY_STATUS = {
 }
 
 const MESSAGES = {
-  network: 'Impossible de joindre le serveur. Vérifiez la connexion et la configuration de l’API.',
-  aborted: 'La requête a été arrêtée.',
+  network: 'Le service est injoignable. Vérifiez votre connexion internet, puis réessayez.',
+  aborted: 'Vous avez arrêté la demande.',
   unauthorized: 'Votre session a expiré ou vous n’êtes pas connecté·e. Reconnectez-vous pour continuer.',
   forbidden: 'Votre compte n’a pas accès à ce service.',
-  not_found: 'Ce service n’est pas encore disponible sur le serveur.',
+  not_found: 'Ce service n’est pas encore disponible.',
   invalid_request: 'La demande n’a pas pu être traitée.',
-  payload_too_large: 'Les fichiers joints dépassent la taille acceptée par le serveur.',
-  rate_limited: 'Trop de requêtes. Patientez un instant avant de réessayer.',
-  corpus_unavailable: 'Le corpus demandé est momentanément indisponible. Choisissez « Tous les textes » ou réessayez plus tard.',
-  server: 'Le service est momentanément indisponible.',
-  invalid_response: 'Le service a renvoyé une réponse dans un format inattendu.',
+  payload_too_large: 'Les fichiers joints sont trop volumineux.',
+  rate_limited: 'Trop de demandes à la fois. Patientez un instant avant de réessayer.',
+  corpus_unavailable: 'Ces textes sont momentanément indisponibles. Choisissez « Tous les textes » ou réessayez plus tard.',
+  server: 'Le service est momentanément indisponible. Réessayez dans un instant.',
+  timeout: 'Le service met trop de temps à répondre. Réessayez dans un instant.',
+  invalid_response: 'Le service a donné une réponse illisible. Réessayez.',
 }
+
+// Wording of the API itself (framework defaults, internal vocabulary): kept in
+// `detail` for the logs, never shown to the reader.
+const TECHNICAL_DETAIL = /\b(?:api|corpus|corpora|rag|json|http|llm|endpoint|token)\b|^(?:not found|method not allowed|forbidden|bad request|unprocessable)/i
 
 export function errorMessage(kind) {
   return MESSAGES[kind] ?? MESSAGES.server
@@ -68,7 +73,7 @@ export async function toHttpError(response, { notFoundMessage } = {}) {
   const { detail, code } = await readErrorBody(response)
   const kind = code === 'corpus_unavailable' ? 'corpus_unavailable' : KIND_BY_STATUS[status] ?? 'server'
   const base = kind === 'not_found' && notFoundMessage ? notFoundMessage : errorMessage(kind)
-  const showDetail = detail && status < 500 && kind !== 'unauthorized'
+  const showDetail = detail && status < 500 && kind !== 'unauthorized' && !TECHNICAL_DETAIL.test(detail)
   return new ApiError(kind, `${base} (erreur ${status})${showDetail ? ` ${detail}` : ''}`, { status, code, detail })
 }
 
@@ -141,7 +146,7 @@ export async function apiRequest(path, {
     if (error instanceof ApiError) throw error
     if (error?.name === 'AbortError') {
       if (timedOut) {
-        throw new ApiError('timeout', `La requête a expiré après ${Math.round(timeout / 1000)} secondes.`)
+        throw new ApiError('timeout', errorMessage('timeout'))
       }
       throw new ApiError('aborted', errorMessage('aborted'))
     }
@@ -204,7 +209,7 @@ export async function apiStream(path, { body, signal, timeout = DEFAULT_TIMEOUT,
   } catch (error) {
     if (error instanceof ApiError) throw error
     if (error?.name === 'AbortError') {
-      if (timedOut) throw new ApiError('timeout', `La requête a expiré après ${Math.round(timeout / 1000)} secondes.`)
+      if (timedOut) throw new ApiError('timeout', errorMessage('timeout'))
       throw new ApiError('aborted', errorMessage('aborted'))
     }
     throw new ApiError('network', errorMessage('network'))

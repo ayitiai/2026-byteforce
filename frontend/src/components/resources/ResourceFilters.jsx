@@ -14,15 +14,16 @@ import {
 } from '../../data/resourceTaxonomy.js'
 import CountryFlag from '../ui/CountryFlag.jsx'
 import { useT } from '../../lib/i18n.js'
+import { handleRadioKeys } from '../../lib/radioKeys.js'
 
 const selectClass =
-  'mt-1.5 block h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-800 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20'
+  'field mt-1.5 block w-full'
 
 function Field({ id, label, children }) {
   const t = useT()
   return (
     <div>
-      <label htmlFor={id} className="text-sm font-medium text-navy">{t(label)}</label>
+      <label htmlFor={id} className="text-sm font-medium text-fg">{t(label)}</label>
       {children}
     </div>
   )
@@ -32,7 +33,7 @@ function Field({ id, label, children }) {
 export function CountrySelector({ value, counts, onChange }) {
   const t = useT()
   return (
-    <div role="radiogroup" aria-label={t('Pays ou juridiction')} className="flex flex-wrap gap-2">
+    <div role="radiogroup" aria-label={t('Pays ou juridiction')} onKeyDown={handleRadioKeys} className="flex flex-wrap gap-2">
       {[{ code: '', label: 'Tous les pays' }, ...COUNTRIES].map(({ code, label }) => {
         const selected = value === code
         const count = code ? counts[code] ?? 0 : Object.values(counts).reduce((sum, n) => sum + n, 0)
@@ -42,16 +43,17 @@ export function CountrySelector({ value, counts, onChange }) {
             type="button"
             role="radio"
             aria-checked={selected}
+            tabIndex={selected ? 0 : -1}
             onClick={() => onChange(code)}
-            className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-medium transition ${
+            className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-medium transition pointer-coarse:min-h-11 ${
               selected
-                ? 'border-navy bg-navy text-white shadow-sm'
-                : 'border-slate-200 bg-white text-slate-700 hover:border-brand/40 hover:text-brand'
+                ? 'border-primary bg-primary text-on-primary'
+                : 'border-line bg-surface text-fg hover:border-primary/40 hover:text-link'
             }`}
           >
             {code && <CountryFlag code={code} />}
             {t(label)}
-            <span className={`rounded-full px-1.5 text-xs ${selected ? 'bg-white/15' : 'bg-slate-100 text-slate-500'}`}>
+            <span className={`rounded-full px-1.5 text-xs ${selected ? 'bg-on-primary/10' : 'bg-surface-2 text-fg-muted'}`}>
               {count}
             </span>
           </button>
@@ -130,14 +132,14 @@ export function ActiveFilters({ filters, onRemove, onReset }) {
             type="button"
             onClick={() => onRemove(key)}
             aria-label={t('Retirer le filtre {label}', { label: t(label) })}
-            className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-brand/10 py-1 pl-3 pr-2 text-sm font-medium text-brand transition hover:bg-brand/15"
+            className="tap max-w-full gap-1.5 rounded-full bg-primary-soft py-1 pl-3 pr-2 text-sm font-medium text-link transition hover:bg-hover"
           >
             <span className="truncate">{t(label)}</span>
             <X size={14} aria-hidden="true" className="shrink-0" />
           </button>
         )
       })}
-      <button type="button" onClick={onReset} className="rounded-full px-2 py-1 text-sm font-medium text-slate-500 underline-offset-2 hover:text-navy hover:underline">
+      <button type="button" onClick={onReset} className="tap rounded-full px-2 py-1 text-sm font-medium text-fg-muted underline-offset-2 hover:text-fg hover:underline">
         {t('Tout effacer')}
       </button>
     </div>

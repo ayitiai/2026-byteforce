@@ -15,7 +15,7 @@ export default function CountryFlag({ code, className }) {
     <Flag
       aria-hidden="true"
       focusable="false"
-      className={cx('h-3.5 w-auto shrink-0 rounded-[2px] shadow-[0_0_0_1px_rgba(15,27,45,0.12)]', className)}
+      className={cx('h-3.5 w-auto shrink-0 ring-1 ring-line', className)}
     />
   )
 }

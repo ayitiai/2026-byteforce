@@ -7,20 +7,38 @@ import { safeExternalUrl } from '../../lib/citations.js'
 // # headings, bullet and numbered lists, blockquotes, fenced code, inline code,
 // bold, italic and [text](url) links. Everything else stays literal text, which
 // keeps an unexpected backend format readable instead of losing content.
+// Reference markers ([1], [1, 2]) go through `renderCitation(number)` when the
+// caller gives one; a number it does not know (it returns null) stays text.
 const INLINE_PATTERN = /(\*\*[^*\n]+\*\*|`[^`\n]+`|\[[^\]\n]+\]\([^)\s]+\)|(?<![\w*])\*[^*\n]+\*(?![\w*])|(?<![\w_])_[^_\n]+_(?![\w_]))/g
+const MARKER_PATTERN = /\[\d{1,2}(?:,\s*\d{1,2})*\]/g
 
-function renderInline(text, keyPrefix) {
+function renderMarkers(text, keyPrefix, renderCitation) {
+  if (!renderCitation) return [text]
+  const nodes = []
+  let cursor = 0
+  for (const match of text.matchAll(MARKER_PATTERN)) {
+    if (match.index > cursor) nodes.push(text.slice(cursor, match.index))
+    for (const number of match[0].match(/\d+/g)) {
+      nodes.push(<Fragment key={`${keyPrefix}-${match.index}-${number}`}>{renderCitation(Number(number)) ?? `[${number}]`}</Fragment>)
+    }
+    cursor = match.index + match[0].length
+  }
+  if (cursor < text.length) nodes.push(text.slice(cursor))
+  return nodes
+}
+
+function renderInline(text, keyPrefix, renderCitation) {
   const nodes = []
   let cursor = 0
   let index = 0
 
   for (const match of text.matchAll(INLINE_PATTERN)) {
-    if (match.index > cursor) nodes.push(text.slice(cursor, match.index))
+    if (match.index > cursor) nodes.push(...renderMarkers(text.slice(cursor, match.index), `${keyPrefix}-m${index}`, renderCitation))
     const token = match[0]
     const key = `${keyPrefix}-${index++}`
 
     if (token.startsWith('**')) {
-      nodes.push(<strong key={key}>{token.slice(2, -2)}</strong>)
+      nodes.push(<strong key={key}>{renderMarkers(token.slice(2, -2), key, renderCitation)}</strong>)
     } else if (token.startsWith('`')) {
       nodes.push(
         <code key={key} className="rounded bg-surface-2 px-1 py-0.5 font-mono text-[0.9em]">
@@ -32,7 +50,7 @@ function renderInline(text, keyPrefix) {
       const href = link ? safeExternalUrl(link[2]) : ''
       nodes.push(
         href ? (
-          <a key={key} href={href} target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">
+          <a key={key} href={href} target="_blank" rel="noopener noreferrer" className="text-link underline underline-offset-2">
             {link[1]}
           </a>
         ) : (
@@ -40,19 +58,19 @@ function renderInline(text, keyPrefix) {
         ),
       )
     } else {
-      nodes.push(<em key={key}>{token.slice(1, -1)}</em>)
+      nodes.push(<em key={key}>{renderMarkers(token.slice(1, -1), key, renderCitation)}</em>)
     }
     cursor = match.index + token.length
   }
 
-  if (cursor < text.length) nodes.push(text.slice(cursor))
+  if (cursor < text.length) nodes.push(...renderMarkers(text.slice(cursor), `${keyPrefix}-end`, renderCitation))
   return nodes
 }
 
-function withLineBreaks(text, keyPrefix) {
+function withLineBreaks(text, keyPrefix, renderCitation) {
   const lines = text.split('\n')
   return lines.flatMap((line, index) => [
-    ...renderInline(line, `${keyPrefix}-${index}`),
+    ...renderInline(line, `${keyPrefix}-${index}`, renderCitation),
     index < lines.length - 1 ? <br key={`${keyPrefix}-br-${index}`} /> : null,
   ])
 }
@@ -141,7 +159,7 @@ function parseBlocks(text) {
   return blocks
 }
 
-export default function Markdown({ content, className }) {
+export default function Markdown({ content, className, renderCitation }) {
   if (!content) return null
 
   return (
@@ -152,7 +170,7 @@ export default function Markdown({ content, className }) {
           case 'heading':
             return (
               <p key={key} className="mt-4 mb-1 font-semibold first:mt-0" role="heading" aria-level={block.level <= 2 ? 3 : 4}>
-                {renderInline(block.text, key)}
+                {renderInline(block.text, key, renderCitation)}
               </p>
             )
           case 'rule':
@@ -160,7 +178,7 @@ export default function Markdown({ content, className }) {
           case 'quote':
             return (
               <blockquote key={key} className="border-l-2 border-line-strong pl-3 text-fg-muted">
-                {withLineBreaks(block.text, key)}
+                {withLineBreaks(block.text, key, renderCitation)}
               </blockquote>
             )
           case 'code':
@@ -174,13 +192,13 @@ export default function Markdown({ content, className }) {
             return (
               <List key={key} className={block.ordered ? 'list-decimal space-y-1 pl-5' : 'list-disc space-y-1 pl-5'}>
                 {block.items.map((item, itemIndex) => (
-                  <li key={`${key}-${itemIndex}`}>{withLineBreaks(item, `${key}-${itemIndex}`)}</li>
+                  <li key={`${key}-${itemIndex}`}>{withLineBreaks(item, `${key}-${itemIndex}`, renderCitation)}</li>
                 ))}
               </List>
             )
           }
           default:
-            return <p key={key}>{withLineBreaks(block.lines.join('\n'), key)}</p>
+            return <p key={key}>{withLineBreaks(block.lines.join('\n'), key, renderCitation)}</p>
         }
       })}
     </div>

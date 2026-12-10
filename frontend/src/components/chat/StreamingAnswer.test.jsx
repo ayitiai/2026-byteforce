@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { stripSourceMarkers } from '../../lib/streaming.js'
 import StreamingAnswer from './StreamingAnswer.jsx'
 
-// Answer notices are hidden by default (VITE_SHOW_ANSWER_NOTICES); these tests
+// Answer notices can be hidden (VITE_SHOW_ANSWER_NOTICES='false'); these tests
 // cover both states.
 const flags = vi.hoisted(() => ({ notices: true }))
 vi.mock('../../services/config.js', async (importOriginal) => ({

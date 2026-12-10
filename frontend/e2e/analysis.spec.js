@@ -9,10 +9,9 @@ test('a question typed on the home page opens the real assistant, never a simula
   await expect(page.getByText('Qualifications possibles')).toHaveCount(0)
 })
 
-test('the result page reached directly shows no analysis', async ({ page }) => {
+test('the former result page leads to the assistant', async ({ page }) => {
   await page.goto('/resultat')
-  await expect(page.getByRole('heading', { name: 'Aucune analyse en cours' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Commencer une analyse' })).toHaveAttribute('href', '/assistant')
+  await expect(page).toHaveURL(/\/assistant$/)
 })
 
 test('keeps the home and sign-in screens usable without horizontal overflow', async ({ page, isMobile }) => {

@@ -25,8 +25,20 @@ function renderAt(path) {
 }
 
 describe('RessourcesPage', () => {
-  it('guides a resident through country, province and domain', async () => {
+  it('opens on the Haitian texts, with a single search, and switches to the directory', async () => {
     const user = renderAt('/ressources')
+    expect(screen.getByRole('heading', { name: 'Textes juridiques haïtiens' })).toBeInTheDocument()
+    expect(screen.getAllByRole('searchbox')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: /Textes haïtiens/ })).toHaveAttribute('aria-current', 'page')
+
+    await user.click(screen.getByRole('link', { name: /Annuaire par pays/ }))
+    expect(screen.getByRole('radiogroup', { name: 'Pays ou juridiction' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Textes juridiques haïtiens' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('searchbox')).toHaveLength(1)
+  })
+
+  it('guides a resident through country, province and domain', async () => {
+    const user = renderAt('/ressources?vue=annuaire')
     await user.click(screen.getByRole('radio', { name: /Canada/ }))
     expect(screen.getByText(/concernent le droit applicable en/)).toHaveTextContent('Canada')
     await user.click(screen.getByRole('radio', { name: 'Québec' }))
@@ -45,10 +57,12 @@ describe('RessourcesPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Toutes les ressources : États-Unis' }))
     expect(screen.getByTestId('location')).toHaveTextContent('/ressources?pays=US')
-    expect(within(screen.getByRole('region', { name: 'Résultats' })).getAllByRole('article')).toHaveLength(12)
+    expect(within(screen.getByRole('region', { name: 'Résultats' })).getAllByRole('article')).toHaveLength(10)
 
     await user.click(screen.getByRole('button', { name: 'Tout effacer' }))
-    expect(screen.getByTestId('location').textContent).toBe('/ressources')
+    // Still in the directory: clearing the filters must not switch views.
+    expect(screen.getByTestId('location').textContent).toBe('/ressources?vue=annuaire')
+    expect(screen.getByRole('radiogroup', { name: 'Pays ou juridiction' })).toBeInTheDocument()
   })
 
   it('labels the verification status of each resource', () => {

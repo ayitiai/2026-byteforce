@@ -1,13 +1,3 @@
-import {
-  ArrowRight,
-  BookOpen,
-  FileText,
-  Gavel,
-  Globe2,
-  Scale,
-  ShieldCheck,
-  Sparkles,
-} from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useT } from '../../lib/i18n.js'
 import { useUi } from '../../stores/ui.store.js'
@@ -15,33 +5,10 @@ import { useAssistantAccess } from '../../hooks/useAssistantAccess.js'
 import { sendMessage } from '../../hooks/useChat.js'
 import { keepPendingQuestion } from '../../lib/pendingQuestion.js'
 
-function greeting(date = new Date()) {
-  const h = date.getHours()
-  return h >= 18 || h < 4 ? 'Bonsoir' : 'Bonjour'
-}
-
 const SUGGESTIONS = [
-  {
-    icon: Scale,
-    text: 'Que prévoit la Constitution haïtienne concernant les droits fondamentaux ?',
-  },
-  {
-    icon: Gavel,
-    text: 'Quelles sont les peines prévues pour le vol dans le Code pénal haïtien ?',
-  },
-  {
-    icon: ShieldCheck,
-    text: 'Quels droits a une personne pendant une procédure judiciaire ?',
-  },
-  {
-    icon: FileText,
-    text: "Comment la Constitution haïtienne protège-t-elle la liberté d'expression ?",
-  },
-]
-
-const QUICK_LINKS = [
-  { icon: BookOpen, label: 'Base juridique', to: '/base-juridique' },
-  { icon: Globe2, label: 'Ressources', to: '/ressources' },
+  'Que prévoit la Constitution haïtienne concernant les droits fondamentaux ?',
+  'Quelles sont les peines prévues pour le vol dans le Code pénal haïtien ?',
+  "Comment la Constitution haïtienne protège-t-elle la liberté d'expression ?",
 ]
 
 export default function Welcome({ composer, ephemeral }) {
@@ -58,7 +25,7 @@ export default function Welcome({ composer, ephemeral }) {
       navigate(`/connexion?next=${encodeURIComponent('/assistant')}`)
       return
     }
-    const id = sendMessage({ content: text, ephemeral: ephemeral ?? false })
+    const id = sendMessage({ content: t(text), ephemeral: ephemeral ?? false })
     if (id) navigate(`/assistant/c/${id}`)
   }
 
@@ -75,7 +42,7 @@ export default function Welcome({ composer, ephemeral }) {
           <button
             type="button"
             onClick={() => openSettings('personalization')}
-            className="font-medium text-primary hover:underline"
+            className="font-medium text-link hover:underline"
           >
             {t('Personnaliser')}
           </button>
@@ -87,66 +54,38 @@ export default function Welcome({ composer, ephemeral }) {
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-(--jp-content-width) flex-col justify-center-safe px-4 pb-12 pt-6">
-      {/* Greeting & tagline */}
-      <div className="mb-8 animate-rise-in text-center">
-        <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-line bg-surface-2 px-3 py-1.5 text-xs font-medium text-fg-muted">
-          <Sparkles size={13} className="text-info" aria-hidden="true" />
-          <span>JuriPredict AI · {t('Droit haïtien')}</span>
-        </div>
-        <h1 className="text-2xl font-semibold tracking-tight text-balance text-fg sm:text-3xl">
-          {t('{greeting}. Quelle question juridique examinons-nous ?', {
-            greeting: t(greeting()),
-          })}
+      <div className="mb-8 text-center">
+        <h1 className="text-balance text-2xl font-semibold tracking-tight text-fg sm:text-3xl">
+          {t('Posez votre question sur le droit haïtien')}
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-fg-muted">
-          {t(
-            'Posez une question sur la Constitution ou le Code pénal haïtiens.',
-          )}
+          {t('Les réponses s’appuient sur la Constitution et le Code pénal.')}
         </p>
       </div>
 
-      {/* Composer */}
-      <div className="animate-pop-in">{composer}</div>
+      {composer}
 
-      {/* Suggestion chips */}
-      <div className="mt-5 animate-fade-in" style={{ animationDelay: '80ms' }}>
-        <p className="mb-2.5 text-center text-xs font-medium uppercase tracking-wide text-fg-subtle">
-          {t('Suggestions')}
-        </p>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {SUGGESTIONS.map(({ icon: Icon, text }) => (
-            <button
-              key={text}
-              type="button"
-              onClick={() => handleSuggestion(text)}
-              className="group flex items-start gap-3 rounded-2xl border border-line bg-surface p-3.5 text-left text-sm text-fg-muted shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:bg-hover hover:text-fg hover:shadow-md"
-            >
-              <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary">
-                <Icon size={14} aria-hidden="true" />
-              </span>
-              <span className="leading-snug">{t(text)}</span>
-            </button>
+      <section aria-labelledby="suggestions-heading" className="mt-6">
+        <h2 id="suggestions-heading" className="text-sm font-medium text-fg-muted">{t('Exemples de questions')}</h2>
+        <ul className="mt-1 divide-y divide-line">
+          {SUGGESTIONS.map((text) => (
+            <li key={text}>
+              <button
+                type="button"
+                onClick={() => handleSuggestion(text)}
+                className="min-h-11 w-full rounded-lg px-2 py-2.5 text-left text-sm leading-6 text-fg hover:bg-hover"
+              >
+                {t(text)}
+              </button>
+            </li>
           ))}
-        </div>
-      </div>
+        </ul>
+      </section>
 
-      {/* Quick links to resources */}
-      <div
-        className="mt-5 flex flex-wrap justify-center gap-2 animate-fade-in"
-        style={{ animationDelay: '160ms' }}
-      >
-        {QUICK_LINKS.map(({ icon: Icon, label, to }) => (
-          <Link
-            key={to}
-            to={to}
-            className="inline-flex items-center gap-2 rounded-xl border border-line bg-surface px-3.5 py-2 text-sm font-medium text-fg-muted transition hover:border-primary/30 hover:bg-hover hover:text-fg"
-          >
-            <Icon size={14} className="text-primary" aria-hidden="true" />
-            {t(label)}
-            <ArrowRight size={12} aria-hidden="true" className="text-fg-subtle" />
-          </Link>
-        ))}
-      </div>
+      <p className="mt-5 text-sm text-fg-muted">
+        {t('Vous préférez lire les textes ?')}{' '}
+        <Link to="/base-juridique" className="font-semibold text-link hover:underline">{t('Recherche juridique')}</Link>
+      </p>
     </div>
   )
 }

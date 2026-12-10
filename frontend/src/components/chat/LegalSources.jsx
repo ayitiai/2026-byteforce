@@ -28,7 +28,7 @@ function CopyReferencesButton({ sources }) {
     <button
       type="button"
       onClick={copy}
-      className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-fg-muted hover:bg-hover hover:text-fg"
+      className="tap gap-1.5 rounded-full px-2.5 py-1 text-sm font-medium text-fg-muted hover:bg-hover hover:text-fg"
     >
       {copied ? <Check size={13} aria-hidden="true" /> : <ClipboardCopy size={13} aria-hidden="true" />}
       {t(copied ? 'Références copiées' : 'Copier les références')}
@@ -43,13 +43,14 @@ export default function LegalSources({ sources = [], saveConversationId }) {
   if (!sources.length) return null
 
   return (
-    <section className="mt-3" aria-label={t('Sources juridiques')}>
+    <section className="mt-5 border-t border-line pt-4" aria-label={t('Sources juridiques')}>
+      <h3 className="mb-2 text-base font-semibold text-fg">{t('Textes cités')}</h3>
       <div className="flex flex-wrap items-center gap-1">
         <button
           type="button"
           onClick={() => setOpen((value) => !value)}
           aria-expanded={open}
-          className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1 text-xs font-medium text-fg-muted hover:bg-hover hover:text-fg"
+          className="tap gap-1.5 rounded-full border border-line px-3 py-1 text-sm font-medium text-fg-muted hover:bg-hover hover:text-fg"
         >
           <BookOpen size={13} aria-hidden="true" />
           {sources.length} {t(sources.length > 1 ? 'sources' : 'source')}

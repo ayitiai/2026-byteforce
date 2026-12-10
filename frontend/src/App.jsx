@@ -1,43 +1,78 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Layout from './components/layout/Layout.jsx'
 import ShellPage from './components/shell/ShellPage.jsx'
 import HomePage from './pages/HomePage.jsx'
 import PageLoader from './components/ui/PageLoader.jsx'
 import RouteErrorBoundary from './components/ui/RouteErrorBoundary.jsx'
+import { useResolvedTheme } from './hooks/useTheme.js'
 import { claimLocalDataFor } from './lib/localData.js'
-import { watchSession } from './services/auth.js'
+import { hasStoredSession, watchSession } from './services/auth.js'
 import { useSession } from './stores/session.store.js'
 import { usePreferences } from './stores/preferences.store.js'
 
 // The landing page is eager; everything else is split per route.
 const AdminApp = lazy(() => import('./admin/AdminApp.jsx'))
-const AppShell = lazy(() => import('./components/shell/AppShell.jsx'))
+const loadAppShell = () => import('./components/shell/AppShell.jsx')
+const loadChatPage = () => import('./pages/ChatPage.jsx')
+const loadRessourcesPage = () => import('./pages/RessourcesPage.jsx')
+const AppShell = lazy(loadAppShell)
 const AboutPage = lazy(() => import('./pages/AboutPage.jsx'))
 const ArticlePage = lazy(() => import('./pages/ArticlePage.jsx'))
 const AuthCallbackPage = lazy(() => import('./pages/AuthCallbackPage.jsx'))
 const AuthPage = lazy(() => import('./pages/AuthPage.jsx'))
-const ChatPage = lazy(() => import('./pages/ChatPage.jsx'))
+const ChatPage = lazy(loadChatPage)
 const LegalNoticePage = lazy(() => import('./pages/LegalNoticePage.jsx'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage.jsx'))
 const LibraryPage = lazy(() => import('./pages/LibraryPage.jsx'))
 const LegalDocumentPage = lazy(() => import('./pages/LegalDocumentPage.jsx'))
-const RessourcesPage = lazy(() => import('./pages/RessourcesPage.jsx'))
-const ResultPage = lazy(() => import('./pages/ResultPage.jsx'))
+const RessourcesPage = lazy(loadRessourcesPage)
 const SearchPage = lazy(() => import('./pages/SearchPage.jsx'))
 const SupportPage = lazy(() => import('./pages/SupportPage.jsx'))
 const SkillsPage = lazy(() => import('./pages/SkillsPage.jsx'))
 
+// The most visited entry pages download while React starts, not after. A failure
+// here is silent: the route asks again and shows its own error.
+function preloadEntryRoute(pathname) {
+  const loads = pathname.startsWith('/assistant') ? [loadAppShell, loadChatPage] : pathname === '/ressources' ? [loadRessourcesPage] : []
+  loads.forEach((load) => load().catch(() => {}))
+}
+preloadEntryRoute(window.location.pathname)
+
+// How long a visitor without a session lets the page load before the sign-in
+// library does (it then checks the session as usual).
+const GUEST_SESSION_DELAY = 1500
+
 export default function App() {
   const interfaceLanguage = usePreferences((state) => state.interfaceLanguage ?? 'fr')
   const { pathname } = useLocation()
+  const theme = useResolvedTheme()
+
+  // Before paint: public pages, sign-in and the assistant share the same theme.
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme
+  }, [theme])
 
   // Keeps the signed-in user in sync (no-op while Supabase Auth is not configured).
   // Data left on this device by another account is erased before the new user sees it.
-  useEffect(() => watchSession((user) => {
-    if (user) claimLocalDataFor(user.id)
-    useSession.getState().setUser(user)
-  }), [])
+  useEffect(() => {
+    let stop
+    const watch = () => {
+      stop = watchSession((user) => {
+        if (user) claimLocalDataFor(user.id)
+        useSession.getState().setUser(user)
+      })
+    }
+    // A guest's first page comes before the sign-in library. Anyone with a session,
+    // or on a sign-in page, is checked at once.
+    const wait = !hasStoredSession() && !/^\/(?:auth|admin|connexion|inscription|mot-de-passe|nouveau-mot)/.test(window.location.pathname)
+    const timer = wait ? setTimeout(watch, GUEST_SESSION_DELAY) : null
+    if (!wait) watch()
+    return () => {
+      clearTimeout(timer)
+      stop?.()
+    }
+  }, [])
   useEffect(() => {
     document.documentElement.lang = interfaceLanguage === 'ht' ? 'ht' : 'fr'
   }, [interfaceLanguage])
@@ -45,28 +80,25 @@ export default function App() {
   return (
     // Last line of defence: layouts have their own boundaries, this one catches a
     // layout or standalone page (sign-in, Control Center) that fails to load.
-    <RouteErrorBoundary resetKey={pathname} surface="light" className="min-h-dvh bg-mist">
-      <Suspense fallback={<PageLoader fullScreen className="bg-mist text-navy" />}>
+    <RouteErrorBoundary resetKey={pathname} className="min-h-dvh bg-canvas">
+      <Suspense fallback={<PageLoader fullScreen className="bg-canvas text-fg" />}>
         <Routes>
           <Route path="/connexion" element={<AuthPage />} />
           <Route path="/inscription" element={<AuthPage mode="register" />} />
+          <Route path="/mot-de-passe-oublie" element={<AuthPage mode="forgot" />} />
+          <Route path="/nouveau-mot-de-passe" element={<AuthPage mode="new-password" />} />
           <Route path="/auth/callback" element={<AuthCallbackPage />} />
           <Route path="/admin/*" element={<AdminApp />} />
           <Route element={<AppShell />}>
             <Route path="/assistant" element={<ChatPage />} />
             <Route path="/assistant/c/:conversationId" element={<ChatPage />} />
-            <Route path="/bibliotheque" element={<ShellPage title="Bibliothèque"><LibraryPage /></ShellPage>} />
-            <Route path="/skills" element={<ShellPage title="Skills"><SkillsPage /></ShellPage>} />
-            <Route path="/skills/:skillId" element={<ShellPage title="Skills"><SkillsPage /></ShellPage>} />
-            <Route path="/base-juridique" element={<ShellPage title="Base juridique"><SearchPage /></ShellPage>} />
-            <Route path="/base-juridique/:id" element={<ShellPage title="Base juridique"><ArticlePage /></ShellPage>} />
-            {/*
-              Legacy route kept intentionally. The "analyse de situation" flow has no
-              entry point in the current UI and AnalysisContext is only filled from
-              this page, so it always renders "Aucune analyse en cours". Removing it
-              requires a product decision (see docs/REMEDIATION.md).
-            */}
-            <Route path="/resultat" element={<ShellPage title="Analyse de situation" legacy><ResultPage /></ShellPage>} />
+            <Route path="/bibliotheque" element={<ShellPage title="Mes enregistrements"><LibraryPage /></ShellPage>} />
+            <Route path="/skills" element={<ShellPage title="Guides"><SkillsPage /></ShellPage>} />
+            <Route path="/skills/:skillId" element={<ShellPage title="Guides"><SkillsPage /></ShellPage>} />
+            <Route path="/base-juridique" element={<ShellPage title="Recherche juridique"><SearchPage /></ShellPage>} />
+            <Route path="/base-juridique/:id" element={<ShellPage title="Recherche juridique"><ArticlePage /></ShellPage>} />
+            {/* The old « analyse de situation » page had no entry point and was always empty. */}
+            <Route path="/resultat" element={<Navigate to="/assistant" replace />} />
           </Route>
           <Route element={<Layout />}>
             <Route path="/" element={<HomePage />} />

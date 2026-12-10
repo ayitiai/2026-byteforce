@@ -140,7 +140,7 @@ function ConversationHistory() {
   const warning = loadError || persistError || (!historyEnabled && t('Historique désactivé : les conversations disparaîtront à la fermeture de la page.'))
 
   return (
-    <nav aria-label="Historique des conversations" className="min-h-0 flex-1 overflow-y-auto px-2 pb-3 pt-1">
+    <nav aria-label={t('Historique des conversations')} className="min-h-0 flex-1 overflow-y-auto px-2 pb-3 pt-1">
       {warning && (
         <p className="mx-1 mb-3 flex gap-2 rounded-xl bg-warning-soft p-2.5 text-xs leading-snug text-warning">
           <AlertTriangle size={14} className="mt-px shrink-0" aria-hidden="true" />
@@ -230,7 +230,7 @@ function AccountButton({ collapsed }) {
       header={user.email}
       items={[
         ...(roleFromUser(user)
-          ? [{ id: 'admin', label: 'Control Center', icon: ShieldCheck, onSelect: () => navigate('/admin') }]
+          ? [{ id: 'admin', label: t('Administration'), icon: ShieldCheck, onSelect: () => navigate('/admin') }]
           : []),
         {
           id: 'sign-out',
@@ -315,9 +315,13 @@ export default function Sidebar({ collapsed, isDesktop }) {
 
       <ul className={cx('shrink-0 space-y-px pb-2', collapsed ? 'flex flex-col items-center px-2' : 'px-2')}>
         <NavItem icon={SquarePen} label={t('Nouvelle conversation')} shortcut={SHORTCUTS.newConversation} collapsed={collapsed} onClick={startConversation} />
+        <NavItem icon={BookOpen} label={t('Recherche juridique')} to="/base-juridique" collapsed={collapsed} />
+        <NavItem icon={Library} label={t('Textes et ressources')} to="/ressources" collapsed={collapsed} />
+        <NavItem icon={Bookmark} label={t('Mes enregistrements')} to="/bibliotheque" collapsed={collapsed} />
+        <NavItem icon={GraduationCap} label={t('Guides')} to="/skills" collapsed={collapsed} />
         <NavItem
           icon={Search}
-          label={t('Rechercher')}
+          label={t('Historique')}
           shortcut={SHORTCUTS.search}
           collapsed={collapsed}
           onClick={() => {
@@ -325,10 +329,6 @@ export default function Sidebar({ collapsed, isDesktop }) {
             setSearchOpen(true)
           }}
         />
-        <NavItem icon={Bookmark} label={t('Bibliothèque')} to="/bibliotheque" collapsed={collapsed} />
-        <NavItem icon={GraduationCap} label={t('Skills')} to="/skills" collapsed={collapsed} />
-        <NavItem icon={BookOpen} label={t('Base juridique')} to="/base-juridique" collapsed={collapsed} />
-        <NavItem icon={Library} label={t('Ressources')} to="/ressources" collapsed={collapsed} />
       </ul>
 
       {collapsed ? <div className="flex-1" /> : <ConversationHistory />}

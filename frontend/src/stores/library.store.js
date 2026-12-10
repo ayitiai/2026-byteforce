@@ -40,6 +40,12 @@ export const useLibrary = create(
         })
       },
       removeItem: (key) => set({ items: get().items.filter((item) => item.key !== key) }),
+      /** Undo of removeItem: back where it was, with its original date. */
+      restoreItem: (item, index) => {
+        const { items } = get()
+        if (items.some(({ key }) => key === item.key)) return
+        set({ items: items.toSpliced(index, 0, item) })
+      },
       clearItems: () => set({ items: [] }),
     }),
     {

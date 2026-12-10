@@ -11,6 +11,7 @@ import { formatMessageTime } from '../lib/dates.js'
 import { useT } from '../lib/i18n.js'
 import { foldText } from '../lib/search.js'
 import { useConversations } from '../stores/conversations.store.js'
+import { toast } from '../stores/toast.store.js'
 import { useLibrary } from '../stores/library.store.js'
 import { safeExternalUrl } from '../lib/citations.js'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
@@ -24,7 +25,19 @@ const FILTERS = [
 function LibraryItem({ item }) {
   const t = useT()
   const removeItem = useLibrary((state) => state.removeItem)
+  const restoreItem = useLibrary((state) => state.restoreItem)
   const conversationExists = useConversations((state) => state.conversations.some(({ id }) => id === item.conversationId))
+
+  // Removing is one click, so it can be undone.
+  function remove() {
+    const index = useLibrary.getState().items.findIndex(({ key }) => key === item.key)
+    removeItem(item.key)
+    toast({
+      title: t('Retiré de vos enregistrements'),
+      duration: 8000,
+      action: { label: t('Annuler'), onSelect: () => restoreItem(item, index) },
+    })
+  }
 
   return (
     <li className="rounded-2xl border border-line bg-surface p-4">
@@ -38,18 +51,18 @@ function LibraryItem({ item }) {
           {item.content && <p className="mt-1 line-clamp-4 whitespace-pre-wrap text-sm leading-relaxed text-fg-muted">{item.content}</p>}
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium">
             {conversationExists && (
-              <Link to={`/assistant/c/${item.conversationId}`} className="inline-flex items-center gap-1.5 text-primary hover:underline">
+              <Link to={`/assistant/c/${item.conversationId}`} className="inline-flex items-center gap-1.5 text-link hover:underline">
                 <MessageSquare size={14} aria-hidden="true" /> {t('Ouvrir la conversation')}
               </Link>
             )}
             {safeExternalUrl(item.url) && (
-              <a href={safeExternalUrl(item.url)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-primary hover:underline">
+              <a href={safeExternalUrl(item.url)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-link hover:underline">
                 <ExternalLink size={14} aria-hidden="true" /> {t('Consulter la source')}
               </a>
             )}
           </div>
         </div>
-        <IconButton label={t('Retirer de la bibliothèque')} size="sm" onClick={() => removeItem(item.key)}>
+        <IconButton label={t('Retirer de mes enregistrements')} size="sm" onClick={remove}>
           <Trash2 size={15} aria-hidden="true" />
         </IconButton>
       </div>
@@ -59,7 +72,7 @@ function LibraryItem({ item }) {
 
 export default function LibraryPage() {
   const t = useT()
-  useDocumentTitle(t('Bibliothèque'))
+  useDocumentTitle(t('Mes enregistrements'))
   const items = useLibrary((state) => state.items)
   const clearItems = useLibrary((state) => state.clearItems)
   const [query, setQuery] = useState('')
@@ -79,9 +92,9 @@ export default function LibraryPage() {
     return (
       <EmptyState
         icon={Bookmark}
-        title={t('Votre bibliothèque est vide')}
+        title={t('Vous n’avez encore rien enregistré')}
         description={t('Enregistrez une réponse ou une source avec le signet pour la retrouver ici.')}
-        action={<Link to="/assistant" className="font-medium text-primary hover:underline">{t('Ouvrir l’assistant')}</Link>}
+        action={<Link to="/assistant" className="tap font-medium text-link hover:underline">{t('Ouvrir l’assistant')}</Link>}
       />
     )
   }
@@ -94,14 +107,14 @@ export default function LibraryPage() {
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          aria-label={t('Rechercher dans la bibliothèque')}
-          placeholder={t('Rechercher dans la bibliothèque')}
-          className="h-11 w-full rounded-xl border border-line-strong bg-canvas pl-10 pr-3 text-sm text-fg outline-none placeholder:text-fg-subtle focus:border-primary"
+          aria-label={t('Rechercher dans mes enregistrements')}
+          placeholder={t('Rechercher dans mes enregistrements')}
+          className="field w-full pl-10!"
         />
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <div role="group" aria-label={t('Filtrer la bibliothèque')} className="flex gap-1">
+        <div role="group" aria-label={t('Filtrer mes enregistrements')} className="flex gap-1">
           {FILTERS.map(({ id, label }) => (
             <button
               key={id}
@@ -130,13 +143,13 @@ export default function LibraryPage() {
         <p className="py-10 text-center text-sm text-fg-muted">{t('Aucun élément ne correspond.')}</p>
       )}
 
-      <p className="text-center text-xs text-fg-subtle">{t('Votre bibliothèque est enregistrée dans ce navigateur.')}</p>
+      <p className="text-center text-xs text-fg-subtle">{t('Vos enregistrements restent dans ce navigateur.')}</p>
 
       <ConfirmDialog
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}
         danger
-        title={t('Vider la bibliothèque ?')}
+        title={t('Vider mes enregistrements ?')}
         description={t('Tous les éléments enregistrés seront retirés de ce navigateur. Vos conversations ne sont pas supprimées.')}
         confirmLabel={t('Tout supprimer')}
         onConfirm={clearItems}

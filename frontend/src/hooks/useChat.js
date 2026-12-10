@@ -59,6 +59,7 @@ export function answerFields(result) {
     ...(result.postprocessing ? { postprocessing: result.postprocessing } : {}),
     ...(result.partial ? { partial: true } : {}),
     ...(result.clarification ? { clarification: true } : {}),
+    ...(result.abstained ? { abstained: true } : {}),
     ...(result.demo ? { demo: true } : {}),
   }
 }
@@ -115,7 +116,7 @@ async function requestReply(conversationId, userMessage, files, overrides) {
     useConversations.getState().setError(
       conversationId,
       error.name === 'AbortError'
-        ? 'La requête a été arrêtée. Aucune réponse n’a été reçue.'
+        ? 'Vous avez arrêté la réponse. Rien n’a été reçu.'
         : error instanceof Error
           ? error.message
           : 'Le service de conversation est indisponible.',

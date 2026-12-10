@@ -13,15 +13,15 @@ export default function QualificationCard({ qualification, index }) {
   const { name, relevance, sources = [] } = qualification
 
   return (
-    <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <article className="rounded-xl border border-line bg-surface p-5 ">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <p className="text-xs font-semibold uppercase tracking-wide text-fg-muted">
             {t('Qualification potentielle {number}', { number: index + 1 })}
           </p>
-          <h3 className="mt-1 font-semibold text-navy">{name}</h3>
+          <h3 className="mt-1 font-semibold text-fg">{name}</h3>
         </div>
-        <span className="w-fit rounded-full bg-info/10 px-3 py-1 text-xs font-medium text-navy">
+        <span className="w-fit rounded-full bg-primary-soft px-3 py-1 text-xs font-medium text-fg">
           {t(relevanceLabels[relevance] ?? 'Pertinence à vérifier')}
         </span>
       </div>
@@ -31,7 +31,7 @@ export default function QualificationCard({ qualification, index }) {
             <li key={`${source.document}-${source.article}-${source.article_id}`}>
               <Link
                 to={`/base-juridique/${encodeURIComponent(source.article_id)}`}
-                className="inline-flex items-center gap-1 rounded-lg border border-brand/20 bg-blue-50 px-3 py-2 text-sm font-medium text-brand hover:bg-blue-100"
+                className="inline-flex items-center gap-1 rounded-lg border border-primary/20 bg-primary-soft px-3 py-2 text-sm font-medium text-link hover:bg-primary-soft"
               >
                 {source.document}, {t('article')} {source.article}
                 <ArrowUpRight size={14} aria-hidden="true" />
@@ -40,7 +40,7 @@ export default function QualificationCard({ qualification, index }) {
           ))}
         </ul>
       ) : (
-        <p className="mt-3 text-sm text-slate-500">
+        <p className="mt-3 text-sm text-fg-muted">
           {t('Aucune source n’est associée à cette qualification.')}
         </p>
       )}

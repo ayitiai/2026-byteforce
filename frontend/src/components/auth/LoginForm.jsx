@@ -1,11 +1,13 @@
 import { LockKeyhole } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useT } from '../../lib/i18n.js'
 import { safeNext } from '../../lib/navigation.js'
 import { signInWithGithub, signInWithGoogle, signInWithPassword } from '../../services/auth.js'
 import { Divider, Field, GitHubButton, GoogleButton, Notice, PasswordField, SubmitButton } from './fields.jsx'
 
 export default function LoginForm() {
+  const t = useT()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const next = safeNext(searchParams.get('next'))
@@ -48,6 +50,9 @@ export default function LoginForm() {
       <form onSubmit={handleSubmit} className="space-y-5">
         <Field id="email" label="Adresse courriel" type="email" autoComplete="email" required placeholder="vous@exemple.com" />
         <PasswordField id="password" label="Mot de passe" autoComplete="current-password" required placeholder="Votre mot de passe" />
+        <p className="-mt-2 text-right text-sm">
+          <Link to="/mot-de-passe-oublie" className="inline-flex min-h-6 items-center font-semibold text-link hover:underline">{t('Mot de passe oublié ?')}</Link>
+        </p>
         <SubmitButton loading={pending === 'password'} icon={LockKeyhole}>Se connecter</SubmitButton>
         {error && <Notice tone={/pas encore activée/.test(error) ? 'warning' : 'error'}>{error}</Notice>}
       </form>
