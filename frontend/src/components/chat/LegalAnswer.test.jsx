@@ -266,7 +266,7 @@ describe('Claude post-processing', () => {
 
   it('keeps the engine answer one click away when Claude rewrote it', async () => {
     renderMessage({ ...base, originalContent: 'Il faut 35 ans [1].', postprocessing: { provider: 'claude', tasks: ['structure'], models: [] } })
-    await userEvent.click(screen.getByText('Réponse d’origine du moteur, avant mise en forme'))
+    await userEvent.click(screen.getByText('Réponse d’origine, avant mise en forme'))
     expect(screen.getByText('Il faut 35 ans [1].')).toBeVisible()
   })
 
@@ -278,7 +278,7 @@ describe('Claude post-processing', () => {
   it('shows nothing extra on an answer Claude did not touch', () => {
     renderMessage(base)
     expect(screen.queryByText('Analyse approfondie')).not.toBeInTheDocument()
-    expect(screen.queryByText('Réponse d’origine du moteur, avant mise en forme')).not.toBeInTheDocument()
+    expect(screen.queryByText('Réponse d’origine, avant mise en forme')).not.toBeInTheDocument()
   })
 })
 

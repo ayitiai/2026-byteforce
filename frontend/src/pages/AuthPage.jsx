@@ -57,7 +57,7 @@ export default function AuthPage({ mode = 'login' }) {
             {t('Le droit haïtien, plus simple à explorer.')}
           </p>
           <p className="mt-5 max-w-md text-base leading-8 text-fg-muted">
-            {t('Recevez des réponses adaptées à votre profil, en français ou en kreyòl.')}
+            {t('Posez vos questions en français ou en kreyòl et consultez les articles de loi cités dans les réponses.')}
           </p>
           <ul className="mt-8 grid grid-cols-2 gap-3 text-sm text-fg">
             {audiences.map(({ icon: Icon, label }) => (

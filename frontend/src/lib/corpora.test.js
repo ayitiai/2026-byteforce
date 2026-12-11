@@ -43,7 +43,7 @@ describe('corpus registry', () => {
 
   it('never displays a technical id', () => {
     expect(corpusLabel('PENAL_RAG')).toBe('Code pénal')
-    expect(corpusLabel('UNKNOWN_RAG')).toBe('Autre corpus')
+    expect(corpusLabel('UNKNOWN_RAG')).toBe('Autres textes')
     expect(corpusLabel('GLOBAL_MULTI_CORPUS_RAG')).toBe('Tous les textes')
   })
 })

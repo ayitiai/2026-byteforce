@@ -4,6 +4,7 @@ import { useDictation } from '../../hooks/useDictation.js'
 import { useServerDictation } from '../../hooks/useServerDictation.js'
 import { DOCUMENT_ANALYSIS, VOICE_TRANSCRIPTION } from '../../services/runtimeOptions.js'
 import { answerLanguage } from '../../lib/engines.js'
+import { usePwa } from '../../lib/pwa.js'
 import { cx } from '../../lib/cx.js'
 import { useT } from '../../lib/i18n.js'
 import { usePreferences } from '../../stores/preferences.store.js'
@@ -48,7 +49,9 @@ export default function Composer({ draft, onDraftChange, attachments, onAttachme
   const textareaRef = useRef(null)
   const fileInputRef = useRef(null)
   const language = answerLanguage(usePreferences((state) => state.responseLanguage))
-  const canSend = !pending && (draft.trim().length > 0 || attachments.length > 0)
+  // Offline, a question would only fail: it stays in the field until the connection is back.
+  const online = usePwa((state) => state.online)
+  const canSend = online && !pending && (draft.trim().length > 0 || attachments.length > 0)
   const dictationBaseRef = useRef('')
   const onTranscript = (text) => {
     const base = dictationBaseRef.current.trimEnd()
@@ -218,7 +221,7 @@ export default function Composer({ draft, onDraftChange, attachments, onAttachme
           >
             <Square size={13} fill="currentColor" aria-hidden="true" />
           </IconButton>
-        ) : !canSend && onStartVoice && !dictation.listening ? (
+        ) : online && !canSend && onStartVoice && !dictation.listening ? (
           <IconButton
             label={t('Démarrer une conversation vocale')}
             tooltipPlacement="top"
@@ -232,7 +235,7 @@ export default function Composer({ draft, onDraftChange, attachments, onAttachme
           </IconButton>
         ) : (
           <IconButton
-            label={t('Envoyer le message')}
+            label={t(online ? 'Envoyer le message' : 'Envoi impossible hors ligne')}
             tooltipPlacement="top"
             type="submit"
             disabled={!canSend}

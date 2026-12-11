@@ -67,6 +67,42 @@ test('a page never opened before shows a recoverable offline message, not a blan
   await expect(page.getByRole('button', { name: /Réessayer/ })).toBeVisible()
 })
 
+test('opening the offline page online never replaces the app shell', async ({ page, context }) => {
+  await page.goto('/assistant')
+  await waitForServiceWorker(page)
+  await page.goto('/offline.html')
+  await context.setOffline(true)
+  await page.goto('/assistant')
+  await expect(page.getByRole('textbox').first()).toBeVisible()
+})
+
+test('offline, sign-in and legal PDFs show the offline page, not a browser error', async ({ page, context }) => {
+  await page.goto('/assistant')
+  await waitForServiceWorker(page)
+  await context.setOffline(true)
+  for (const path of ['/auth/callback', '/resources/legal/inconnu.pdf']) {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { name: 'Vous êtes hors ligne' })).toBeVisible()
+  }
+})
+
+test('the four main sections open offline after one visit', async ({ page, context }) => {
+  await page.goto('/assistant')
+  await waitForServiceWorker(page)
+  await context.setOffline(true)
+  for (const path of ['/base-juridique', '/ressources', '/bibliotheque', '/assistant']) {
+    await page.goto(path)
+    await expect(page.locator('h1:visible').first()).not.toContainText('hors ligne')
+  }
+})
+
+test('a question being typed survives a reload', async ({ page }) => {
+  await page.goto('/assistant')
+  await page.getByLabel('Votre question juridique').fill('Quelles sont les peines')
+  await page.reload()
+  await expect(page.getByLabel('Votre question juridique')).toHaveValue('Quelles sont les peines')
+})
+
 test('the offline page is available when no app shell is cached', async ({ page }) => {
   await page.goto('/')
   await waitForServiceWorker(page)

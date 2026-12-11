@@ -7,6 +7,7 @@ import AppStatusBanner from '../pwa/AppStatusBanner.jsx'
 import PageLoader from '../ui/PageLoader.jsx'
 import RouteErrorBoundary from '../ui/RouteErrorBoundary.jsx'
 import { useSession } from '../../stores/session.store.js'
+import { useBackToClose } from '../../hooks/useBackToClose.js'
 import { useT } from '../../lib/i18n.js'
 
 /** Public pages: header, content and footer in normal document flow (the window scrolls). */
@@ -19,6 +20,7 @@ export default function Layout() {
   const setMenuOpen = (open) => setMenuPath(open ? pathname : null)
   const signedIn = useSession((state) => Boolean(state.user))
   const t = useT()
+  useBackToClose(menuOpen, () => setMenuPath(null))
   // The logo leads home and « Poser une question » to the assistant: no second link to either.
   const navLinks = [
     { to: '/base-juridique', label: t('Recherche juridique') },
@@ -57,7 +59,7 @@ export default function Layout() {
         {t('Aller au contenu')}
       </a>
       <AppStatusBanner />
-      <header className="sticky top-0 z-40 border-b border-line bg-canvas text-fg">
+      <header className="pt-safe sticky top-0 z-40 border-b border-line bg-canvas text-fg">
         <nav
           aria-label={t('Navigation principale')}
           className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3.5 sm:px-6 lg:px-8"

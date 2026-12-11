@@ -5,6 +5,7 @@ export const useUi = create((set) => ({
   mobileSidebarOpen: false,
   searchOpen: false,
   settingsOpen: false,
+  installOpen: false,
   settingsTab: 'general',
   // { type: 'rename' | 'delete' | 'share', conversationId }
   conversationDialog: null,
@@ -15,6 +16,7 @@ export const useUi = create((set) => ({
   setMobileSidebarOpen: (mobileSidebarOpen) => set({ mobileSidebarOpen }),
   setSearchOpen: (searchOpen) => set({ searchOpen }),
   setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
+  setInstallOpen: (installOpen) => set({ installOpen }),
   setSettingsTab: (settingsTab) => set({ settingsTab }),
   openSettings: (settingsTab) => set({ settingsOpen: true, settingsTab }),
   openConversationDialog: (type, conversationId) =>

@@ -21,6 +21,8 @@ const SHELL_FILES = ['/', OFFLINE_PAGE, '/manifest.webmanifest', '/logo-icon.svg
 // Network paths that must never be stored: API, sign-in callbacks, legal PDFs.
 const NETWORK_ONLY = /^\/(api|auth|resources)(\/|$)/
 const STATIC_ASSET = /^\/(assets|icons|brand)\/|^\/[\w.-]+\.(svg|png|webp|jfif|webmanifest)$/
+// A path with a file extension (/offline.html) is a file, never the app shell.
+const FILE_PATH = /\.[a-z0-9]+$/i
 const NAVIGATION_TIMEOUT_MS = 6000
 
 self.addEventListener('install', (event) => {
@@ -83,13 +85,23 @@ async function handleNavigation(request) {
     // Wait longer for the network when there is nothing to fall back to.
     const hasShell = Boolean(await caches.match('/', { cacheName: SHELL }))
     const response = hasShell ? await withTimeout(network, NAVIGATION_TIMEOUT_MS) : await network
-    if (response.ok && isHtml(response) && !response.redirected) {
+    if (response.ok && isHtml(response) && !response.redirected && !FILE_PATH.test(new URL(request.url).pathname)) {
       const copy = response.clone()
       caches.open(SHELL).then((cache) => cache.put('/', copy))
     }
     return response
   } catch {
     return cachedShell()
+  }
+}
+
+// Sign-in and legal PDFs: network only, nothing stored; the offline page replaces
+// the browser's error when there is no connection.
+async function handlePrivateNavigation(request) {
+  try {
+    return await fetch(request)
+  } catch {
+    return (await caches.match(OFFLINE_PAGE)) ?? Response.error()
   }
 }
 
@@ -118,7 +130,11 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url)
   // Same origin only: the API, Supabase and fonts are other origins.
   if (url.origin !== self.location.origin) return
-  if (NETWORK_ONLY.test(url.pathname)) return
+  if (NETWORK_ONLY.test(url.pathname)) {
+    // Pages only: the embedded PDF reader and API calls are left to the browser.
+    if (request.mode === 'navigate' && request.destination === 'document') event.respondWith(handlePrivateNavigation(request))
+    return
+  }
 
   if (request.mode === 'navigate') {
     event.respondWith(handleNavigation(request))

@@ -1,4 +1,4 @@
-import { RefreshCw, WifiOff } from 'lucide-react'
+import { RefreshCw, Wifi, WifiOff } from 'lucide-react'
 import { cx } from '../../lib/cx.js'
 import { useT } from '../../lib/i18n.js'
 import { applyUpdate, dismissUpdate, usePwa } from '../../lib/pwa.js'
@@ -6,6 +6,7 @@ import { useConversations } from '../../stores/conversations.store.js'
 
 const TONE = {
   offline: 'border-line bg-warning-soft text-fg',
+  online: 'border-line bg-success-soft text-fg',
   update: 'border-line bg-primary-soft text-fg',
   primary: 'bg-primary text-on-primary hover:bg-primary-hover',
   secondary: 'text-fg-muted hover:bg-hover hover:text-fg',
@@ -19,17 +20,24 @@ const TONE = {
 export default function AppStatusBanner() {
   const t = useT()
   const online = usePwa((state) => state.online)
+  const backOnline = usePwa((state) => state.backOnline)
   const updateReady = usePwa((state) => state.updateReady)
   const answering = useConversations((state) => Object.keys(state.pending).length > 0)
 
-  if (online && !updateReady) return null
+  if (online && !updateReady && !backOnline) return null
 
   return (
     <div className="shrink-0 print:hidden">
       {!online && (
         <p role="status" className={cx('flex items-center justify-center gap-2 border-b px-4 py-2 text-center text-sm', TONE.offline)}>
           <WifiOff size={15} aria-hidden="true" className="shrink-0" />
-          {t('Vous êtes hors ligne. Les questions et les sources nécessitent une connexion ; rien n’est inventé hors ligne.')}
+          {t('Vous êtes hors ligne. Les questions et la recherche demandent une connexion.')}
+        </p>
+      )}
+      {online && backOnline && (
+        <p role="status" className={cx('flex items-center justify-center gap-2 border-b px-4 py-2 text-center text-sm', TONE.online)}>
+          <Wifi size={15} aria-hidden="true" className="shrink-0" />
+          {t('Connexion rétablie.')}
         </p>
       )}
       {updateReady && (

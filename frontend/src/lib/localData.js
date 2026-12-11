@@ -1,4 +1,5 @@
 import { clearPendingProfile } from '../services/auth.js'
+import { clearDrafts } from './draft.js'
 import { CONVERSATIONS_KEY, useConversations } from '../stores/conversations.store.js'
 import { useLibrary } from '../stores/library.store.js'
 import { PREFERENCE_DEFAULTS, usePreferences } from '../stores/preferences.store.js'
@@ -30,6 +31,7 @@ export function purgePersonalData() {
   useConversations.getState().clearConversations()
   useLibrary.getState().clearItems()
   clearPendingProfile()
+  clearDrafts()
   // clearConversations() skips persistence when a corrupted history was detected;
   // removing the keys here guarantees the data is gone in every case.
   removeKey(LOCAL_KEYS.conversations)

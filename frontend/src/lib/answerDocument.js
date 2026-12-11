@@ -6,7 +6,7 @@ import { safeFilename } from './export.js'
 
 export const DISCLAIMER =
   'Information juridique générée automatiquement par JuriPredict à partir des sources citées. ' +
-  'Ce n’est pas un avis juridique. Le corpus de démonstration n’est pas vérifié juridiquement : ' +
+  'Ce n’est pas un avis juridique. Les textes consultés ne sont pas vérifiés juridiquement : ' +
   'vérifiez toujours le texte officiel publié au Moniteur avant toute utilisation.'
 
 const STATUS_LABELS = {

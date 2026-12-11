@@ -28,7 +28,7 @@ export function CountryContext({ filters, onChange }) {
           )}
           {diaspora && (
             <p>
-              {t('Ces ressources concernent le droit applicable en')}{' '}
+              {t('Ces ressources concernent le droit applicable dans ce pays :')}{' '}
               <strong>{t(country.label)}</strong>.{' '}
               {t("Le droit haïtien ne régit pas votre situation sur place, mais il peut rester utile pour des questions liées à Haïti (nationalité, état civil, biens en Haïti).")}{' '}
               <button
@@ -44,7 +44,7 @@ export function CountryContext({ filters, onChange }) {
           {country.regions && (
             <div
               role="radiogroup"
-              aria-label={t('Juridiction en {country}', { country: t(country.label) })}
+              aria-label={t('Juridiction : {country}', { country: t(country.label) })}
               onKeyDown={handleRadioKeys}
               className="flex flex-wrap gap-2"
             >

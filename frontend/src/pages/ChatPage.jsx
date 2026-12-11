@@ -19,6 +19,9 @@ import Menu from '../components/ui/Menu.jsx'
 import { regenerate, sendMessage, stopGeneration, useChatState } from '../hooks/useChat.js'
 import { useAssistantAccess } from '../hooks/useAssistantAccess.js'
 import { useConversationActions } from '../hooks/useConversationActions.js'
+import { readDraft, saveDraft } from '../lib/draft.js'
+import { answerReliability } from '../lib/reliability.js'
+import { SHOW_ANSWER_NOTICES } from '../services/config.js'
 import { useElapsedSeconds } from '../hooks/useElapsedSeconds.js'
 import { DEFAULT_CORPUS_SELECTION } from '../lib/corpora.js'
 import { translateError, useT } from '../lib/i18n.js'
@@ -40,7 +43,7 @@ function showLatestExchange(container, behavior) {
   const top = question ? Math.min(question.offsetTop - 16, bottom) : bottom
   if (top > container.scrollTop) container.scrollTo({ top, behavior })
 }
-const DEFAULT_TITLE = 'JuriPredict AI — Droit haïtien'
+const DEFAULT_TITLE = 'JuriPredict AI — Recherche et droit haïtien'
 
 function ChatHeaderActions({ conversation, ephemeral }) {
   const t = useT()
@@ -172,7 +175,7 @@ function ChatView({ conversationId }) {
   // question kept while the visitor signed in comes back as the draft.
   const handedOverPrompt = location.state?.send ? location.state.prompt?.trim() ?? '' : ''
   const [draft, setDraft] = useState(() =>
-    handedOverPrompt ? '' : location.state?.prompt ?? readPendingQuestion(),
+    handedOverPrompt ? '' : location.state?.prompt || readPendingQuestion() || (ephemeral ? '' : readDraft(conversationId)),
   )
   const { ready: accessReady, signInRequired } = useAssistantAccess()
   const handedOverSentRef = useRef(false)
@@ -191,6 +194,11 @@ function ChatView({ conversationId }) {
     attachmentsRef.current = attachments
   }, [attachments])
 
+  // Kept across a reload; never for an ephemeral conversation.
+  useEffect(() => {
+    if (!handedOverPrompt) saveDraft(conversationId, ephemeral ? '' : draft)
+  }, [conversationId, draft, ephemeral, handedOverPrompt])
+
   useEffect(() => () => releaseAttachments(attachmentsRef.current), [])
 
   // Sent once (the ref survives StrictMode's double effect); `replace` keeps the
@@ -208,6 +216,16 @@ function ChatView({ conversationId }) {
     const id = sendMessage({ content: handedOverPrompt, ephemeral })
     if (id) navigate(`/assistant/c/${id}`, { replace: true })
   }, [handedOverPrompt, conversationId, ephemeral, navigate, accessReady, signInRequired])
+
+  // One announcement for screen readers, with the reliability state, when an answer arrives.
+  const [wasPending, setWasPending] = useState(pending)
+  const [announcement, setAnnouncement] = useState('')
+  if (pending !== wasPending) {
+    setWasPending(pending)
+    const answered = !pending && !error && lastMessage?.role === 'assistant'
+    const state = answered && SHOW_ANSWER_NOTICES ? ` ${t(answerReliability(lastMessage).label)}.` : ''
+    setAnnouncement(answered ? `${t('Réponse reçue.')}${state}` : '')
+  }
 
   const title = conversation?.title
   useEffect(() => {
@@ -244,6 +262,7 @@ function ChatView({ conversationId }) {
 
   function submit() {
     clearPendingQuestion()
+    saveDraft(conversationId, '')
     const id = sendMessage({ conversationId, content: draft, attachments, ephemeral })
     setDraft('')
     releaseAttachments(attachments)
@@ -304,6 +323,7 @@ function ChatView({ conversationId }) {
     >
       <AppHeader leading={<EngineSelector />} actions={<ChatHeaderActions conversation={conversation} ephemeral={ephemeral} />} />
 
+      <p role="status" className="sr-only">{announcement}</p>
       <div ref={scrollRef} onScroll={handleScroll} className="relative min-h-0 flex-1 overflow-y-auto print:overflow-visible">
         {messages.length === 0 ? (
           <Welcome composer={composer} ephemeral={ephemeral} />
@@ -329,7 +349,7 @@ function ChatView({ conversationId }) {
       </div>
 
       {messages.length > 0 && (
-        <div className="relative shrink-0 px-3 pb-1.5 print:hidden sm:px-4 sm:pb-3">
+        <div className="relative shrink-0 px-3 pb-[max(0.375rem,env(safe-area-inset-bottom))] print:hidden sm:px-4 sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {!nearBottom && (
             <IconButton
               label={t('Aller en bas de la conversation')}

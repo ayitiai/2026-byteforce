@@ -76,14 +76,14 @@ export default function SiteFooter() {
               <img src="/logo-text.svg" alt="" className="h-6 w-auto brightness-0 invert" />
             </Link>
             <p className="mt-4 max-w-sm text-sm leading-6 text-fg-muted">
-              {t('JuriPredict AI rend le droit plus accessible, en Haïti et dans la diaspora : comprendre ses droits, trouver les textes officiels et les organismes compétents, là où l’on vit.')}
+              {t('JuriPredict AI facilite l’accès au droit haïtien : rechercher les textes de loi, retrouver les références utiles et mieux comprendre ses droits, en Haïti et dans la diaspora.')}
             </p>
             <p className="mt-4 flex flex-wrap gap-2 text-xs font-medium">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1.5 text-link ring-1 ring-inset ring-primary/20">
                 <Scale size={14} aria-hidden="true" /> LegalTech
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1.5 text-link ring-1 ring-inset ring-primary/20">
-                <ShieldCheck size={14} aria-hidden="true" /> {t('Assistance juridique intelligente')}
+                <ShieldCheck size={14} aria-hidden="true" /> {t('Information juridique')}
               </span>
             </p>
             <Link
@@ -92,7 +92,7 @@ export default function SiteFooter() {
             >
               <img src="/brand/byteforce-mark.webp" alt="" width="256" height="178" loading="lazy" className="h-8 w-auto" />
               <span className="text-xs leading-4 text-fg-muted">
-                {t('Un projet de l’équipe')}
+                {t('Une solution conçue par')}
                 <span className="block text-sm font-semibold text-fg">ByteForce</span>
               </span>
             </Link>

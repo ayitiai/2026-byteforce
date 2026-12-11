@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { installMode, promptInstall, setupPwa, usePwa } from './pwa.js'
+import { installGuide, installMode, promptInstall, setupPwa, usePwa } from './pwa.js'
 
 afterEach(() => usePwa.setState({ promptEvent: null, installed: false, iosManual: false, online: true }))
 
@@ -9,6 +9,17 @@ describe('installable app', () => {
     expect(installMode({ promptEvent: null, installed: false, iosManual: true })).toBe('ios')
     expect(installMode({ promptEvent: {}, installed: true, iosManual: true })).toBeNull()
     expect(installMode({ promptEvent: null, installed: false, iosManual: false })).toBeNull()
+    expect(installMode({ promptEvent: null, installed: false, iosManual: false, guide: 'android' })).toBe('manual')
+  })
+
+  it('picks the manual steps of the browser in use', () => {
+    const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15'
+    const android = 'Mozilla/5.0 (Android 15; Mobile; rv:140.0)'
+    expect(installGuide(`${iphone} Version/18.0 Safari/604.1`, true)).toBe('ios-safari')
+    expect(installGuide(`${iphone} CriOS/140.0 Safari/604.1`, true)).toBe('ios-other')
+    expect(installGuide(`${iphone} [FBAN/FBIOS]`, true)).toBe('in-app')
+    expect(installGuide(`${android} Gecko/140.0 Firefox/140.0`, false)).toBe('android')
+    expect(installGuide('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140.0', false)).toBeNull()
   })
 
   it('keeps the install event for its own button and uses it once', async () => {
@@ -32,6 +43,7 @@ describe('installable app', () => {
     expect(usePwa.getState().online).toBe(false)
     window.dispatchEvent(new Event('online'))
     expect(usePwa.getState().online).toBe(true)
+    expect(usePwa.getState().backOnline).toBe(true)
     window.dispatchEvent(new Event('load'))
     expect(register).not.toHaveBeenCalled()
   })

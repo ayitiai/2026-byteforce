@@ -40,7 +40,7 @@ describe('RessourcesPage', () => {
   it('guides a resident through country, province and domain', async () => {
     const user = renderAt('/ressources?vue=annuaire')
     await user.click(screen.getByRole('radio', { name: /Canada/ }))
-    expect(screen.getByText(/concernent le droit applicable en/)).toHaveTextContent('Canada')
+    expect(screen.getByText(/concernent le droit applicable dans ce pays/)).toHaveTextContent('Canada')
     await user.click(screen.getByRole('radio', { name: 'Québec' }))
     await user.selectOptions(screen.getByLabelText('Domaine juridique'), 'labor-abroad')
 

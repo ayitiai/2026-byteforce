@@ -19,7 +19,7 @@ export const DEFAULT_CORPUS_SELECTION = { mode: 'global', corpora: [] }
 /** Statuses reported by the discovery endpoint; anything else is treated as unavailable. */
 export const CORPUS_STATUSES = {
   available: { label: 'Disponible', tone: 'success' },
-  empty: { label: 'Aucun document indexé', tone: 'neutral' },
+  empty: { label: 'Aucun document disponible', tone: 'neutral' },
   indexing: { label: 'Indexation en cours', tone: 'warning' },
   maintenance: { label: 'En maintenance', tone: 'warning' },
   unavailable: { label: 'Indisponible', tone: 'danger' },
@@ -117,7 +117,7 @@ export function corpusRequestFields(selection) {
 export function corpusLabel(id, corpora = []) {
   return corpora.find((corpus) => corpus.id === id)?.label
     ?? KNOWN_CORPORA.find((corpus) => corpus.id === id)?.label
-    ?? (id === GLOBAL_CORPUS_ID ? 'Tous les textes' : 'Autre corpus')
+    ?? (id === GLOBAL_CORPUS_ID ? 'Tous les textes' : 'Autres textes')
 }
 
 const interpolate = (value, values = {}) =>

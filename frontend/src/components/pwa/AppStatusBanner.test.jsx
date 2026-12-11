@@ -6,7 +6,7 @@ import { useConversations } from '../../stores/conversations.store.js'
 import AppStatusBanner from './AppStatusBanner.jsx'
 
 afterEach(() => {
-  usePwa.setState({ online: true, updateReady: false })
+  usePwa.setState({ online: true, updateReady: false, backOnline: false })
   useConversations.setState({ pending: {} })
 })
 
@@ -38,6 +38,12 @@ describe('AppStatusBanner', () => {
     usePwa.setState({ online: false })
     render(<AppStatusBanner />)
     expect(screen.getByRole('status')).toHaveTextContent('Vous êtes hors ligne')
+  })
+
+  it('says that the connection is back', () => {
+    usePwa.setState({ backOnline: true })
+    render(<AppStatusBanner />)
+    expect(screen.getByRole('status')).toHaveTextContent('Connexion rétablie.')
   })
 
   it('applies a waiting update only when asked, by messaging the waiting worker', async () => {

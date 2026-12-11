@@ -89,6 +89,8 @@
     min-width: 320px;
     min-height: 100vh;
     margin: 0;
+    /* Notch of a phone held sideways. */
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
     background: var(--jp-canvas);
   }
 
@@ -114,6 +116,48 @@
   /* The wordmark is drawn in navy: white on dark surfaces. */
   [data-theme='dark'] .jp-wordmark {
     filter: brightness(0) invert(1);
+  }
+}
+
+/* Below the status bar, above the home indicator, beside the notch (0 elsewhere). */
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+@utility pl-safe {
+  padding-left: env(safe-area-inset-left);
+}
+@utility px-safe {
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}
+
+/* iOS zooms into any field below 16px and never zooms back. */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1rem);
+  }
+}
+
+/* First paint, before the app starts (index.html). */
+.jp-boot {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.75rem;
+  min-height: 100dvh;
+  font-weight: 600;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    background: #0B1930;
+    color: #fff;
+  }
+  .jp-boot {
+    background: #0B1930;
   }
 }
 

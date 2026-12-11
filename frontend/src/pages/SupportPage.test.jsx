@@ -67,7 +67,7 @@ describe('SiteFooter', () => {
     renderWithRouter(<SiteFooter />)
     const info = screen.getByRole('navigation', { name: 'Informations' })
     expect(within(info).getByRole('link', { name: 'Contact et support' })).toHaveAttribute('href', '/support')
-    expect(screen.getByRole('link', { name: /Un projet de l’équipe\s*ByteForce/ })).toHaveAttribute('href', '/a-propos#byteforce')
+    expect(screen.getByRole('link', { name: /Une solution conçue par\s*ByteForce/ })).toHaveAttribute('href', '/a-propos#byteforce')
     for (const [name, href] of [
       ['LinkedIn', 'https://www.linkedin.com/company/byteforce-juripredictai/'],
       ['Facebook', 'https://www.facebook.com/share/1CDsCcmFEU/'],

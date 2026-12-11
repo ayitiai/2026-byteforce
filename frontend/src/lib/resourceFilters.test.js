@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { RESOURCE_COUNTS } from '../data/resourceCounts.js'
 import { legalResources } from '../data/legalResources.js'
 import {
   AUDIENCE_BY_ID,
@@ -9,12 +10,16 @@ import {
   TYPE_BY_ID,
   VALIDATION_STATUSES,
 } from '../data/resourceTaxonomy.js'
-import { EMPTY_FILTERS, filterResources, parseFilters, toSearchParams } from './resourceFilters.js'
+import { countByCountry, EMPTY_FILTERS, filterResources, parseFilters, toSearchParams } from './resourceFilters.js'
 
 const filters = (overrides) => ({ ...EMPTY_FILTERS, ...overrides })
 const ids = (results) => results.map(({ id }) => id)
 
 describe('resource catalogue integrity', () => {
+  it('matches the counts shown on the home page', () => {
+    expect(RESOURCE_COUNTS).toEqual(countByCountry(legalResources))
+  })
+
   it('only uses known taxonomy values and unique ids', () => {
     const seen = new Set()
     for (const resource of legalResources) {

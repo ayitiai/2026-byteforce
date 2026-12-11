@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useBackToClose } from '../../hooks/useBackToClose.js'
 import { cx } from '../../lib/cx.js'
 import { floatingPosition, useOverlayRoot } from './overlay.js'
 
@@ -33,6 +34,8 @@ export default function Menu({ label, trigger, items, header, footer, placement 
     focusFirstRef.current = fromKeyboard
     setOpen(true)
   }
+
+  useBackToClose(open, close)
 
   useLayoutEffect(() => {
     if (!open || !triggerRef.current || !menuRef.current) return

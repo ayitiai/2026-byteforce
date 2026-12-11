@@ -106,7 +106,7 @@ describe('application shell', () => {
   it('applies the theme chosen in settings', async () => {
     const { user, container } = await renderAt('/assistant')
     await user.click(screen.getByRole('button', { name: 'Paramètres' }))
-    await user.click(screen.getByRole('radio', { name: 'Sombre' }))
+    await user.click(await screen.findByRole('radio', { name: 'Sombre' }))
     expect(container.querySelector('[data-theme]')).toHaveAttribute('data-theme', 'dark')
     await act(async () => user.keyboard('{Escape}'))
     expect(screen.queryByRole('dialog', { name: 'Paramètres' })).not.toBeInTheDocument()

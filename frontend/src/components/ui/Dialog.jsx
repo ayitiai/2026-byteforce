@@ -1,6 +1,7 @@
 import { X } from 'lucide-react'
 import { useEffect, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
+import { useBackToClose } from '../../hooks/useBackToClose.js'
 import { cx } from '../../lib/cx.js'
 import { useT } from '../../lib/i18n.js'
 import IconButton from './IconButton.jsx'
@@ -51,11 +52,14 @@ export default function Dialog({
     }
   }, [open])
 
+  useBackToClose(open, onClose)
+
   if (!open) return null
 
   function handleKeyDown(event) {
     if (event.key === 'Escape') {
       event.stopPropagation()
+      event.preventDefault()
       onClose()
       return
     }
@@ -80,7 +84,7 @@ export default function Dialog({
   return createPortal(
     <div
       className={cx(
-        'fixed inset-0 flex animate-fade-in justify-center bg-(--jp-backdrop)',
+        'fixed inset-x-0 top-0 flex h-(--jp-app-height,100dvh) animate-fade-in justify-center bg-(--jp-backdrop)',
         size === 'full' ? 'items-stretch' : 'items-end p-0 sm:items-center sm:p-4',
       )}
       style={{ zIndex: 'var(--jp-z-dialog)' }}
@@ -97,10 +101,10 @@ export default function Dialog({
         tabIndex={-1}
         onKeyDown={handleKeyDown}
         className={cx(
-          'flex w-full animate-rise-in flex-col overflow-hidden bg-surface text-fg outline-none',
+          'pb-safe px-safe flex w-full animate-rise-in flex-col overflow-hidden bg-surface text-fg outline-none',
           size === 'full'
-            ? 'h-dvh'
-            : 'max-h-[min(90dvh,48rem)] rounded-t-3xl border border-line shadow-pop sm:rounded-3xl',
+            ? 'pt-safe h-(--jp-app-height,100dvh)'
+            : 'max-h-[min(calc(var(--jp-app-height,100dvh)*0.9),48rem)] rounded-t-3xl border border-line shadow-pop sm:rounded-3xl',
           SIZES[size],
           className,
         )}

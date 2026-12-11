@@ -215,7 +215,7 @@ function OriginalAnswer({ message }) {
     <details className="mt-2 text-sm">
       <summary className="flex w-fit cursor-pointer items-center gap-1.5 rounded-lg text-fg-muted hover:text-fg">
         <FileText size={14} aria-hidden="true" />
-        {translated ? t('Texte d’origine en français') : t('Réponse d’origine du moteur, avant mise en forme')}
+        {translated ? t('Texte d’origine en français') : t('Réponse d’origine, avant mise en forme')}
       </summary>
       <Markdown content={message.originalContent} className="mt-2 space-y-2 break-words border-l-2 border-line pl-3 leading-relaxed text-fg-muted" />
     </details>

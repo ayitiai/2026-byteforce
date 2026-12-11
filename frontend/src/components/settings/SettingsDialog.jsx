@@ -1,4 +1,4 @@
-import { Database, Info, Keyboard, Monitor, Moon, Palette, SlidersHorizontal, Sun, Trash2, Download } from 'lucide-react'
+import { Database, Info, Keyboard, Monitor, Moon, Palette, SlidersHorizontal, Smartphone, Sun, Trash2, Download } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { cx } from '../../lib/cx.js'
@@ -8,6 +8,7 @@ import { isJurisdictionAvailable, JURISDICTIONS, sanitizeJurisdictions } from '.
 import { clearAllLocalData } from '../../lib/localData.js'
 import { SHORTCUTS } from '../../lib/platform.js'
 import { stopGeneration } from '../../hooks/useChat.js'
+import { useInstall } from '../../hooks/useInstall.js'
 import { useConversations } from '../../stores/conversations.store.js'
 import { useLibrary } from '../../stores/library.store.js'
 import { usePreferences } from '../../stores/preferences.store.js'
@@ -55,7 +56,7 @@ function Select({ id, value, onChange, options }) {
       id={id}
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      className="h-9 w-full rounded-xl border border-line-strong bg-canvas px-3 text-sm text-fg outline-none focus:border-primary sm:w-56"
+      className="field w-full sm:w-56"
     >
       {options.map(([optionValue, optionLabel]) => (
         <option key={optionValue} value={optionValue}>{optionLabel}</option>
@@ -93,6 +94,7 @@ function GeneralSettings() {
   const theme = usePreferences((state) => state.theme)
   const fontScale = usePreferences((state) => state.fontScale)
   const setPreference = usePreferences((state) => state.setPreference)
+  const install = useInstall()
 
   return (
     <div>
@@ -126,6 +128,19 @@ function GeneralSettings() {
           options={['sm', 'md', 'lg', 'xl'].map((value, index) => [value, t(['Petite', 'Normale', 'Grande', 'Très grande'][index])])}
         />
       </Row>
+      {install && (
+        <Row label={t('Installer l’application')} description={t('JuriPredict s’ouvrira depuis votre écran d’accueil, comme une application.')}>
+          <Button
+            size="sm"
+            onClick={() => {
+              useUi.getState().setSettingsOpen(false)
+              install()
+            }}
+          >
+            <Smartphone size={15} aria-hidden="true" /> {t('Installer')}
+          </Button>
+        </Row>
+      )}
     </div>
   )
 }
@@ -184,7 +199,7 @@ function PersonalizationSettings() {
   return (
     <div>
       <p className="mb-4 rounded-xl bg-surface-2 p-3 text-xs leading-relaxed text-fg-muted">
-        {t('Ces préférences sont transmises au service avec chaque message. Leur prise en compte dépend du service connecté.')}
+        {t('Ces préférences accompagnent chaque question. Leur effet peut varier selon les réponses.')}
       </p>
       <Row label={t('Langue des réponses')} htmlFor="jp-response-language">
         <Select
@@ -350,7 +365,9 @@ function AboutSettings({ onNavigate }) {
   return (
     <div className="space-y-4 text-sm leading-relaxed text-fg-muted">
       <p>
-        <strong className="text-fg">JuriPredict</strong> · version {APP_VERSION} (prototype)
+        <strong className="text-fg">JuriPredict AI</strong>
+        {/* 0.0.0 is the package placeholder, not a published version. */}
+        {APP_VERSION !== '0.0.0' && ` · version ${APP_VERSION}`}
       </p>
       <p>
         {t('JuriPredict est un outil d’information et d’aide à la recherche juridique. Ses réponses peuvent contenir des erreurs ou être incomplètes : elles ne constituent pas un avis juridique et ne remplacent ni un avocat ni une juridiction compétente.')}

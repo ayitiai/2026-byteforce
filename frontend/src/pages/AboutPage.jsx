@@ -1,32 +1,45 @@
-import { ArrowRight, BookOpenCheck, Globe2, ShieldCheck } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import SocialLinks from '../components/layout/SocialLinks.jsx'
+import { SERVICES } from '../data/services.js'
 import { useT } from '../lib/i18n.js'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 
-const principles = [
+// Names and titles are official: identical in every language, never translated.
+const team = [
+  { name: 'Desulma Jhonsley', role: 'CEO & Founder', initials: 'DJ' },
+  { name: 'Ralph Meus', role: 'Co-Founder', initials: 'RM' },
+  { name: 'Gassendy J. Rene', role: 'Co-Founder', initials: 'GR' },
+]
+
+const commitments = [
   {
-    icon: BookOpenCheck,
-    title: 'Traçabilité',
+    title: 'Clarté de l’information',
+    text: 'Expliquer le droit avec des mots simples, en distinguant toujours l’explication du texte de loi.',
+  },
+  {
+    title: 'Transparence sur les sources',
     text: 'Relier chaque information juridique aux textes utilisés et permettre de consulter les sources.',
   },
   {
-    icon: ShieldCheck,
-    title: 'Prudence',
+    title: 'Accessibilité des ressources',
+    text: 'Proposer une plateforme en français et en kreyòl, utilisable sur téléphone comme sur ordinateur.',
+  },
+  {
+    title: 'Amélioration continue',
+    text: 'Enrichir les textes disponibles et corriger les erreurs qui nous sont signalées.',
+  },
+  {
+    title: 'Intelligence artificielle responsable',
     text: 'Présenter des pistes plutôt que des certitudes, signaler les incertitudes et les informations manquantes.',
   },
   {
-    icon: Globe2,
-    title: 'Juridiction',
-    text: 'Distinguer le droit haïtien du droit des pays de résidence, sans présumer que les mêmes règles s’appliquent partout.',
+    title: 'Respect des limites',
+    text: 'Rappeler que l’assistance automatisée informe et ne remplace pas un professionnel du droit.',
   },
 ]
 
-const team = [
-  { name: 'Jhonsley Desulma', role: 'Tech lead du projet' },
-  { name: 'Ralph Meus', role: 'Ingénieur IA et données' },
-  { name: 'Gassendy John Rene', role: 'Développeur backend' },
-]
+const HEADING = 'font-heading text-xl font-bold text-fg sm:text-2xl'
 
 export default function AboutPage() {
   const t = useT()
@@ -37,48 +50,78 @@ export default function AboutPage() {
         <p className="text-sm font-semibold uppercase tracking-[0.14em] text-link">{t('À propos')}</p>
         <h1 className="mt-3 font-heading text-3xl font-bold tracking-tight sm:text-5xl">JuriPredict AI</h1>
         <p className="mt-5 max-w-3xl text-base leading-8 text-fg sm:text-lg">
-          {t('JuriPredict AI est un prototype LegalTech qui vise à rendre le droit plus accessible. Spécialisé d’abord dans le droit haïtien, il s’ouvre aux Haïtiens de la diaspora : comprendre ses droits et ses obligations dans son pays de résidence, et trouver les textes et organismes compétents.')}
+          {t('Une plateforme LegalTech pour accéder au droit haïtien, rechercher les références juridiques et mieux comprendre les textes de loi.')}
         </p>
       </header>
 
-      <section aria-labelledby="mission-heading" className="space-y-4 rounded-2xl border border-line bg-surface p-6 sm:p-8">
-        <h2 id="mission-heading" className="font-heading text-xl font-bold text-fg sm:text-2xl">{t('Mission et vision')}</h2>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <section aria-labelledby="vision-heading" className="rounded-2xl border border-line bg-surface p-6">
+          <h2 id="vision-heading" className={HEADING}>{t('Notre vision')}</h2>
+          <p className="mt-3 leading-8 text-fg-muted">
+            {t('Mettre l’information juridique à la portée du plus grand nombre grâce à des outils numériques accessibles et structurés.')}
+          </p>
+        </section>
+        <section aria-labelledby="mission-heading" className="rounded-2xl border border-line bg-surface p-6">
+          <h2 id="mission-heading" className={HEADING}>{t('Notre mission')}</h2>
+          <p className="mt-3 leading-8 text-fg-muted">
+            {t('Faciliter la recherche, l’accès et la compréhension des ressources juridiques haïtiennes à travers une plateforme numérique spécialisée.')}
+          </p>
+        </section>
+      </div>
+
+      <section aria-labelledby="why-heading">
+        <h2 id="why-heading" className={HEADING}>{t('Pourquoi JuriPredict AI ?')}</h2>
+        <p className="mt-3 leading-8 text-fg-muted">
+          {t('Trouver le bon texte de loi et le comprendre reste difficile sans formation juridique. JuriPredict AI réunit la recherche, la consultation et l’explication des textes, pour les citoyens, les étudiants, les professionnels du droit et les organisations, en Haïti et dans la diaspora.')}
+        </p>
+      </section>
+
+      <section aria-labelledby="services-heading">
+        <h2 id="services-heading" className={HEADING}>{t('Ce que propose la plateforme')}</h2>
+        <ul className="mt-5 grid gap-x-8 gap-y-5 sm:grid-cols-2">
+          {SERVICES.map(({ to, title, text }) => (
+            <li key={to}>
+              <h3 className="font-semibold text-fg">{t(title)}</h3>
+              <p className="mt-1 text-sm leading-6 text-fg-muted">{t(text)}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="approach-heading" className="space-y-4 rounded-2xl border border-line bg-surface p-6 sm:p-8">
+        <h2 id="approach-heading" className={HEADING}>{t('Notre approche')}</h2>
         <p className="leading-8 text-fg-muted">
-          {t('L’utilisateur décrit une question en langage naturel ; la plateforme recherche les textes pertinents et présente une analyse explicable, accompagnée de références vérifiables. Les textes juridiques sont retrouvés avant la rédaction de la réponse.')}
+          {t('La technologie est au service du texte de loi. La plateforme recherche d’abord les passages utiles, puis présente une explication qui renvoie aux articles cités. Elle est conçue pour signaler quand les textes disponibles ne suffisent pas.')}
         </p>
         <p className="leading-8 text-fg-muted">
           {t('JuriPredict est un outil d’information et d’aide à la recherche. Il ne remplace ni un avocat, ni un juge, ni une juridiction.')}
         </p>
       </section>
 
-      <section aria-labelledby="principles-heading">
-        <h2 id="principles-heading" className="font-heading text-xl font-bold text-fg sm:text-2xl">{t('Nos principes')}</h2>
+      <section aria-labelledby="team-heading">
+        <h2 id="team-heading" className={HEADING}>{t('L’équipe derrière JuriPredict AI')}</h2>
+        <p className="mt-3 leading-8 text-fg-muted">
+          {t('Une équipe engagée dans la conception de solutions numériques qui rapprochent la technologie des besoins réels.')}
+        </p>
         <ul className="mt-5 grid gap-4 sm:grid-cols-3">
-          {principles.map(({ icon: Icon, title, text }) => (
-            <li key={title} className="rounded-2xl border border-line bg-surface p-6">
-              <span className="grid size-11 place-items-center rounded-xl bg-primary-soft text-link ring-1 ring-inset ring-primary/20">
-                <Icon size={20} aria-hidden="true" />
+          {team.map(({ name, role, initials }) => (
+            <li key={name} className="flex items-center gap-4 rounded-2xl border border-line bg-surface p-5 sm:flex-col sm:p-6 sm:text-center">
+              <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-full bg-primary-soft text-lg font-semibold text-link">
+                {initials}
               </span>
-              <h3 className="mt-4 font-semibold text-fg">{t(title)}</h3>
-              <p className="mt-2 text-sm leading-7 text-fg-muted">{t(text)}</p>
+              <div className="min-w-0">
+                <h3 className="font-semibold text-fg">{name}</h3>
+                <p lang="en" className="mt-0.5 text-sm text-fg-muted">{role}</p>
+              </div>
             </li>
           ))}
         </ul>
       </section>
 
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <Link to="/assistant" className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3.5 font-semibold text-on-primary transition hover:bg-primary-hover">
-          {t('Ouvrir l’assistant')} <ArrowRight size={18} aria-hidden="true" />
-        </Link>
-        <Link to="/ressources" className="inline-flex items-center justify-center rounded-xl border border-line bg-surface px-5 py-3.5 font-semibold text-fg transition hover:border-primary/40 hover:bg-hover hover:text-link">
-          {t('Consulter les ressources')}
-        </Link>
-      </div>
-
       <section
         id="byteforce"
-        aria-labelledby="team-heading"
-        className="scroll-mt-24 overflow-hidden rounded-2xl border border-line bg-surface "
+        aria-labelledby="byteforce-heading"
+        className="scroll-mt-24 overflow-hidden rounded-2xl border border-line bg-surface"
       >
         {/* The logo is drawn for a dark background (white « BYTE »). */}
         <div data-theme="dark" className="flex justify-center bg-sidebar px-6 py-5">
@@ -92,23 +135,44 @@ export default function AboutPage() {
             className="h-auto w-36"
           />
         </div>
-        <div className="p-6 sm:p-8">
-          <h2 id="team-heading" className="font-heading text-xl font-bold text-fg sm:text-2xl">{t('Équipe ByteForce')}</h2>
-          <ul className="mt-5 divide-y divide-line rounded-2xl border border-line bg-surface-2">
-            {team.map(({ name, role }) => (
-              <li key={name} className="flex flex-col gap-0.5 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-                <span className="font-medium text-fg">{name}</span>
-                <span className="text-sm text-fg-muted">{t(role)}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-4 text-sm leading-6 text-fg-muted">{t('Projet de hackathon — prototype en cours de développement.')}</p>
-          <div className="mt-6 flex flex-wrap items-center gap-4 rounded-2xl bg-surface-2 px-5 py-4">
+        <div className="space-y-4 p-6 sm:p-8">
+          <div>
+            <h2 id="byteforce-heading" className={HEADING}>ByteForce</h2>
+            <p className="mt-1 font-semibold text-link">{t('Concevoir la technologie qui répond aux enjeux d’aujourd’hui.')}</p>
+          </div>
+          <p className="leading-8 text-fg-muted">
+            {t('ByteForce est une équipe entrepreneuriale engagée dans la conception et le développement de solutions numériques innovantes. Elle transforme des besoins concrets en produits accessibles, utiles et adaptés aux réalités de leurs utilisateurs, avec l’ambition de contribuer à l’innovation numérique en Haïti.')}
+          </p>
+          <p className="leading-8 text-fg-muted">
+            {t('JuriPredict AI illustre cette vision : mettre la technologie au service de l’accès à l’information juridique et de la compréhension du droit haïtien.')}
+          </p>
+          <div className="flex flex-wrap items-center gap-4 rounded-2xl bg-surface-2 px-5 py-4">
             <p className="text-sm font-semibold text-fg">{t('Suivre ByteForce')}</p>
             <SocialLinks />
           </div>
         </div>
       </section>
+
+      <section aria-labelledby="commitments-heading">
+        <h2 id="commitments-heading" className={HEADING}>{t('Nos engagements')}</h2>
+        <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {commitments.map(({ title, text }) => (
+            <li key={title} className="rounded-2xl border border-line bg-surface p-6">
+              <h3 className="font-semibold text-fg">{t(title)}</h3>
+              <p className="mt-2 text-sm leading-7 text-fg-muted">{t(text)}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <Link to="/assistant" className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3.5 font-semibold text-on-primary transition hover:bg-primary-hover">
+          {t('Poser une question')} <ArrowRight size={18} aria-hidden="true" />
+        </Link>
+        <Link to="/ressources" className="inline-flex items-center justify-center rounded-xl border border-line bg-surface px-5 py-3.5 font-semibold text-fg transition hover:border-primary/40 hover:bg-hover hover:text-link">
+          {t('Consulter les ressources')}
+        </Link>
+      </div>
     </article>
   )
 }

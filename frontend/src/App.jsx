@@ -6,6 +6,7 @@ import HomePage from './pages/HomePage.jsx'
 import PageLoader from './components/ui/PageLoader.jsx'
 import RouteErrorBoundary from './components/ui/RouteErrorBoundary.jsx'
 import { useResolvedTheme } from './hooks/useTheme.js'
+import { usePwa } from './lib/pwa.js'
 import { claimLocalDataFor } from './lib/localData.js'
 import { hasStoredSession, watchSession } from './services/auth.js'
 import { useSession } from './stores/session.store.js'
@@ -17,6 +18,7 @@ const loadAppShell = () => import('./components/shell/AppShell.jsx')
 const loadChatPage = () => import('./pages/ChatPage.jsx')
 const loadRessourcesPage = () => import('./pages/RessourcesPage.jsx')
 const AppShell = lazy(loadAppShell)
+const AppPage = lazy(() => import('./components/shell/AppPage.jsx'))
 const AboutPage = lazy(() => import('./pages/AboutPage.jsx'))
 const ArticlePage = lazy(() => import('./pages/ArticlePage.jsx'))
 const AuthCallbackPage = lazy(() => import('./pages/AuthCallbackPage.jsx'))
@@ -30,6 +32,19 @@ const RessourcesPage = lazy(loadRessourcesPage)
 const SearchPage = lazy(() => import('./pages/SearchPage.jsx'))
 const SupportPage = lazy(() => import('./pages/SupportPage.jsx'))
 const SkillsPage = lazy(() => import('./pages/SkillsPage.jsx'))
+
+// Public content pages: document scroll and site footer in a browser.
+const PUBLIC_PAGES = (
+  <>
+    <Route path="/ressources" element={<RessourcesPage />} />
+    <Route path="/ressources/document/:documentId" element={<LegalDocumentPage />} />
+    <Route path="/a-propos" element={<AboutPage />} />
+    <Route path="/avertissement-juridique" element={<LegalNoticePage />} />
+    <Route path="/support" element={<SupportPage />} />
+    <Route path="/contact" element={<Navigate to="/support" replace />} />
+    <Route path="*" element={<NotFoundPage />} />
+  </>
+)
 
 // The most visited entry pages download while React starts, not after. A failure
 // here is silent: the route asks again and shows its own error.
@@ -47,10 +62,14 @@ export default function App() {
   const interfaceLanguage = usePreferences((state) => state.interfaceLanguage ?? 'fr')
   const { pathname } = useLocation()
   const theme = useResolvedTheme()
+  const standalone = usePwa((state) => state.standalone)
 
   // Before paint: public pages, sign-in and the assistant share the same theme.
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme
+    // The phone's status bar takes the color of the page under it.
+    const canvas = getComputedStyle(document.documentElement).getPropertyValue('--jp-canvas').trim()
+    if (canvas) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', canvas)
   }, [theme])
 
   // Keeps the signed-in user in sync (no-op while Supabase Auth is not configured).
@@ -99,18 +118,16 @@ export default function App() {
             <Route path="/base-juridique/:id" element={<ShellPage title="Recherche juridique"><ArticlePage /></ShellPage>} />
             {/* The old « analyse de situation » page had no entry point and was always empty. */}
             <Route path="/resultat" element={<Navigate to="/assistant" replace />} />
+            {/* Installed app: the same public pages, inside the app's own navigation. */}
+            {standalone && <Route path="/" element={<Navigate to="/assistant" replace />} />}
+            {standalone && <Route element={<AppPage />}>{PUBLIC_PAGES}</Route>}
           </Route>
-          <Route element={<Layout />}>
-            <Route path="/" element={<HomePage />} />
-            {/* Public content pages: normal document scroll and site footer. */}
-            <Route path="/ressources" element={<RessourcesPage />} />
-            <Route path="/ressources/document/:documentId" element={<LegalDocumentPage />} />
-            <Route path="/a-propos" element={<AboutPage />} />
-            <Route path="/avertissement-juridique" element={<LegalNoticePage />} />
-            <Route path="/support" element={<SupportPage />} />
-            <Route path="/contact" element={<Navigate to="/support" replace />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Route>
+          {!standalone && (
+            <Route element={<Layout />}>
+              <Route path="/" element={<HomePage />} />
+              {PUBLIC_PAGES}
+            </Route>
+          )}
         </Routes>
       </Suspense>
     </RouteErrorBoundary>

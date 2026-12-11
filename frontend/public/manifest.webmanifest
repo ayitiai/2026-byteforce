@@ -1,7 +1,7 @@
 {
-  "name": "JuriPredict AI — Droit haïtien",
+  "name": "JuriPredict AI — Recherche et droit haïtien",
   "short_name": "JuriPredict",
-  "description": "Comprendre le droit haïtien, explorer les textes, vérifier les sources.",
+  "description": "Rechercher, consulter et mieux comprendre les textes de droit haïtien.",
   "lang": "fr",
   "dir": "ltr",
   "id": "/",
@@ -18,8 +18,14 @@
     { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
     { "src": "/logo-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ],
+  "screenshots": [
+    { "src": "/screenshots/mobile-assistant.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Poser une question à l’assistant" },
+    { "src": "/screenshots/mobile-textes.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Consulter les textes haïtiens" },
+    { "src": "/screenshots/bureau-assistant.png", "sizes": "1280x800", "type": "image/png", "form_factor": "wide", "label": "JuriPredict sur ordinateur" }
+  ],
   "shortcuts": [
-    { "name": "Nouvelle question", "short_name": "Question", "url": "/assistant", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Recherche juridique", "short_name": "Textes", "url": "/base-juridique", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Nouvelle question", "short_name": "Question", "url": "/assistant", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Recherche juridique", "short_name": "Recherche", "url": "/base-juridique", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Mes enregistrements", "short_name": "Enregistrés", "url": "/bibliotheque", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
   ]
 }

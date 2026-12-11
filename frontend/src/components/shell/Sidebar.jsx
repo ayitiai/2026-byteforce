@@ -24,7 +24,8 @@ import { cx } from '../../lib/cx.js'
 import { groupByDate } from '../../lib/dates.js'
 import { useT } from '../../lib/i18n.js'
 import { purgePersonalData } from '../../lib/localData.js'
-import { installMode, promptInstall, usePwa } from '../../lib/pwa.js'
+import { useInstall } from '../../hooks/useInstall.js'
+import { usePwa } from '../../lib/pwa.js'
 import { focusComposer, SHORTCUTS } from '../../lib/platform.js'
 import { signOut } from '../../services/auth.js'
 import { stopGeneration } from '../../hooks/useChat.js'
@@ -41,23 +42,17 @@ import ConversationItem from './ConversationItem.jsx'
 /** « Installer l'application » (PWA): shown only when the browser allows it. */
 function InstallAppItem({ collapsed }) {
   const t = useT()
-  const mode = usePwa(installMode)
-  if (!mode) return null
+  const install = useInstall()
+  const setMobileSidebarOpen = useUi((state) => state.setMobileSidebarOpen)
+  if (!install) return null
   return (
     <NavItem
       icon={Smartphone}
       label={t('Installer l’application')}
       collapsed={collapsed}
       onClick={() => {
-        if (mode === 'prompt') {
-          void promptInstall()
-          return
-        }
-        toast({
-          tone: 'info',
-          title: t('Installer JuriPredict sur l’iPhone'),
-          description: t('Dans Safari, touchez le bouton Partager, puis « Sur l’écran d’accueil ».'),
-        })
+        setMobileSidebarOpen(false)
+        install()
       }}
     />
   )
@@ -267,6 +262,7 @@ export default function Sidebar({ collapsed, isDesktop }) {
   const setPreference = usePreferences((state) => state.setPreference)
   const setMobileSidebarOpen = useUi((state) => state.setMobileSidebarOpen)
   const setSearchOpen = useUi((state) => state.setSearchOpen)
+  const standalone = usePwa((state) => state.standalone)
   const setSettingsOpen = useUi((state) => state.setSettingsOpen)
 
   function startConversation() {
@@ -279,7 +275,8 @@ export default function Sidebar({ collapsed, isDesktop }) {
     <div className="flex h-full flex-col">
       <div className={cx('flex h-14 shrink-0 items-center gap-2', collapsed ? 'justify-center px-2' : 'px-3')}>
         {!collapsed && (
-          <Link to="/" className="flex min-w-0 flex-1 items-center gap-2 rounded-xl p-1"           aria-label={t('Accueil JuriPredict')}>
+          // The installed app starts on the assistant; the website home page presents it.
+          <Link to={standalone ? '/assistant' : '/'} className="flex min-w-0 flex-1 items-center gap-2 rounded-xl p-1" aria-label={t('Accueil JuriPredict')}>
             <LogoMark className="size-8" />
             <span className="truncate font-semibold tracking-tight text-fg">JuriPredict</span>
           </Link>
@@ -342,6 +339,13 @@ export default function Sidebar({ collapsed, isDesktop }) {
           }} />
         </ul>
         <AccountButton collapsed={collapsed} />
+        {!isDesktop && (
+          <nav aria-label={t('Informations')} className="flex flex-wrap gap-x-4 px-2.5 text-xs">
+            <Link to="/support" className="tap text-fg-muted hover:underline">{t('Support')}</Link>
+            <Link to="/a-propos" className="tap text-fg-muted hover:underline">{t('À propos')}</Link>
+            <Link to="/avertissement-juridique" className="tap text-fg-muted hover:underline">{t('Avertissement juridique')}</Link>
+          </nav>
+        )}
       </div>
     </div>
   )

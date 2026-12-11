@@ -29,9 +29,13 @@ function productionConfigCheck() {
   }
 }
 
-// Lazy routes whose chunks are precached so the assistant opens offline after
-// one visit. Other routes are cached the first time they are opened.
-const OFFLINE_ROUTES = [/\/components\/shell\/AppShell\.jsx$/, /\/pages\/ChatPage\.jsx$/, /\/pages\/NotFoundPage\.jsx$/]
+// Lazy routes whose chunks are precached so the app and its main sections open
+// offline after one visit. Other routes are cached the first time they are opened.
+const OFFLINE_ROUTES = [
+  /\/components\/shell\/(?:AppShell|AppPage)\.jsx$/,
+  /\/components\/settings\/SettingsDialog\.jsx$/,
+  /\/pages\/(?:Chat|Library|NotFound|Ressources|Search|Skills)Page\.jsx$/,
+]
 
 /**
  * Fills public/sw.js with this build's version and the hashed files of the

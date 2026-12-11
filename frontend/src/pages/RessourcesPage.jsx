@@ -17,6 +17,7 @@ import {
   parseFilters,
   toSearchParams,
 } from '../lib/resourceFilters.js'
+import { DESKTOP_QUERY, useMediaQuery } from '../hooks/useMediaQuery.js'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 
 const PAGE_SIZE = 10
@@ -69,7 +70,7 @@ function ViewLink({ to, current, title, text }) {
       }`}
     >
       <span className="block font-semibold">{t(title)}</span>
-      <span className={`mt-0.5 block text-sm text-fg-muted`}>{t(text)}</span>
+      <span className="mt-0.5 hidden text-sm text-fg-muted sm:block">{t(text)}</span>
     </Link>
   )
 }
@@ -78,7 +79,9 @@ function ViewLink({ to, current, title, text }) {
 function Directory({ filters, setSearchParams }) {
   const t = useT()
   const results = useMemo(() => filterResources(legalResources, filters), [filters])
-  const [visible, setVisible] = useState(PAGE_SIZE)
+  // Phones: fewer cards at first, so the end of the page stays within reach.
+  const pageSize = useMediaQuery(DESKTOP_QUERY) ? PAGE_SIZE : PAGE_SIZE / 2
+  const [visible, setVisible] = useState(pageSize)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const filterCount = activeFilterCount(filters)
   const hasCriteria = filterCount > 0 || Boolean(filters.q)
@@ -92,7 +95,7 @@ function Directory({ filters, setSearchParams }) {
     // Clearing the last filter must not switch to the other view.
     if (!params.size) params.set('vue', 'annuaire')
     setSearchParams(params, { replace, preventScrollReset: true })
-    setVisible(PAGE_SIZE)
+    setVisible(pageSize)
   }
 
   const reset = () => update(EMPTY_FILTERS, true)
@@ -217,7 +220,7 @@ export default function RessourcesPage() {
         <p className="mt-2 max-w-2xl leading-7 text-fg-muted">
           {t("Textes officiels, organismes publics et services d'assistance juridique, en Haïti et dans les pays de la diaspora haïtienne.")}
         </p>
-        <nav aria-label={t('Textes et ressources')} className="mt-5 flex max-w-2xl flex-col gap-3 sm:flex-row">
+        <nav aria-label={t('Textes et ressources')} className="mt-5 flex max-w-2xl gap-3">
           <ViewLink to="/ressources" current={!directory} title="Textes haïtiens" text="Constitution, codes et lois en PDF" />
           <ViewLink to={DIRECTORY_URL} current={directory} title="Annuaire par pays" text="Organismes, aides et textes officiels" />
         </nav>

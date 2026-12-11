@@ -3,6 +3,8 @@ import { useT } from '../../lib/i18n.js'
 import { useUi } from '../../stores/ui.store.js'
 import { useAssistantAccess } from '../../hooks/useAssistantAccess.js'
 import { sendMessage } from '../../hooks/useChat.js'
+import { usePwa } from '../../lib/pwa.js'
+import { useConversations } from '../../stores/conversations.store.js'
 import { keepPendingQuestion } from '../../lib/pendingQuestion.js'
 
 const SUGGESTIONS = [
@@ -11,11 +13,37 @@ const SUGGESTIONS = [
   "Comment la Constitution haïtienne protège-t-elle la liberté d'expression ?",
 ]
 
+/** Phones only: the history is always visible beside the assistant on larger screens. */
+function RecentConversations() {
+  const t = useT()
+  const conversations = useConversations((state) => state.conversations)
+  const recent = conversations
+    .filter(({ archived, ephemeral }) => !archived && !ephemeral)
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .slice(0, 2)
+  if (!recent.length) return null
+  return (
+    <section aria-labelledby="recent-heading" className="mt-6 md:hidden">
+      <h2 id="recent-heading" className="text-sm font-medium text-fg-muted">{t('Reprendre')}</h2>
+      <ul className="mt-1 divide-y divide-line">
+        {recent.map(({ id, title }) => (
+          <li key={id}>
+            <Link to={`/assistant/c/${id}`} className="flex min-h-11 items-center rounded-lg px-2 text-sm text-fg hover:bg-hover">
+              <span className="truncate">{title}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 export default function Welcome({ composer, ephemeral }) {
   const t = useT()
   const navigate = useNavigate()
   const openSettings = useUi((state) => state.openSettings)
 
+  const online = usePwa((state) => state.online)
   const { signInRequired } = useAssistantAccess()
 
   function handleSuggestion(text) {
@@ -53,7 +81,7 @@ export default function Welcome({ composer, ephemeral }) {
   }
 
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-(--jp-content-width) flex-col justify-center-safe px-4 pb-12 pt-6">
+    <div className="mx-auto flex min-h-full w-full max-w-(--jp-content-width) flex-col justify-center-safe px-4 pb-8 pt-6 sm:pb-12">
       <div className="mb-8 text-center">
         <h1 className="text-balance text-2xl font-semibold tracking-tight text-fg sm:text-3xl">
           {t('Posez votre question sur le droit haïtien')}
@@ -65,6 +93,8 @@ export default function Welcome({ composer, ephemeral }) {
 
       {composer}
 
+      <RecentConversations />
+
       <section aria-labelledby="suggestions-heading" className="mt-6">
         <h2 id="suggestions-heading" className="text-sm font-medium text-fg-muted">{t('Exemples de questions')}</h2>
         <ul className="mt-1 divide-y divide-line">
@@ -73,7 +103,8 @@ export default function Welcome({ composer, ephemeral }) {
               <button
                 type="button"
                 onClick={() => handleSuggestion(text)}
-                className="min-h-11 w-full rounded-lg px-2 py-2.5 text-left text-sm leading-6 text-fg hover:bg-hover"
+                disabled={!online}
+                className="min-h-11 w-full rounded-lg px-2 py-2.5 text-left text-sm leading-6 text-fg hover:bg-hover disabled:opacity-60"
               >
                 {t(text)}
               </button>

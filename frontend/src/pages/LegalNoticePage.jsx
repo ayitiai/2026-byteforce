@@ -39,7 +39,7 @@ export default function LegalNoticePage() {
         <div>
           <h2 className="font-heading text-xl font-bold text-fg">{t('Données personnelles')}</h2>
           <p className="mt-2">
-            {t('N’indiquez pas de noms, d’adresses, de numéros de téléphone ou de dossier dans vos questions. Dans cette version, les conversations sont conservées dans votre navigateur.')}
+            {t('N’indiquez pas de noms, d’adresses, de numéros de téléphone ou de dossier dans vos questions. L’historique de vos conversations est conservé dans votre navigateur.')}
           </p>
         </div>
       </section>

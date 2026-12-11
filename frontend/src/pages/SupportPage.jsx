@@ -68,7 +68,7 @@ export default function SupportPage() {
         <p className="text-sm font-semibold uppercase tracking-[0.14em] text-link">{t('Informations')}</p>
         <h1 className="mt-3 font-heading text-3xl font-bold tracking-tight sm:text-5xl">{t('Contact et support')}</h1>
         <p className="mt-5 max-w-3xl text-base leading-8 text-fg sm:text-lg">
-          {t('Une question sur l’outil, un problème technique, une erreur dans une réponse ou une source ? Écrivez à l’équipe JuriPredict AI.')}
+          {t('Une question sur la plateforme, un problème technique, une erreur dans une réponse ou une source ? Écrivez à l’équipe JuriPredict AI.')}
         </p>
       </header>
 
@@ -168,7 +168,7 @@ export default function SupportPage() {
         <aside className="space-y-6">
           <section aria-labelledby="support-social-title" className="rounded-2xl bg-surface p-6 text-fg">
             <h2 id="support-social-title" className="font-heading text-lg font-bold">{t('Suivez-nous')}</h2>
-            <p className="mt-2 text-sm leading-6 text-fg-muted">{t('Actualités du projet et échanges avec l’équipe.')}</p>
+            <p className="mt-2 text-sm leading-6 text-fg-muted">{t('Actualités de JuriPredict AI et échanges avec l’équipe.')}</p>
             <SocialLinks variant="cards" className="mt-4" />
           </section>
 

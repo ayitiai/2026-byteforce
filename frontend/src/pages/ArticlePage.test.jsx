@@ -22,14 +22,14 @@ describe('ArticlePage', () => {
 
   it('never calls an unverified text official, and shows why it may not apply', async () => {
     renderArticle({ verified: false, verification_status: 'unverified', applicability_note: 'Texte non en vigueur.' })
-    expect(await screen.findByRole('heading', { name: 'Texte du corpus — non vérifié' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Texte disponible — non vérifié' })).toBeVisible()
     expect(screen.queryByText('Texte officiel')).not.toBeInTheDocument()
     expect(screen.getByText('Texte non en vigueur.')).toBeVisible()
   })
 
   it('treats a text without verification data as unverified', async () => {
     renderArticle({})
-    expect(await screen.findByRole('heading', { name: 'Texte du corpus — non vérifié' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Texte disponible — non vérifié' })).toBeVisible()
   })
 
   it.each([[{ verified: true }], [{ verification_status: 'verified' }]])('calls a verified text official (%o)', async (changes) => {

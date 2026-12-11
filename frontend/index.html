@@ -3,9 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/logo-icon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
     <!-- Installable app (PWA): manifest, theme color, home-screen icons. -->
     <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- Follows the theme once the app has started (src/App.jsx). -->
     <meta name="theme-color" content="#0b1930" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -22,19 +23,22 @@
     <link id="jp-fonts" rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap" />
     <meta
       name="description"
-      content="Comprendre le droit haïtien, explorer les scénarios, vérifier les sources."
+      content="Accédez au droit haïtien : posez vos questions, recherchez les articles de loi et consultez les ressources juridiques haïtiennes avec JuriPredict AI."
     />
+    <meta name="author" content="Desulma Jhonsley">
     <!-- Link previews. Private app routes are excluded from indexing in public/robots.txt. -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="JuriPredict AI" />
-    <meta property="og:title" content="JuriPredict AI — Droit haïtien" />
-    <meta property="og:description" content="Comprendre le droit haïtien, explorer les textes, vérifier les sources." />
+    <meta property="og:title" content="JuriPredict AI — Recherche et droit haïtien" />
+    <meta property="og:description" content="La plateforme LegalTech pour rechercher, consulter et mieux comprendre les textes de droit haïtien." />
     <meta property="og:locale" content="fr_HT" />
     <meta name="twitter:card" content="summary" />
-    <title>JuriPredict AI — Droit haïtien</title>
+    <title>JuriPredict AI — Recherche et droit haïtien</title>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Shown until the app starts, then replaced by React (src/index.css, .jp-boot). -->
+    <div id="root"><div class="jp-boot"><img src="/logo-icon.svg" alt="" width="48" height="48" /><p>JuriPredict</p></div></div>
+    <noscript>JuriPredict a besoin de JavaScript pour fonctionner.</noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

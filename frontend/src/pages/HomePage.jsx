@@ -7,15 +7,13 @@ import {
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useT } from '../lib/i18n.js'
-import { legalResources } from '../data/legalResources.js'
+import { RESOURCE_COUNTS as COUNTS } from '../data/resourceCounts.js'
 import { COUNTRIES } from '../data/resourceTaxonomy.js'
 import { useAssistantAccess } from '../hooks/useAssistantAccess.js'
 import CountryFlag from '../components/ui/CountryFlag.jsx'
+import { SERVICES } from '../data/services.js'
 import { CORPUS } from '../lib/engines.js'
 import { ACCOUNT_TYPES } from '../lib/registration.js'
-import { countByCountry } from '../lib/resourceFilters.js'
-
-const COUNTS = countByCountry(legalResources)
 
 const SECONDARY_LINK =
   'mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong bg-surface px-4 text-sm font-semibold text-fg transition hover:bg-hover'
@@ -115,11 +113,14 @@ function Hero() {
           {t('Comprendre le droit haïtien, texte de loi à l’appui.')}
         </h1>
         <p className="mx-auto mt-5 max-w-xl text-pretty text-base leading-7 text-fg-muted">
-          {t('Posez votre question en français ou en kreyòl. JuriPredict répond à partir de la Constitution et du Code pénal, et montre les articles sur lesquels il s’appuie.')}
+          {t('La plateforme LegalTech dédiée au droit haïtien. Posez votre question en français ou en kreyòl et recevez une explication claire, appuyée sur la Constitution et le Code pénal.')}
         </p>
         <div id="analysis-start" className="mt-7 scroll-mt-24 sm:mt-10">
           <HeroComposer onSubmit={handleSend} />
         </div>
+        <Link to="/a-propos" className="tap mt-4 gap-1.5 text-sm font-semibold text-link hover:underline">
+          {t('Découvrir JuriPredict AI')} <ArrowRight size={15} aria-hidden="true" />
+        </Link>
         {signInRequired && (
           <p className="mt-4 text-sm leading-6 text-fg-muted">
             {t('Un compte est nécessaire pour recevoir une réponse. La recherche et les textes sont accessibles sans compte.')}{' '}
@@ -127,6 +128,29 @@ function Hero() {
           </p>
         )}
       </div>
+    </section>
+  )
+}
+
+/** What a visitor can do here, as benefits rather than as technology. */
+function Services() {
+  const t = useT()
+  return (
+    <section aria-labelledby="services-heading" className="border-t border-line pt-8">
+      <h2 id="services-heading" className="text-xl font-bold tracking-tight text-fg sm:text-2xl">{t('Ce que vous pouvez faire')}</h2>
+      <p className="mt-3 max-w-3xl text-base leading-7 text-fg-muted">
+        {t('Trouver un texte de loi et le comprendre demande du temps. JuriPredict AI vous aide à le retrouver, à le lire et à en saisir le sens.')}
+      </p>
+      <ul className="mt-6 grid gap-x-8 gap-y-5 sm:grid-cols-2">
+        {SERVICES.map(({ to, title, text }) => (
+          <li key={to}>
+            <h3 className="font-semibold text-fg">
+              <Link to={to} className="text-link hover:underline">{t(title)}</Link>
+            </h3>
+            <p className="mt-1 text-sm leading-6 text-fg-muted">{t(text)}</p>
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }
@@ -178,7 +202,7 @@ function Coverage() {
         <div>
           <h3 className="font-semibold text-fg">{t('Vous pouvez aussi consulter')}</h3>
           <p className="mt-2 text-sm leading-6 text-fg-muted">
-            {t('Le Code civil, le Code fiscal et le Code des douanes haïtiens, ainsi que des ressources de France, des États-Unis et du Canada. L’assistant ne répond pas encore sur ces textes.')}
+            {t('Le Code civil, le Code fiscal et le Code des douanes haïtiens, ainsi que des ressources de France, des États-Unis et du Canada. Ces textes sont proposés à la lecture : l’assistant ne s’en sert pas pour répondre.')}
           </p>
           <Link to="/ressources" className={SECONDARY_LINK}>
             <BookOpen size={15} aria-hidden="true" /> {t('Voir les textes haïtiens')}
@@ -224,7 +248,7 @@ function Audiences() {
   const t = useT()
   return (
     <section aria-labelledby="audiences-heading" className="border-t border-line pt-8">
-      <h2 id="audiences-heading" className="text-xl font-bold tracking-tight text-fg sm:text-2xl">{t('Pour qui ?')}</h2>
+      <h2 id="audiences-heading" className="text-xl font-bold tracking-tight text-fg sm:text-2xl">{t('À qui s’adresse JuriPredict AI ?')}</h2>
       <dl className="mt-5 grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
         {ACCOUNT_TYPES.map(({ id, label, description }) => (
           <div key={id}>
@@ -258,6 +282,7 @@ export default function HomePage() {
   return (
     <div className="space-y-10 sm:space-y-12 lg:space-y-14">
       <Hero />
+      <Services />
       <HowItWorks />
       <Coverage />
       <CountryStrip />

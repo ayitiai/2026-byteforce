@@ -165,7 +165,7 @@ export default function ArticlePage() {
             id="official-text-heading"
             className="text-sm font-semibold uppercase tracking-wide text-fg-muted"
           >
-            {t(verified ? 'Texte officiel' : 'Texte du corpus — non vérifié')}
+            {t(verified ? 'Texte officiel' : 'Texte disponible — non vérifié')}
           </h3>
           <blockquote className="mt-4 border-l-4 border-primary pl-4 legal-text text-fg">
             {article.content}
