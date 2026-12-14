@@ -26,7 +26,7 @@ export default function AppHeader({ title, leading, actions }) {
         <Menu size={20} aria-hidden="true" />
       </IconButton>
       <div className="flex min-w-0 flex-1 items-center gap-2">
-        {leading ?? <h1 className="truncate px-2 font-heading text-base font-bold tracking-tight text-fg">{title}</h1>}
+        {leading ?? <h1 className="truncate px-2 font-heading text-base font-semibold tracking-tight text-fg">{title}</h1>}
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {actions}

@@ -43,7 +43,7 @@ export default function LegalSources({ sources = [], saveConversationId }) {
   if (!sources.length) return null
 
   return (
-    <section className="mt-5 border-t border-line pt-4" aria-label={t('Sources juridiques')}>
+    <section className="mt-8 border-t border-line pt-5" aria-label={t('Sources juridiques')}>
       <h3 className="mb-2 text-base font-semibold text-fg">{t('Textes cités')}</h3>
       <div className="flex flex-wrap items-center gap-1">
         <button

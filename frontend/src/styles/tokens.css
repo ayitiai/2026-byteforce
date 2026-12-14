@@ -3,17 +3,18 @@
  * Raw values live in [data-theme] scopes; Tailwind utilities (bg-surface,
  * text-fg-muted, border-line…) read them through @theme inline in index.css.
  * App.jsx sets data-theme on <html>, so public pages, sign-in and the assistant
- * share one look; a region can force another one (the footer is always dark).
+ * share one look; a region can force another one.
  */
 
 :root,
 [data-theme='light'] {
   color-scheme: light;
-  --jp-canvas: #F4F7FB;
-  --jp-sidebar: #f4f7fb;
+  /* White page: the type and the space carry the design, not the surfaces. */
+  --jp-canvas: #ffffff;
+  --jp-sidebar: #f6f8fb;
   --jp-surface: #ffffff;
-  --jp-surface-2: #eef3fb;
-  --jp-hover: #e6edf8;
+  --jp-surface-2: #f3f6fb;
+  --jp-hover: #edf2f9;
   --jp-line: rgba(11, 25, 48, 0.10);
   --jp-line-strong: rgba(11, 25, 48, 0.18);
   --jp-line-field: #7a8aa0;

@@ -1,16 +1,9 @@
-import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { DefinitionRows, MoreLink, PageIntro, Section, TeamList } from '../components/layout/Editorial.jsx'
 import SocialLinks from '../components/layout/SocialLinks.jsx'
 import { SERVICES } from '../data/services.js'
 import { useT } from '../lib/i18n.js'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
-
-// Names and titles are official: identical in every language, never translated.
-const team = [
-  { name: 'Desulma Jhonsley', role: 'CEO & Founder', initials: 'DJ' },
-  { name: 'Ralph Meus', role: 'Co-Founder', initials: 'RM' },
-  { name: 'Gassendy J. Rene', role: 'Co-Founder', initials: 'GR' },
-]
 
 const commitments = [
   {
@@ -39,92 +32,88 @@ const commitments = [
   },
 ]
 
-const HEADING = 'font-heading text-xl font-bold text-fg sm:text-2xl'
+// Table of contents: the page is long enough to need one.
+const CONTENTS = [
+  { id: 'vision', label: 'Notre vision' },
+  { id: 'plateforme', label: 'Ce que propose la plateforme' },
+  { id: 'approche', label: 'Notre approche' },
+  { id: 'engagements', label: 'Nos engagements' },
+  { id: 'equipe', label: 'L’équipe derrière JuriPredict AI' },
+  { id: 'byteforce', label: 'ByteForce' },
+]
 
 export default function AboutPage() {
   const t = useT()
   useDocumentTitle(t('À propos'))
   return (
-    <article className="mx-auto max-w-4xl space-y-12">
-      <header className="border-b border-line pb-8">
-        <p className="text-sm font-semibold uppercase tracking-[0.14em] text-link">{t('À propos')}</p>
-        <h1 className="mt-3 font-heading text-3xl font-bold tracking-tight sm:text-5xl">JuriPredict AI</h1>
-        <p className="mt-5 max-w-3xl text-base leading-8 text-fg sm:text-lg">
-          {t('Une plateforme LegalTech pour accéder au droit haïtien, rechercher les références juridiques et mieux comprendre les textes de loi.')}
-        </p>
-      </header>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <section aria-labelledby="vision-heading" className="rounded-2xl border border-line bg-surface p-6">
-          <h2 id="vision-heading" className={HEADING}>{t('Notre vision')}</h2>
-          <p className="mt-3 leading-8 text-fg-muted">
-            {t('Mettre l’information juridique à la portée du plus grand nombre grâce à des outils numériques accessibles et structurés.')}
-          </p>
-        </section>
-        <section aria-labelledby="mission-heading" className="rounded-2xl border border-line bg-surface p-6">
-          <h2 id="mission-heading" className={HEADING}>{t('Notre mission')}</h2>
-          <p className="mt-3 leading-8 text-fg-muted">
-            {t('Faciliter la recherche, l’accès et la compréhension des ressources juridiques haïtiennes à travers une plateforme numérique spécialisée.')}
-          </p>
-        </section>
+    <article className="space-y-16 sm:space-y-20">
+      <div>
+        <PageIntro
+          title={t('À propos de JuriPredict AI')}
+          lead={t('Une plateforme LegalTech pour accéder au droit haïtien, rechercher les références juridiques et mieux comprendre les textes de loi.')}
+        />
+        <nav aria-label={t('Sur cette page')} className="mt-8">
+          <ul className="flex flex-wrap gap-x-6 gap-y-1">
+            {CONTENTS.map(({ id, label }) => (
+              <li key={id}>
+                <Link to={`#${id}`} className="tap rounded text-sm text-fg-muted underline decoration-line-strong underline-offset-4 hover:text-link">{t(label)}</Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </div>
 
-      <section aria-labelledby="why-heading">
-        <h2 id="why-heading" className={HEADING}>{t('Pourquoi JuriPredict AI ?')}</h2>
-        <p className="mt-3 leading-8 text-fg-muted">
+      <Section id="vision" headingId="vision-heading" title={t('Notre vision')}>
+        <p className="ed-lead text-fg">
+          {t('Mettre l’information juridique à la portée du plus grand nombre grâce à des outils numériques accessibles et structurés.')}
+        </p>
+        <h3 className="mt-8 font-semibold text-fg">{t('Notre mission')}</h3>
+        <p className="mt-1.5 leading-7 text-fg-muted">
+          {t('Faciliter la recherche, l’accès et la compréhension des ressources juridiques haïtiennes à travers une plateforme numérique spécialisée.')}
+        </p>
+        <h3 className="mt-6 font-semibold text-fg">{t('Pourquoi JuriPredict AI ?')}</h3>
+        <p className="mt-1.5 leading-7 text-fg-muted">
           {t('Trouver le bon texte de loi et le comprendre reste difficile sans formation juridique. JuriPredict AI réunit la recherche, la consultation et l’explication des textes, pour les citoyens, les étudiants, les professionnels du droit et les organisations, en Haïti et dans la diaspora.')}
         </p>
-      </section>
+      </Section>
 
-      <section aria-labelledby="services-heading">
-        <h2 id="services-heading" className={HEADING}>{t('Ce que propose la plateforme')}</h2>
-        <ul className="mt-5 grid gap-x-8 gap-y-5 sm:grid-cols-2">
+      <Section id="plateforme" headingId="services-heading" title={t('Ce que propose la plateforme')}>
+        <ul className="divide-y divide-line">
           {SERVICES.map(({ to, title, text }) => (
-            <li key={to}>
-              <h3 className="font-semibold text-fg">{t(title)}</h3>
-              <p className="mt-1 text-sm leading-6 text-fg-muted">{t(text)}</p>
+            <li key={to} className="py-5 first:pt-0 last:pb-0">
+              <h3><MoreLink to={to}>{t(title)}</MoreLink></h3>
+              <p className="mt-1 leading-7 text-fg-muted">{t(text)}</p>
             </li>
           ))}
         </ul>
-      </section>
+      </Section>
 
-      <section aria-labelledby="approach-heading" className="space-y-4 rounded-2xl border border-line bg-surface p-6 sm:p-8">
-        <h2 id="approach-heading" className={HEADING}>{t('Notre approche')}</h2>
-        <p className="leading-8 text-fg-muted">
+      <Section id="approche" headingId="approach-heading" title={t('Notre approche')}>
+        <p className="leading-7 text-fg-muted">
           {t('La technologie est au service du texte de loi. La plateforme recherche d’abord les passages utiles, puis présente une explication qui renvoie aux articles cités. Elle est conçue pour signaler quand les textes disponibles ne suffisent pas.')}
         </p>
-        <p className="leading-8 text-fg-muted">
-          {t('JuriPredict est un outil d’information et d’aide à la recherche. Il ne remplace ni un avocat, ni un juge, ni une juridiction.')}
-        </p>
-      </section>
+        <div role="note" className="mt-6 border-l-2 border-warning pl-5">
+          <p className="leading-7 text-fg">
+            {t('JuriPredict est un outil d’information et d’aide à la recherche. Il ne remplace ni un avocat, ni un juge, ni une juridiction.')}
+          </p>
+          <MoreLink to="/avertissement-juridique" className="mt-1">{t('Lire l’avertissement juridique')}</MoreLink>
+        </div>
+      </Section>
 
-      <section aria-labelledby="team-heading">
-        <h2 id="team-heading" className={HEADING}>{t('L’équipe derrière JuriPredict AI')}</h2>
-        <p className="mt-3 leading-8 text-fg-muted">
+      <Section id="engagements" headingId="commitments-heading" title={t('Nos engagements')}>
+        <DefinitionRows items={commitments.map(({ title, text }) => ({ title: t(title), text: t(text) }))} />
+      </Section>
+
+      <Section id="equipe" headingId="team-heading" title={t('L’équipe derrière JuriPredict AI')}>
+        <p className="leading-7 text-fg-muted">
           {t('Une équipe engagée dans la conception de solutions numériques qui rapprochent la technologie des besoins réels.')}
         </p>
-        <ul className="mt-5 grid gap-4 sm:grid-cols-3">
-          {team.map(({ name, role, initials }) => (
-            <li key={name} className="flex items-center gap-4 rounded-2xl border border-line bg-surface p-5 sm:flex-col sm:p-6 sm:text-center">
-              <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-full bg-primary-soft text-lg font-semibold text-link">
-                {initials}
-              </span>
-              <div className="min-w-0">
-                <h3 className="font-semibold text-fg">{name}</h3>
-                <p lang="en" className="mt-0.5 text-sm text-fg-muted">{role}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
+        <TeamList className="mt-6" />
+      </Section>
 
-      <section
-        id="byteforce"
-        aria-labelledby="byteforce-heading"
-        className="scroll-mt-24 overflow-hidden rounded-2xl border border-line bg-surface"
-      >
+      <Section id="byteforce" headingId="byteforce-heading" title="ByteForce">
         {/* The logo is drawn for a dark background (white « BYTE »). */}
-        <div data-theme="dark" className="flex justify-center bg-sidebar px-6 py-5">
+        <div data-theme="dark" className="flex w-fit rounded-2xl bg-sidebar px-6 py-4">
           <img
             src="/brand/byteforce-logo.webp"
             alt={t('ByteForce — Build, Innovate, Empower — Haïti')}
@@ -132,46 +121,23 @@ export default function AboutPage() {
             height="602"
             loading="lazy"
             decoding="async"
-            className="h-auto w-36"
+            className="h-auto w-28"
           />
         </div>
-        <div className="space-y-4 p-6 sm:p-8">
-          <div>
-            <h2 id="byteforce-heading" className={HEADING}>ByteForce</h2>
-            <p className="mt-1 font-semibold text-link">{t('Concevoir la technologie qui répond aux enjeux d’aujourd’hui.')}</p>
-          </div>
-          <p className="leading-8 text-fg-muted">
-            {t('ByteForce est une équipe entrepreneuriale engagée dans la conception et le développement de solutions numériques innovantes. Elle transforme des besoins concrets en produits accessibles, utiles et adaptés aux réalités de leurs utilisateurs, avec l’ambition de contribuer à l’innovation numérique en Haïti.')}
-          </p>
-          <p className="leading-8 text-fg-muted">
-            {t('JuriPredict AI illustre cette vision : mettre la technologie au service de l’accès à l’information juridique et de la compréhension du droit haïtien.')}
-          </p>
-          <div className="flex flex-wrap items-center gap-4 rounded-2xl bg-surface-2 px-5 py-4">
-            <p className="text-sm font-semibold text-fg">{t('Suivre ByteForce')}</p>
-            <SocialLinks />
-          </div>
-        </div>
-      </section>
+        <p className="ed-lead mt-6 text-fg">{t('Concevoir la technologie qui répond aux enjeux d’aujourd’hui.')}</p>
+        <p className="mt-5 leading-7 text-fg-muted">
+          {t('ByteForce est une équipe entrepreneuriale engagée dans la conception et le développement de solutions numériques innovantes. Elle transforme des besoins concrets en produits accessibles, utiles et adaptés aux réalités de leurs utilisateurs, avec l’ambition de contribuer à l’innovation numérique en Haïti.')}
+        </p>
+        <p className="mt-4 leading-7 text-fg-muted">
+          {t('JuriPredict AI illustre cette vision : mettre la technologie au service de l’accès à l’information juridique et de la compréhension du droit haïtien.')}
+        </p>
+        <h3 className="mt-8 font-semibold text-fg">{t('Suivre ByteForce')}</h3>
+        <SocialLinks className="mt-3" />
+      </Section>
 
-      <section aria-labelledby="commitments-heading">
-        <h2 id="commitments-heading" className={HEADING}>{t('Nos engagements')}</h2>
-        <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {commitments.map(({ title, text }) => (
-            <li key={title} className="rounded-2xl border border-line bg-surface p-6">
-              <h3 className="font-semibold text-fg">{t(title)}</h3>
-              <p className="mt-2 text-sm leading-7 text-fg-muted">{t(text)}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <Link to="/assistant" className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3.5 font-semibold text-on-primary transition hover:bg-primary-hover">
-          {t('Poser une question')} <ArrowRight size={18} aria-hidden="true" />
-        </Link>
-        <Link to="/ressources" className="inline-flex items-center justify-center rounded-xl border border-line bg-surface px-5 py-3.5 font-semibold text-fg transition hover:border-primary/40 hover:bg-hover hover:text-link">
-          {t('Consulter les ressources')}
-        </Link>
+      <div className="flex flex-col gap-3 border-t border-line pt-10 sm:flex-row sm:pt-14">
+        <Link to="/assistant" className="btn btn-primary">{t('Poser une question')}</Link>
+        <Link to="/ressources" className="btn btn-secondary">{t('Consulter les ressources')}</Link>
       </div>
     </article>
   )

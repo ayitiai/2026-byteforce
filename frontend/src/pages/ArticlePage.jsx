@@ -138,14 +138,14 @@ export default function ArticlePage() {
       </Link>
 
       <article className="space-y-5">
-        <header className="rounded-2xl border border-line bg-surface p-6 sm:p-8">
+        <header className="pt-2">
           <p className="flex items-center gap-2 text-sm text-fg">
             <BookOpen size={16} aria-hidden="true" />
             {article.document_title}
             {article.chapter ? ` · ${article.chapter}` : ''}
           </p>
           {/* The shell header already holds the page's h1. */}
-          <h2 className="mt-3 text-2xl font-bold sm:text-3xl">
+          <h2 className="ed-heading mt-3">
             {articleHeading(article, t('Article'))}
           </h2>
         </header>
@@ -159,11 +159,11 @@ export default function ArticlePage() {
 
         <section
           aria-labelledby="official-text-heading"
-          className="rounded-2xl border border-line bg-surface p-5 sm:p-7"
+          className="border-t border-line pt-8"
         >
           <h3
             id="official-text-heading"
-            className="text-sm font-semibold uppercase tracking-wide text-fg-muted"
+            className="text-sm font-medium text-fg-muted"
           >
             {t(verified ? 'Texte officiel' : 'Texte disponible — non vérifié')}
           </h3>
@@ -177,7 +177,7 @@ export default function ArticlePage() {
             type="button"
             onClick={handleExplain}
             disabled={explaining}
-            className="rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-on-primary hover:bg-primary-hover disabled:opacity-50"
+            className="btn btn-primary disabled:opacity-50"
           >
             {t(explaining ? 'Explication en cours…' : 'Expliquer simplement')}
           </button>

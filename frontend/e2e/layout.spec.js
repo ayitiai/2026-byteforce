@@ -46,7 +46,7 @@ test('footer country link opens the matching resources from the top of the page'
 
 test('home calls to action reach the search and the texts', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Comprendre le droit haïtien')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Le droit haïtien, plus accessible')
   await page.getByRole('link', { name: 'Voir les textes haïtiens' }).first().click()
   await expect(page).toHaveURL(/\/ressources$/)
   await page.goto('/')

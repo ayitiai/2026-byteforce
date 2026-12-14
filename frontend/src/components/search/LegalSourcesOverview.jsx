@@ -15,16 +15,16 @@ export default function LegalSourcesOverview() {
   const documents = FEATURED_IDS.map((id) => legalDocuments.find((document) => document.id === id)).filter(Boolean)
 
   return (
-    <section aria-labelledby="official-texts-heading" className="space-y-4 border-t border-line pt-6">
+    <section aria-labelledby="official-texts-heading" className="space-y-4 border-t border-line pt-10">
       <div>
-        <h2 id="official-texts-heading" className="text-xl font-bold text-fg">{t('Sources et état des textes')}</h2>
+        <h2 id="official-texts-heading" className="ed-heading text-fg">{t('Sources et état des textes')}</h2>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-muted">
           {t('Chaque texte renvoie à sa publication d’origine, avec ce que l’on sait de son statut.')}
         </p>
       </div>
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="divide-y divide-line">
         {documents.map((document) => (
-          <article key={document.id} className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+          <article key={document.id} className="py-5">
             <div className="flex items-start gap-3">
               <FileText size={19} aria-hidden="true" className="mt-0.5 shrink-0 text-link" />
               <div className="min-w-0 flex-1">

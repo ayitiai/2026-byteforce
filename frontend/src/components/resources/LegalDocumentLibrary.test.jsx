@@ -44,6 +44,9 @@ describe('LegalDocumentLibrary', () => {
     renderLibrary()
     fireEvent.change(screen.getByRole('searchbox', { name: 'Rechercher dans la bibliothèque documentaire' }), { target: { value: 'aucun résultat' } })
     expect(screen.getByText('Aucun document correspondant')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Réinitialiser les filtres' }))
+    expect(screen.getByRole('heading', { name: /Code pénal haïtien/ })).toBeInTheDocument()
   })
 
   it('finds records by their linked institution/source label', () => {

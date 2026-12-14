@@ -2,6 +2,7 @@ import { Check, Copy, Mail, Send, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Field, Notice, SubmitButton } from '../components/auth/fields.jsx'
+import { PageIntro } from '../components/layout/Editorial.jsx'
 import SocialLinks from '../components/layout/SocialLinks.jsx'
 import {
   MESSAGE_MAX,
@@ -63,18 +64,15 @@ export default function SupportPage() {
   const length = values.message.trim().length
 
   return (
-    <article className="mx-auto max-w-5xl space-y-10">
-      <header className="border-b border-line pb-8">
-        <p className="text-sm font-semibold uppercase tracking-[0.14em] text-link">{t('Informations')}</p>
-        <h1 className="mt-3 font-heading text-3xl font-bold tracking-tight sm:text-5xl">{t('Contact et support')}</h1>
-        <p className="mt-5 max-w-3xl text-base leading-8 text-fg sm:text-lg">
-          {t('Une question sur la plateforme, un problème technique, une erreur dans une réponse ou une source ? Écrivez à l’équipe JuriPredict AI.')}
-        </p>
-      </header>
+    <article className="space-y-12 sm:space-y-16">
+      <PageIntro
+        title={t('Contact et support')}
+        lead={t('Une question sur la plateforme, un problème technique, une erreur dans une réponse ou une source ? Écrivez à l’équipe JuriPredict AI.')}
+      />
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <section aria-labelledby="support-form-title" className="rounded-2xl border border-line bg-surface p-6 text-fg sm:p-8">
-          <h2 id="support-form-title" className="font-heading text-xl font-bold text-fg">{t(SUPPORT_EMAIL_ACTIVE ? 'Envoyer un message' : 'Nous contacter')}</h2>
+      <div className="grid gap-12 border-t border-line pt-10 sm:pt-14 lg:gap-16 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <section aria-labelledby="support-form-title" className="text-fg">
+          <h2 id="support-form-title" className="ed-heading text-fg">{t(SUPPORT_EMAIL_ACTIVE ? 'Envoyer un message' : 'Nous contacter')}</h2>
           {SUPPORT_EMAIL_ACTIVE ? (
             <>
               <p className="mt-2 text-sm leading-6 text-fg-muted">
@@ -165,15 +163,15 @@ export default function SupportPage() {
           )}
         </section>
 
-        <aside className="space-y-6">
-          <section aria-labelledby="support-social-title" className="rounded-2xl bg-surface p-6 text-fg">
-            <h2 id="support-social-title" className="font-heading text-lg font-bold">{t('Suivez-nous')}</h2>
+        <aside className="space-y-10">
+          <section aria-labelledby="support-social-title" className="text-fg">
+            <h2 id="support-social-title" className="font-heading text-lg font-semibold">{t('Suivez-nous')}</h2>
             <p className="mt-2 text-sm leading-6 text-fg-muted">{t('Actualités de JuriPredict AI et échanges avec l’équipe.')}</p>
             <SocialLinks variant="cards" className="mt-4" />
           </section>
 
-          {SUPPORT_EMAIL_ACTIVE && <section aria-labelledby="support-direct-title" className="rounded-2xl bg-surface p-6 text-fg">
-            <h2 id="support-direct-title" className="flex items-center gap-2 font-heading text-lg font-bold">
+          {SUPPORT_EMAIL_ACTIVE && <section aria-labelledby="support-direct-title" className="text-fg">
+            <h2 id="support-direct-title" className="flex items-center gap-2 font-heading text-lg font-semibold">
               <Mail size={18} aria-hidden="true" className="text-link" /> {t('Écrire directement')}
             </h2>
             <a href={`mailto:${SUPPORT_EMAIL}`} className="mt-3 inline-block break-all font-semibold text-link hover:underline">
@@ -181,7 +179,7 @@ export default function SupportPage() {
             </a>
           </section>}
 
-          <section className="flex gap-3 rounded-2xl border border-line p-6 text-sm leading-6 text-fg-muted">
+          <section className="flex gap-3 border-t border-line pt-6 text-sm leading-6 text-fg-muted">
             <ShieldCheck size={18} aria-hidden="true" className="mt-1 shrink-0 text-link" />
             <p>
               {t('L’équipe ne donne pas de conseil juridique personnalisé par courriel. Pour une situation précise, consultez les')}{' '}

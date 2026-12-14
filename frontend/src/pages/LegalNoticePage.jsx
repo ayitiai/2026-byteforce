@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useT } from '../lib/i18n.js'
+import { PageIntro, Section } from '../components/layout/Editorial.jsx'
 import LegalDisclaimer from '../components/layout/LegalDisclaimer.jsx'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 
@@ -7,42 +8,34 @@ export default function LegalNoticePage() {
   const t = useT()
   useDocumentTitle(t('Avertissement juridique'))
   return (
-    <article className="mx-auto max-w-4xl space-y-8">
-      <header className="border-b border-line pb-8">
-        <p className="text-sm font-semibold uppercase tracking-[0.14em] text-link">{t('Informations')}</p>
-        <h1 className="mt-3 font-heading text-3xl font-bold tracking-tight sm:text-4xl">{t('Avertissement juridique')}</h1>
-      </header>
+    <article className="space-y-12 sm:space-y-14">
+      <PageIntro title={t('Avertissement juridique')} />
 
-      <div className="rounded-2xl border border-line bg-surface p-2 sm:p-3">
-        <LegalDisclaimer />
-      </div>
+      <LegalDisclaimer />
 
-      <section className="space-y-5 rounded-2xl border border-line bg-surface p-6 leading-8 text-fg-muted sm:p-8">
-        <div>
-          <h2 className="font-heading text-xl font-bold text-fg">{t('Ce que JuriPredict n’est pas')}</h2>
-          <p className="mt-2">
-            {t('JuriPredict ne fournit pas de conseil juridique personnalisé et n’établit aucune relation avocat-client. Les analyses présentent des pistes possibles, jamais la prédiction certaine d’une décision.')}
-          </p>
-        </div>
-        <div>
-          <h2 className="font-heading text-xl font-bold text-fg">{t('Juridiction applicable')}</h2>
-          <p className="mt-2">
-            {t('Les règles juridiques varient selon le pays, et parfois selon l’État, la province ou la région. Une information sur le droit haïtien ne s’applique pas automatiquement à une situation vécue dans un autre pays. Vérifiez toujours le droit en vigueur là où vous résidez.')}
-          </p>
-        </div>
-        <div>
-          <h2 className="font-heading text-xl font-bold text-fg">{t('Sources et mises à jour')}</h2>
-          <p className="mt-2">
-            {t('Les liens vers des ressources externes sont fournis à titre indicatif. Leur contenu relève de leurs éditeurs. Une ressource marquée « lien vérifié » répondait à la date indiquée, sans garantie sur l’actualité de son contenu. Consultez la version officielle et la date des textes.')}
-          </p>
-        </div>
-        <div>
-          <h2 className="font-heading text-xl font-bold text-fg">{t('Données personnelles')}</h2>
-          <p className="mt-2">
-            {t('N’indiquez pas de noms, d’adresses, de numéros de téléphone ou de dossier dans vos questions. L’historique de vos conversations est conservé dans votre navigateur.')}
-          </p>
-        </div>
-      </section>
+      <Section headingId="notice-0" title={t('Ce que JuriPredict n’est pas')}>
+        <p className="leading-7 text-fg-muted">
+          {t('JuriPredict ne fournit pas de conseil juridique personnalisé et n’établit aucune relation avocat-client. Les analyses présentent des pistes possibles, jamais la prédiction certaine d’une décision.')}
+        </p>
+      </Section>
+
+      <Section headingId="notice-1" title={t('Juridiction applicable')}>
+        <p className="leading-7 text-fg-muted">
+          {t('Les règles juridiques varient selon le pays, et parfois selon l’État, la province ou la région. Une information sur le droit haïtien ne s’applique pas automatiquement à une situation vécue dans un autre pays. Vérifiez toujours le droit en vigueur là où vous résidez.')}
+        </p>
+      </Section>
+
+      <Section headingId="notice-2" title={t('Sources et mises à jour')}>
+        <p className="leading-7 text-fg-muted">
+          {t('Les liens vers des ressources externes sont fournis à titre indicatif. Leur contenu relève de leurs éditeurs. Une ressource marquée « lien vérifié » répondait à la date indiquée, sans garantie sur l’actualité de son contenu. Consultez la version officielle et la date des textes.')}
+        </p>
+      </Section>
+
+      <Section headingId="notice-3" title={t('Données personnelles')}>
+        <p className="leading-7 text-fg-muted">
+          {t('N’indiquez pas de noms, d’adresses, de numéros de téléphone ou de dossier dans vos questions. L’historique de vos conversations est conservé dans votre navigateur.')}
+        </p>
+      </Section>
 
       <p className="text-sm leading-6 text-fg-muted">
         {t('Besoin d’aide ?')} <Link to="/ressources?type=legal-aid" className="font-semibold text-link hover:underline">{t('services d’assistance juridique')}</Link> {t('de votre pays peuvent vous orienter.')}

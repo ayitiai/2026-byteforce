@@ -17,6 +17,16 @@ const PREFIX = 'jp-'
 const SHELL = `${PREFIX}shell-${BUILD_VERSION}`
 const ASSETS = `${PREFIX}assets-${BUILD_VERSION}`
 const OFFLINE_PAGE = '/offline.html'
+// The shell of the app routes (assistant, sign-in, saved items): written by
+// scripts/prerender.mjs and served by the rewrites of vercel.json. It holds no
+// page content. Absent from a build made without the prerender step.
+const APP_SHELL = '/app.html'
+// Public pages are written into their own HTML at build time; that HTML is kept
+// under its own path, never as the shell of another page.
+const PRERENDERED = 'data-prerendered'
+// Only HTML that starts the app is kept as a page: never the offline page or
+// another static file reached through a clean URL (/offline.html -> /offline).
+const APP_ROOT = '<div id="root"'
 const SHELL_FILES = ['/', OFFLINE_PAGE, '/manifest.webmanifest', '/logo-icon.svg', '/icons/icon-192.png', '/icons/icon-512.png']
 // Network paths that must never be stored: API, sign-in callbacks, legal PDFs.
 const NETWORK_ONLY = /^\/(api|auth|resources)(\/|$)/
@@ -30,8 +40,8 @@ self.addEventListener('install', (event) => {
   // (src/lib/pwa.js), so an open conversation is never swapped under their feet.
   event.waitUntil(
     Promise.all([
-      caches.open(SHELL).then((cache) => cache.addAll(SHELL_FILES)),
-      caches.open(ASSETS).then((cache) => cache.addAll(PRECACHE_ASSETS)),
+      caches.open(SHELL).then((cache) => Promise.all([precache(cache, SHELL_FILES, { cache: 'no-cache' }), storeAppShell(cache)])),
+      caches.open(ASSETS).then((cache) => precache(cache, PRECACHE_ASSETS)),
     ]),
   )
 })
@@ -72,26 +82,73 @@ function withTimeout(promise, ms) {
   })
 }
 
-async function cachedShell() {
-  const cache = await caches.open(SHELL)
-  return (await cache.match('/')) ?? (await cache.match(OFFLINE_PAGE)) ?? Response.error()
+/**
+ * A copy of the response without its redirect: with cleanUrls the host answers
+ * /offline.html with a 308 to /offline, and a browser refuses to show a
+ * redirected response for a navigation (ERR_FAILED).
+ */
+async function plain(response) {
+  return new Response(await response.blob(), { status: response.status, statusText: response.statusText, headers: response.headers })
 }
 
-// Pages: network first, so a deploy is picked up at once. The SPA shell is the
-// same index.html for every route and holds no user data, so it can be kept.
+/** Like cache.addAll (all or nothing), keeping each file under the address asked for. */
+async function precache(cache, urls, init) {
+  const responses = await Promise.all(
+    urls.map(async (url) => {
+      const response = await fetch(url, init)
+      if (!response.ok) throw new Error(`${url}: ${response.status}`)
+      return [url, response.redirected ? await plain(response) : response]
+    }),
+  )
+  await Promise.all(responses.map(([url, response]) => cache.put(url, response)))
+}
+
+/** Optional: a build without the prerender step has no app.html, and installs anyway. */
+async function storeAppShell(cache) {
+  try {
+    const response = await fetch(APP_SHELL, { cache: 'no-cache' })
+    // A copy, so a redirect followed on the way (cleanUrls) is not replayed to a navigation.
+    if (response.ok && isHtml(response)) await cache.put(APP_SHELL, await plain(response))
+  } catch {
+    // Offline or absent: the pages fall back to '/'.
+  }
+}
+
+/** One key per public page; every app route shares the app shell. */
+async function storeNavigation(pathname, response) {
+  const html = await response.text()
+  if (!html.includes(APP_ROOT)) return
+  const key = html.includes(PRERENDERED) ? pathname.replace(/\/+$/, '') || '/' : APP_SHELL
+  const cache = await caches.open(SHELL)
+  await cache.put(key, new Response(html, { headers: response.headers }))
+}
+
+async function cachedShell(pathname) {
+  const cache = await caches.open(SHELL)
+  return (
+    (await cache.match(pathname.replace(/\/+$/, '') || '/')) ??
+    (await cache.match(APP_SHELL)) ??
+    (await cache.match('/')) ??
+    (await cache.match(OFFLINE_PAGE)) ??
+    Response.error()
+  )
+}
+
+// Pages: network first, so a deploy is picked up at once. Pages are static HTML
+// that holds no user data (public pages and the app shell), so they can be kept.
 async function handleNavigation(request) {
+  const { pathname } = new URL(request.url)
   const network = fetch(request)
   try {
     // Wait longer for the network when there is nothing to fall back to.
     const hasShell = Boolean(await caches.match('/', { cacheName: SHELL }))
     const response = hasShell ? await withTimeout(network, NAVIGATION_TIMEOUT_MS) : await network
-    if (response.ok && isHtml(response) && !response.redirected && !FILE_PATH.test(new URL(request.url).pathname)) {
-      const copy = response.clone()
-      caches.open(SHELL).then((cache) => cache.put('/', copy))
+    if (response.ok && isHtml(response) && !response.redirected && !FILE_PATH.test(pathname)) {
+      storeNavigation(pathname, response.clone()).catch(() => {})
     }
     return response
   } catch {
-    return cachedShell()
+    return cachedShell(pathname)
   }
 }
 

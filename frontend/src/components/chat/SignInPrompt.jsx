@@ -9,12 +9,9 @@ export default function SignInPrompt({ next = '/assistant', questionKept = false
   return (
     <section
       aria-labelledby="sign-in-prompt-title"
-      className="rounded-3xl border border-line bg-surface p-5 text-center sm:p-6"
+      className="rounded-2xl border border-line bg-surface p-5 text-center sm:p-8"
     >
-      <span className="mx-auto grid size-10 place-items-center rounded-2xl bg-primary/10 text-link">
-        <LogIn size={18} aria-hidden="true" />
-      </span>
-      <h2 id="sign-in-prompt-title" className="mt-3 text-base font-semibold text-fg">
+      <h2 id="sign-in-prompt-title" className="text-lg font-medium text-fg">
         {t('Connectez-vous pour poser une question')}
       </h2>
       <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-fg-muted">
@@ -25,14 +22,14 @@ export default function SignInPrompt({ next = '/assistant', questionKept = false
       <div className="mt-4 flex flex-col justify-center gap-2 sm:flex-row">
         <Link
           to={`/connexion${query}`}
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover"
+          className="btn btn-primary"
         >
           <LogIn size={15} aria-hidden="true" /> {t('Se connecter')}
         </Link>
         <Link
           // Sign-up ends with an email confirmation, so it does not take `next`.
           to="/inscription"
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-line-strong px-4 text-sm font-semibold text-fg hover:bg-hover"
+          className="btn btn-secondary"
         >
           <UserPlus size={15} aria-hidden="true" /> {t('Créer un compte')}
         </Link>

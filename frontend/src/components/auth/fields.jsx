@@ -75,13 +75,14 @@ function GoogleLogo() {
   )
 }
 
-export function GoogleButton({ label, loading, onClick }) {
+export function GoogleButton({ label, loading, disabled, onClick }) {
   const t = useT()
   return (
     <button
       type="button"
       onClick={onClick}
-      disabled={loading}
+      disabled={loading || disabled}
+      aria-busy={loading || undefined}
       className="flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-line-strong bg-surface px-4 text-sm font-semibold text-fg transition hover:bg-hover disabled:opacity-60"
     >
       {loading ? <LoaderCircle size={18} aria-hidden="true" className="animate-spin" /> : <GoogleLogo />}
@@ -90,13 +91,14 @@ export function GoogleButton({ label, loading, onClick }) {
   )
 }
 
-export function GitHubButton({ label, loading, onClick }) {
+export function GitHubButton({ label, loading, disabled, onClick }) {
   const t = useT()
   return (
     <button
       type="button"
       onClick={onClick}
-      disabled={loading}
+      disabled={loading || disabled}
+      aria-busy={loading || undefined}
       className="mt-3 flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-line-strong bg-surface px-4 text-sm font-semibold text-fg transition hover:bg-hover disabled:opacity-60"
     >
       {loading ? <LoaderCircle size={18} aria-hidden="true" className="animate-spin" /> : <GitHubLogo />}
@@ -138,12 +140,13 @@ export function Notice({ tone = 'warning', children }) {
   )
 }
 
-export function SubmitButton({ loading, icon: Icon, children }) {
+export function SubmitButton({ loading, disabled, icon: Icon, children }) {
   const t = useT()
   return (
     <button
       type="submit"
-      disabled={loading}
+      disabled={loading || disabled}
+      aria-busy={loading || undefined}
       className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary transition hover:bg-primary-hover disabled:opacity-60"
     >
       {loading ? <LoaderCircle size={17} aria-hidden="true" className="animate-spin" /> : Icon && <Icon size={17} aria-hidden="true" />}
