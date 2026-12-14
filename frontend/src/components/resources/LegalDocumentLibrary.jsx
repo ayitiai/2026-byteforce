@@ -13,7 +13,7 @@ const LEGAL_STATUS_TONES = { in_force: 'bg-surface-2 text-fg' }
 function DocumentCard({ document }) {
   const t = useT()
   return (
-    <article className="flex h-full flex-col rounded-xl border border-line bg-surface p-4 sm:p-5">
+    <article className="py-7">
       <p className="flex flex-wrap gap-2 text-sm">
         <span className="rounded-full bg-surface-2 px-2.5 py-1 text-fg">{t(TYPE_LABELS[document.documentType])}</span>
         <span className={`rounded-full px-2.5 py-1 ${LEGAL_STATUS_TONES[document.legalStatus] ?? 'bg-warning-soft text-warning'}`}>
@@ -25,15 +25,15 @@ function DocumentCard({ document }) {
           {t(VERIFICATION_STATUS_LABELS[document.verificationStatus])}
         </span>
       </p>
-      <h3 lang="fr" className="mt-3 font-semibold leading-snug text-fg">{document.title}</h3>
-      <p lang="fr" className="mt-1 flex-1 text-sm leading-6 text-fg-muted">{document.version}</p>
+      <h3 lang="fr" className="mt-3 font-heading text-lg font-semibold leading-snug text-fg sm:text-xl">{document.title}</h3>
+      <p lang="fr" className="mt-1.5 max-w-3xl text-sm leading-6 text-fg-muted">{document.version}</p>
       <div className="mt-4 flex flex-wrap gap-3">
         {document.fileUrl ? <>
           <Link to={`/ressources/document/${document.slug}`} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary-soft px-4 py-2 text-sm font-semibold text-link hover:bg-hover"><BookOpen size={16} aria-hidden="true" /> {t('Consulter le PDF')}</Link>
           <a href={document.fileUrl} download={document.fileName} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line px-4 py-2 text-sm font-semibold text-fg hover:border-primary hover:text-fg"><Download size={16} aria-hidden="true" /> {t('Télécharger')}</a>
         </> : <a href={document.sourcePdfUrl ?? document.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary-soft px-4 py-2 text-sm font-semibold text-link hover:bg-hover"><ExternalLink size={16} aria-hidden="true" /> {t(document.sourceActionLabel ?? 'Consulter à la source')}</a>}
       </div>
-      <details className="mt-3 border-t border-line pt-2 text-sm">
+      <details className="mt-3 max-w-3xl text-sm">
         <summary className="cursor-pointer rounded py-2 font-medium text-fg hover:text-fg">
           {t('Provenance et limites')}<span className="sr-only"> : {document.title}</span>
         </summary>
@@ -64,8 +64,8 @@ export default function LegalDocumentLibrary() {
   return (
     <section aria-labelledby="legal-pdf-heading" aria-label={t('Bibliothèque de documents juridiques')} className="space-y-5">
       <div>
-        <h2 id="legal-pdf-heading" className="text-xl font-bold tracking-tight text-fg sm:text-2xl">{t('Textes juridiques haïtiens')}</h2>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-muted">{t('Textes officiels consultables à la source et copies fournies, avec leur statut juridique et leur provenance. Les fichiers marqués comme archive ou copie non authentifiée ne sont pas présentés comme du droit en vigueur.')}</p>
+        <h2 id="legal-pdf-heading" className="ed-heading text-fg">{t('Textes juridiques haïtiens')}</h2>
+        <p className="mt-3 max-w-3xl leading-7 text-fg-muted">{t('Textes officiels consultables à la source et copies fournies, avec leur statut juridique et leur provenance. Les fichiers marqués comme archive ou copie non authentifiée ne sont pas présentés comme du droit en vigueur.')}</p>
       </div>
       <div className="grid gap-3 lg:grid-cols-[minmax(12rem,1fr)_14rem_16rem]">
         <label className="relative block"><span className="sr-only">{t('Rechercher dans la bibliothèque documentaire')}</span><Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted" size={17} aria-hidden="true" /><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('Titre, mot-clé, version ou source')} className="field w-full pl-10!" /></label>
@@ -73,7 +73,7 @@ export default function LegalDocumentLibrary() {
         <label className="sr-only" htmlFor="legal-document-verification">{t('Statut de vérification')}</label><select id="legal-document-verification" value={verification} onChange={(event) => setVerification(event.target.value)} className="field">{DOCUMENT_VERIFICATION_FILTERS.map((item) => <option key={item.id} value={item.id}>{t(item.label)}</option>)}</select>
       </div>
       <p aria-live="polite" className="text-sm text-fg-muted">{results.length} {t(results.length === 1 ? 'document' : 'documents')}</p>
-      {results.length ? <ul className="grid gap-3 md:grid-cols-2">{results.map((document) => <li key={document.id} className="min-w-0"><DocumentCard document={document} /></li>)}</ul> : <div className="rounded-2xl border border-dashed border-line px-5 py-10 text-center"><p className="font-semibold text-fg">{t('Aucun document correspondant')}</p><p className="mt-2 text-sm text-fg-muted">{t('Modifiez la recherche ou les filtres.')}</p></div>}
+      {results.length ? <ul className="divide-y divide-line border-y border-line">{results.map((document) => <li key={document.id} className="min-w-0"><DocumentCard document={document} /></li>)}</ul> : <div className="rounded-2xl border border-dashed border-line px-5 py-10 text-center"><p className="font-semibold text-fg">{t('Aucun document correspondant')}</p><p className="mt-2 text-sm text-fg-muted">{t('Modifiez la recherche ou les filtres.')}</p><button type="button" onClick={() => { setQuery(''); setType('all'); setVerification('all') }} className="mt-4 min-h-11 rounded-xl border border-line-strong bg-surface px-4 text-sm font-semibold text-fg hover:bg-hover">{t('Réinitialiser les filtres')}</button></div>}
     </section>
   )
 }

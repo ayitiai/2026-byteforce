@@ -17,7 +17,7 @@ test('the former result page leads to the assistant', async ({ page }) => {
 test('keeps the home and sign-in screens usable without horizontal overflow', async ({ page, isMobile }) => {
   await page.goto('/')
   if (isMobile) await page.getByRole('button', { name: 'Ouvrir le menu' }).click()
-  await page.getByRole('link', { name: 'Poser une question' }).first().click()
+  await page.getByRole('link', { name: 'Accéder à JuriPredict AI' }).filter({ visible: true }).first().click()
   await expect(page).toHaveURL(/\/assistant$/)
   await expect(page.getByLabel('Votre question juridique')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)

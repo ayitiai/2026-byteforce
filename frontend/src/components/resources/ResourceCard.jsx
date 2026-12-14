@@ -49,7 +49,7 @@ export default function ResourceCard({ resource }) {
   const secondaryUrl = safeExternalUrl(resource.secondaryUrl)
 
   return (
-    <article className="flex h-full flex-col rounded-xl border border-line bg-surface p-4 transition-colors hover:border-primary/40">
+    <article className="flex h-full flex-col border-t border-line py-6">
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-fg-muted">
         <span className="inline-flex items-center gap-1.5 font-medium text-fg">
           <CountryFlag code={resource.country} className="h-3" />
@@ -72,7 +72,7 @@ export default function ResourceCard({ resource }) {
         <p className="mt-3 rounded-lg bg-warning-soft px-3 py-2 text-sm leading-5 text-fg">{t(resource.note)}</p>
       )}
 
-      <div className="mt-3 border-t border-line pt-3">
+      <div className="mt-3">
         <StatusLine resource={resource} />
         <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
           {url ? (

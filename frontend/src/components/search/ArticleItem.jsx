@@ -1,4 +1,5 @@
-import { ArrowUpRight, FileText } from 'lucide-react'
+import { ArrowRight, FileText } from 'lucide-react'
+import { useId } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { articleHeading } from '../../lib/articleHeading.js'
 import { useT } from '../../lib/i18n.js'
@@ -13,8 +14,9 @@ const relevanceLabels = {
 export default function ArticleItem({ article }) {
   const t = useT()
   const location = useLocation()
+  const headingId = useId()
   return (
-    <article className="rounded-xl border border-line bg-surface p-5 transition hover:border-primary/30 ">
+    <article className="group relative -mx-3 rounded-xl px-3 py-6 transition-colors hover:bg-hover active:bg-surface-2">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <p className="flex items-center gap-2 text-sm font-medium text-fg-muted">
@@ -22,7 +24,7 @@ export default function ArticleItem({ article }) {
             {article.document ?? article.document_title}
             {article.chapter ? ` · ${article.chapter}` : ''}
           </p>
-          <h2 className="mt-2 font-semibold text-fg">
+          <h2 id={headingId} className="mt-1.5 font-heading text-lg font-semibold text-fg">
             {articleHeading(article, t('Article'))}
           </h2>
           {SHOW_ANSWER_NOTICES && article.applicability_note && (
@@ -40,10 +42,12 @@ export default function ArticleItem({ article }) {
         to={`/base-juridique/${encodeURIComponent(article.id)}`}
         // The article's « Retour à la recherche » comes back to these results.
         state={{ from: `${location.pathname}${location.search}` }}
-        className="tap mt-3 gap-1 text-sm font-semibold text-link hover:underline"
+        aria-describedby={headingId}
+        // Covers the card: touching the text of the article opens it.
+        className="tap mt-3 gap-1 text-sm font-semibold text-link after:absolute after:inset-0 after:rounded-xl group-hover:underline"
       >
         {t('Lire l’article')}
-        <ArrowUpRight size={15} aria-hidden="true" />
+        <ArrowRight size={15} aria-hidden="true" />
       </Link>
     </article>
   )

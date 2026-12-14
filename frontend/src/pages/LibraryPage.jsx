@@ -51,12 +51,12 @@ function LibraryItem({ item }) {
           {item.content && <p className="mt-1 line-clamp-4 whitespace-pre-wrap text-sm leading-relaxed text-fg-muted">{item.content}</p>}
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium">
             {conversationExists && (
-              <Link to={`/assistant/c/${item.conversationId}`} className="inline-flex items-center gap-1.5 text-link hover:underline">
+              <Link to={`/assistant/c/${item.conversationId}`} className="tap gap-1.5 text-link hover:underline">
                 <MessageSquare size={14} aria-hidden="true" /> {t('Ouvrir la conversation')}
               </Link>
             )}
             {safeExternalUrl(item.url) && (
-              <a href={safeExternalUrl(item.url)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-link hover:underline">
+              <a href={safeExternalUrl(item.url)} target="_blank" rel="noreferrer" className="tap gap-1.5 text-link hover:underline">
                 <ExternalLink size={14} aria-hidden="true" /> {t('Consulter la source')}
               </a>
             )}

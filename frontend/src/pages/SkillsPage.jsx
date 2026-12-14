@@ -25,7 +25,7 @@ function SkillList() {
                 <li key={skill.id}>
                   <Link
                     to={`/skills/${skill.id}`}
-                    className="flex h-full flex-col rounded-2xl border border-line bg-surface p-4 transition-colors hover:bg-hover"
+                    className="flex h-full flex-col rounded-2xl border border-line bg-surface p-4 transition-colors hover:border-primary/50 hover:bg-hover active:bg-surface-2"
                   >
                     <span className="font-medium text-fg">{t(skill.title)}</span>
                     <span className="mt-1 text-sm leading-relaxed text-fg-muted">{t(skill.summary)}</span>
@@ -47,7 +47,7 @@ function SkillDetail({ skill }) {
 
   return (
     <article className="mx-auto max-w-2xl">
-      <Link to="/skills" className="inline-flex items-center gap-1.5 text-sm font-medium text-fg-muted hover:text-fg">
+      <Link to="/skills" className="tap gap-1.5 text-sm font-medium text-fg-muted hover:text-fg">
         <ArrowLeft size={15} aria-hidden="true" /> {t('Tous les guides')}
       </Link>
       <h2 className="mt-4 text-2xl font-semibold tracking-tight text-fg">{t(skill.title)}</h2>

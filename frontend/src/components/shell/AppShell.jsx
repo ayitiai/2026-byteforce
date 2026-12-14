@@ -114,7 +114,7 @@ export default function AppShell() {
       <OverlayRootContext value={overlayRoot}>
         <a
           href="#jp-main"
-          className="sr-only z-50 rounded-lg bg-surface px-4 py-2 text-fg focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+          className="sr-only z-50 rounded-lg bg-surface text-fg focus:not-sr-only focus:px-4 focus:py-2 focus:fixed focus:left-3 focus:top-3"
         >
           {t('Aller au contenu')}
         </a>

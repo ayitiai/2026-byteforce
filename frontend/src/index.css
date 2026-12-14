@@ -113,6 +113,17 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  /* Pressed: one short, still response, the same for buttons and links. */
+  button:not(:disabled):active,
+  a:active {
+    opacity: 0.8;
+  }
+
   /* The wordmark is drawn in navy: white on dark surfaces. */
   [data-theme='dark'] .jp-wordmark {
     filter: brightness(0) invert(1);
@@ -180,6 +191,73 @@
   min-height: 1.5rem;
   @media (pointer: coarse) {
     min-height: 2.75rem;
+  }
+}
+
+/*
+ * Editorial type: light in weight, tight in tracking, sized by the screen.
+ * ed-display: the home page's h1 only. ed-title: the h1 of a page. ed-heading:
+ * the h2 of a section. ed-lead: the sentence under a title.
+ */
+@utility ed-display {
+  font-family: var(--font-heading);
+  font-size: clamp(2.375rem, 1.35rem + 4.4vw, 4.5rem);
+  font-weight: 500;
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+@utility ed-title {
+  font-family: var(--font-heading);
+  font-size: clamp(2.125rem, 1.6rem + 2.2vw, 3.25rem);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+@utility ed-heading {
+  font-family: var(--font-heading);
+  font-size: clamp(1.625rem, 1.4rem + 1vw, 2.25rem);
+  font-weight: 500;
+  line-height: 1.18;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+@utility ed-lead {
+  font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+/* The two buttons of a page. Elsewhere, a link is a link. */
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xl);
+  padding: 0.625rem 1.25rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: center;
+  transition: background-color var(--jp-duration-fast), border-color var(--jp-duration-fast);
+}
+@utility btn-primary {
+  background: var(--jp-primary);
+  color: var(--jp-on-primary);
+  &:hover {
+    background: var(--jp-primary-hover);
+  }
+}
+@utility btn-secondary {
+  border-color: var(--jp-line-strong);
+  background: var(--jp-surface);
+  color: var(--jp-fg);
+  &:hover {
+    background: var(--jp-hover);
   }
 }
 

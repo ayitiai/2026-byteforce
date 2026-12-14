@@ -2,7 +2,8 @@ import { LoaderCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { safeNext } from '../lib/navigation.js'
-import { useT } from '../lib/i18n.js'
+import { translateNow, useT } from '../lib/i18n.js'
+import { toast } from '../stores/toast.store.js'
 import { completeSignIn, NEW_PASSWORD_PATH } from '../services/auth.js'
 
 /** Return point of Google sign-in, email confirmation and password reset links. */
@@ -18,7 +19,11 @@ export default function AuthCallbackPage() {
     if (providerError) return undefined
     let cancelled = false
     completeSignIn()
-      .then(() => !cancelled && navigate(next, { replace: true }))
+      .then(() => {
+        if (cancelled) return
+        if (next !== NEW_PASSWORD_PATH) toast({ title: translateNow('Connexion réussie.'), tone: 'success' })
+        navigate(next, { replace: true })
+      })
       .catch((signInError) => !cancelled && setError(signInError.message))
     return () => {
       cancelled = true

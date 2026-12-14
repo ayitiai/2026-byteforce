@@ -82,11 +82,11 @@ export default function Welcome({ composer, ephemeral }) {
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-(--jp-content-width) flex-col justify-center-safe px-4 pb-8 pt-6 sm:pb-12">
-      <div className="mb-8 text-center">
-        <h1 className="text-balance text-2xl font-semibold tracking-tight text-fg sm:text-3xl">
+      <div className="mb-9 text-center">
+        <h1 className="ed-heading text-fg sm:text-4xl!">
           {t('Posez votre question sur le droit haïtien')}
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-fg-muted">
+        <p className="mt-3 leading-7 text-fg-muted">
           {t('Les réponses s’appuient sur la Constitution et le Code pénal.')}
         </p>
       </div>

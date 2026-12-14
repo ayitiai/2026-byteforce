@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, Building2, Landmark, MailCheck, UserPlus } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   ACCOUNT_TYPES,
@@ -15,6 +15,7 @@ import {
 } from '../../lib/registration.js'
 import { signInWithGithub, signInWithGoogle, signUpWithPassword } from '../../services/auth.js'
 import { usePreferences } from '../../stores/preferences.store.js'
+import { usePageRestored } from '../../hooks/usePageRestored.js'
 import { useT } from '../../lib/i18n.js'
 import { Divider, Field, GitHubButton, GoogleButton, Notice, PasswordField, SubmitButton } from './fields.jsx'
 
@@ -211,6 +212,7 @@ export default function RegisterForm() {
   const [error, setError] = useState('')
   const [done, setDone] = useState(null)
   const headingRef = useRef(null)
+  usePageRestored(useCallback(() => setPending(false), []))
   const provider = PROVIDERS[credentials.method]
 
   function goTo(nextStep) {

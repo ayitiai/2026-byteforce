@@ -10,23 +10,23 @@ export default function NotFoundPage() {
 
   return (
     <section className="mx-auto flex max-w-xl flex-col items-center py-16 text-center">
-      <p className="text-sm font-semibold uppercase tracking-[0.14em] text-link">{t('Erreur 404')}</p>
-      <h1 className="mt-3 font-heading text-3xl font-bold tracking-tight text-fg sm:text-4xl">
+      <p className="text-sm font-medium text-link">{t('Erreur 404')}</p>
+      <h1 className="ed-title mt-4 text-fg">
         {t('Page introuvable')}
       </h1>
-      <p className="mt-4 leading-7 text-fg-muted">
+      <p className="ed-lead mt-5 text-fg-muted">
         {t('L’adresse demandée n’existe pas ou a été déplacée. Vérifiez le lien, ou repartez de l’accueil.')}
       </p>
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <Link
           to="/"
-          className="inline-flex items-center rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary transition hover:bg-primary-hover"
+          className="btn btn-primary"
         >
           {t('Retour à l’accueil')}
         </Link>
         <Link
           to="/assistant"
-          className="inline-flex items-center rounded-xl border border-line px-5 py-2.5 text-sm font-semibold text-fg transition hover:bg-hover"
+          className="btn btn-secondary"
         >
           {t('Poser une question')}
         </Link>

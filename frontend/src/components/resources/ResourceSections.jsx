@@ -16,7 +16,7 @@ export function CountryContext({ filters, onChange }) {
   const diaspora = country.code !== 'HT' && country.code !== 'INT'
 
   return (
-    <div className="rounded-2xl border border-primary/20 bg-primary-soft p-4 sm:p-5">
+    <div className="rounded-2xl bg-surface-2 p-4 sm:p-5">
       <div className="flex gap-3">
         <Info size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-link" />
         <div className="min-w-0 space-y-3 text-sm leading-6 text-fg-muted">
@@ -59,7 +59,7 @@ export function CountryContext({ filters, onChange }) {
                   className={`rounded-full border px-3 py-1.5 text-sm font-medium transition pointer-coarse:min-h-11 ${
                     filters.region === code
                       ? 'border-primary bg-primary text-on-primary'
-                      : 'border-line bg-surface-2 text-fg-muted hover:border-primary hover:text-link'
+                      : 'border-line-strong bg-surface text-fg-muted hover:border-primary hover:text-link'
                   }`}
                 >
                   {t(label)}

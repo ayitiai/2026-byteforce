@@ -93,7 +93,7 @@ function PretrainedNotice({ message }) {
   const t = useT()
   if (message.engine !== 'pretrained') return null
   return (
-    <p className="flex gap-2 rounded-2xl border border-warning/30 bg-warning-soft px-3.5 py-2.5 text-sm leading-relaxed text-fg">
+    <p className="flex gap-2 rounded-r-lg border-l-2 border-warning bg-warning-soft px-3.5 py-2.5 text-sm leading-relaxed text-fg">
       <BrainCircuit size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-warning" />
       <span>
         {t('Réponse Standard, rédigée sans recherche dans les textes : aucune source ne l’appuie. Vérifiez-la dans la Constitution ou les codes concernés, ou reposez la question avec Pro.')}
@@ -106,7 +106,7 @@ function Limitations({ items }) {
   const t = useT()
   if (!items?.length) return null
   return (
-    <aside aria-label={t('Limites de la réponse')} className="mt-3 rounded-2xl border border-warning/30 bg-warning-soft px-3.5 py-2.5 text-sm">
+    <aside aria-label={t('Limites de la réponse')} className="mt-3 rounded-r-lg border-l-2 border-warning bg-warning-soft px-3.5 py-2.5 text-sm">
       <p className="flex items-center gap-1.5 font-medium text-warning">
         <AlertTriangle size={14} aria-hidden="true" /> {t('Limites de cette réponse')}
       </p>
@@ -123,7 +123,7 @@ function NoSourcesNotice({ message }) {
   // A precision request is a question back to the user, not an unsourced answer.
   if (message.engine !== 'rag' || message.citations?.length || message.clarification || message.abstained) return null
   return (
-    <p className="flex gap-2 rounded-2xl border border-warning/30 bg-warning-soft px-3.5 py-2.5 text-sm leading-relaxed text-fg">
+    <p className="flex gap-2 rounded-r-lg border-l-2 border-warning bg-warning-soft px-3.5 py-2.5 text-sm leading-relaxed text-fg">
       <FileQuestion size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-warning" />
       <span>{t('Aucune source n’a été retrouvée dans les textes consultés : cette réponse n’est appuyée par aucun document. Vérifiez-la dans les textes officiels.')}</span>
     </p>
@@ -134,7 +134,7 @@ function PartialNotice({ message }) {
   const t = useT()
   if (!message.partial || message.clarification || message.abstained) return null
   return (
-    <p role="note" className="flex gap-2 rounded-2xl border border-warning/30 bg-warning-soft px-3.5 py-2.5 text-sm leading-relaxed text-fg">
+    <p role="note" className="flex gap-2 rounded-r-lg border-l-2 border-warning bg-warning-soft px-3.5 py-2.5 text-sm leading-relaxed text-fg">
       <AlertTriangle size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-warning" />
       <span>{t('Réponse partielle : le service n’a transmis qu’une partie des informations. Seules les données reçues sont affichées.')}</span>
     </p>
@@ -166,7 +166,7 @@ function Warnings({ items }) {
   const t = useT()
   if (!items?.length) return null
   return (
-    <aside aria-label={t('Avertissements')} className="rounded-2xl border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm">
+    <aside aria-label={t('Avertissements')} className="rounded-r-lg border-l-2 border-danger bg-danger-soft px-3.5 py-2.5 text-sm">
       <p className="flex items-center gap-1.5 font-medium text-danger">
         <SplitSquareVertical size={14} aria-hidden="true" /> {t('Avertissements')}
       </p>
@@ -384,7 +384,7 @@ function UserMessage({ conversationId, message, pending }) {
 
   if (editing) {
     return (
-      <div className="ml-auto w-full max-w-[85%] rounded-3xl bg-surface-2 p-3">
+      <div className="ml-auto w-full max-w-[85%] rounded-2xl bg-surface-2 p-3">
         <label htmlFor={`edit-${message.id}`} className="sr-only">{t('Modifier le message')}</label>
         <textarea
           id={`edit-${message.id}`}
@@ -417,7 +417,7 @@ function UserMessage({ conversationId, message, pending }) {
     <div className="group/message flex flex-col items-end">
       <Attachments attachments={message.attachments} align="end" />
       {message.content && (
-        <div className="max-w-[85%] whitespace-pre-wrap break-words rounded-3xl bg-surface-2 px-4 py-2.5 text-base leading-7 text-fg">
+        <div className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl bg-surface-2 px-4 py-2.5 text-base leading-7 text-fg">
           {message.content}
         </div>
       )}
@@ -525,7 +525,7 @@ function AssistantMessage({ conversationId, message, isLast, pending }) {
             <Warnings items={message.warnings?.filter((warning) => !isGeneralWarning(warning))} />
           </div>
         )}
-        {message.content && <Markdown content={message.content} renderCitation={renderCitation} className="space-y-2 break-words text-base leading-7 text-fg" />}
+        {message.content && <Markdown content={message.content} renderCitation={renderCitation} className="space-y-4 break-words text-base leading-[1.75] text-fg" />}
         {openSource && <SourcePreview citation={openSource} open onClose={() => setOpenSource(null)} />}
         {SHOW_ANSWER_NOTICES && <OriginalAnswer message={message} />}
         <AnswerAnalysis analysis={message.analysis} review={message.review} />

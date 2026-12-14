@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
+import { useSession } from '../stores/session.store.js'
 import AuthPage from './AuthPage.jsx'
 
 // These tests describe the "accounts not active yet" state: they must not depend
@@ -44,6 +45,24 @@ describe('AuthPage — sign-in', () => {
     expect(button.querySelector('svg')).toBeInTheDocument()
     await user.click(button)
     expect(await screen.findByText(/aucune information n’a été envoyée/)).toBeInTheDocument()
+  })
+})
+
+describe('AuthPage — already signed in', () => {
+  it('shows the way to the assistant and keeps the form', () => {
+    useSession.setState({ user: { id: 'u1' }, ready: true })
+    renderPage('login')
+    expect(screen.getByText('Une session est déjà ouverte.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ouvrir l’assistant' })).toHaveAttribute('href', '/assistant')
+    expect(screen.getByLabelText('Adresse courriel')).toBeInTheDocument()
+    useSession.setState({ user: null, ready: false })
+  })
+
+  it('does not trust a session that is not confirmed yet', () => {
+    useSession.setState({ user: { id: 'u1' }, ready: false })
+    renderPage('login')
+    expect(screen.queryByText('Une session est déjà ouverte.')).not.toBeInTheDocument()
+    useSession.setState({ user: null, ready: false })
   })
 })
 

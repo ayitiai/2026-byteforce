@@ -2,6 +2,7 @@ import { ChevronDown, Search, SlidersHorizontal } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { useT } from '../lib/i18n.js'
+import { PageIntro } from '../components/layout/Editorial.jsx'
 import LegalDisclaimer from '../components/layout/LegalDisclaimer.jsx'
 import ResourceCard from '../components/resources/ResourceCard.jsx'
 import LegalDocumentLibrary from '../components/resources/LegalDocumentLibrary.jsx'
@@ -65,12 +66,12 @@ function ViewLink({ to, current, title, text }) {
     <Link
       to={to}
       aria-current={current ? 'page' : undefined}
-      className={`flex-1 rounded-xl border px-4 py-3 transition ${
-        current ? 'border-primary bg-primary-soft text-fg' : 'border-line bg-surface text-fg hover:border-line-strong'
+      className={`-mb-px border-b-2 pb-3 pt-2 transition-colors ${
+        current ? 'border-primary text-fg' : 'border-transparent text-fg-muted hover:border-line-strong hover:text-fg'
       }`}
     >
-      <span className="block font-semibold">{t(title)}</span>
-      <span className="mt-0.5 hidden text-sm text-fg-muted sm:block">{t(text)}</span>
+      <span className="flex min-h-9 items-center font-medium">{t(title)}</span>
+      <span className="hidden text-sm text-fg-muted sm:block">{t(text)}</span>
     </Link>
   )
 }
@@ -104,7 +105,7 @@ function Directory({ filters, setSearchParams }) {
     <div className="space-y-8">
       <section id="pays" aria-labelledby="country-heading" className="scroll-mt-24 space-y-4">
         <div>
-          <h2 id="country-heading" className="text-xl font-bold tracking-tight text-fg sm:text-2xl">
+          <h2 id="country-heading" className="ed-heading text-fg">
             {t('Où vivez-vous ?')}
           </h2>
           <p className="mt-1 text-sm text-fg-muted">
@@ -154,7 +155,7 @@ function Directory({ filters, setSearchParams }) {
 
         <div className="min-w-0 space-y-4">
           <div className="flex flex-col gap-2">
-            <h2 id="results-heading" className="text-xl font-bold tracking-tight text-fg sm:text-2xl">
+            <h2 id="results-heading" className="ed-heading text-fg">
               {t(hasCriteria ? 'Résultats' : 'Toutes les ressources')}
             </h2>
             <p aria-live="polite" className="text-sm text-fg-muted">
@@ -170,7 +171,7 @@ function Directory({ filters, setSearchParams }) {
 
           {results.length ? (
             <>
-              <ul className="grid gap-3 sm:grid-cols-2">
+              <ul className="grid gap-x-10 sm:grid-cols-2">
                 {results.slice(0, visible).map((resource) => (
                   <li key={resource.id} className="min-w-0">
                     <ResourceCard resource={resource} />
@@ -212,32 +213,30 @@ export default function RessourcesPage() {
     searchParams.get('vue') === 'annuaire' || hash === '#pays' || Object.values(filters).some(Boolean)
 
   return (
-    <div className="space-y-8">
-      <header>
-        <h1 className="font-heading text-3xl font-bold tracking-tight text-fg sm:text-4xl">
-          {t('Textes et ressources')}
-        </h1>
-        <p className="mt-2 max-w-2xl leading-7 text-fg-muted">
-          {t("Textes officiels, organismes publics et services d'assistance juridique, en Haïti et dans les pays de la diaspora haïtienne.")}
-        </p>
-        <nav aria-label={t('Textes et ressources')} className="mt-5 flex max-w-2xl gap-3">
+    <div className="space-y-10 sm:space-y-12">
+      <div>
+        <PageIntro
+          title={t('Textes et ressources')}
+          lead={t("Textes officiels, organismes publics et services d'assistance juridique, en Haïti et dans les pays de la diaspora haïtienne.")}
+        />
+        <nav aria-label={t('Textes et ressources')} className="mt-8 flex gap-8 border-b border-line">
           <ViewLink to="/ressources" current={!directory} title="Textes haïtiens" text="Constitution, codes et lois en PDF" />
           <ViewLink to={DIRECTORY_URL} current={directory} title="Annuaire par pays" text="Organismes, aides et textes officiels" />
         </nav>
-      </header>
+      </div>
 
       {directory ? <Directory filters={filters} setSearchParams={setSearchParams} /> : <LegalDocumentLibrary />}
 
-      <section aria-labelledby="help-heading">
-        <h2 id="help-heading" className="text-xl font-semibold text-fg">{t('Bien utiliser ces ressources')}</h2>
-        <div className="mt-3 divide-y divide-line rounded-xl border border-line bg-surface">
+      <section aria-labelledby="help-heading" className="pt-4 sm:pt-8">
+        <h2 id="help-heading" className="ed-heading text-fg">{t('Bien utiliser ces ressources')}</h2>
+        <div className="mt-6 divide-y divide-line border-y border-line">
           {HELP.map(({ question, answer }) => (
-            <details key={question} className="group px-5">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-3.5 font-medium text-fg [&::-webkit-details-marker]:hidden">
+            <details key={question} className="group">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-5 font-medium text-fg [&::-webkit-details-marker]:hidden">
                 {t(question)}
                 <ChevronDown size={18} aria-hidden="true" className="shrink-0 text-fg-muted group-open:rotate-180" />
               </summary>
-              <p className="pb-4 text-sm leading-6 text-fg-muted">{t(answer)}</p>
+              <p className="max-w-3xl pb-6 leading-7 text-fg-muted">{t(answer)}</p>
             </details>
           ))}
         </div>

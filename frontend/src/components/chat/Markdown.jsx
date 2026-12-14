@@ -169,7 +169,7 @@ export default function Markdown({ content, className, renderCitation }) {
         switch (block.type) {
           case 'heading':
             return (
-              <p key={key} className="mt-4 mb-1 font-semibold first:mt-0" role="heading" aria-level={block.level <= 2 ? 3 : 4}>
+              <p key={key} className="mb-2 mt-7 font-heading text-lg font-semibold first:mt-0" role="heading" aria-level={block.level <= 2 ? 3 : 4}>
                 {renderInline(block.text, key, renderCitation)}
               </p>
             )

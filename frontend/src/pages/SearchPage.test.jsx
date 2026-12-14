@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -50,6 +50,34 @@ describe('SearchPage', () => {
     renderAt('/base-juridique?q=vente&texte=civil')
     expect(screen.getByText('Code civil : consultation seulement')).toBeInTheDocument()
     expect(searchArticles).not.toHaveBeenCalled()
+  })
+
+  it('says a long first search is normal, after a few seconds only', () => {
+    vi.useFakeTimers()
+    try {
+      searchArticles.mockReturnValue(new Promise(() => {}))
+      renderAt('/base-juridique?q=vol')
+      expect(screen.queryByText(/peut prendre plus de temps/)).not.toBeInTheDocument()
+      act(() => vi.advanceTimersByTime(5000))
+      expect(screen.getByText(/peut prendre plus de temps/)).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('leads to the field when nothing is typed', async () => {
+    const user = renderAt('/base-juridique')
+    await user.click(screen.getByRole('button', { name: 'Rechercher' }))
+    expect(screen.getByLabelText('Rechercher dans les articles')).toHaveFocus()
+    expect(searchArticles).not.toHaveBeenCalled()
+  })
+
+  it('offers a way out of an empty filtered result', async () => {
+    searchArticles.mockResolvedValue([])
+    const user = renderAt('/base-juridique?q=vol&texte=penal')
+    await user.click(await screen.findByRole('button', { name: 'Chercher dans tous les documents' }))
+    expect(screen.getByLabelText('Filtrer par document')).toHaveValue('all')
+    expect(searchArticles).toHaveBeenLastCalledWith('vol', { jurisdiction: 'HT', corpora: [] })
   })
 
   it('does not present an empty result as an absence of law', async () => {
