@@ -100,7 +100,7 @@ describe('sitemap.xml and robots.txt', () => {
 describe('routing on Vercel (vercel.json)', () => {
   // The subset of Vercel's path syntax (path-to-regexp) these rules use:
   // "/:name(a|b)" is one segment among a list, "/:name*" any number of segments.
-  // Bare groups such as "/(a|b)(/.*)?" are not used: Vercel did not match them.
+  // Only the forms documented by Vercel are used, so this check matches what Vercel does.
   const sourceRegex = (source) => {
     expect(source, 'use the /:name(a|b) and /:name* forms').not.toMatch(/\/\((?!\.\*\))/)
     const pattern = source
@@ -120,6 +120,11 @@ describe('routing on Vercel (vercel.json)', () => {
       const served = route === '/ressources/document/:documentId' || publicPage(sample) || rewritten(sample) || redirected(sample)
       expect(served, route).toBeTruthy()
     }
+  })
+
+  it('rewrites to the app shell by its clean URL (/app.html is only reachable as /app)', () => {
+    expect(vercel.cleanUrls).toBe(true)
+    for (const { destination } of vercel.rewrites) expect(destination).toBe('/app')
   })
 
   it('does not send unknown URLs to the app, so they get a real 404', () => {

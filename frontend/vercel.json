@@ -19,19 +19,19 @@
   "rewrites": [
     {
       "source": "/:section(assistant|bibliotheque|skills|base-juridique|admin)",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/:section(assistant|bibliotheque|skills|base-juridique|admin)/:path*",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/:page(connexion|inscription|mot-de-passe-oublie|nouveau-mot-de-passe)",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/auth/callback",
-      "destination": "/app.html"
+      "destination": "/app"
     }
   ],
   "headers": [
