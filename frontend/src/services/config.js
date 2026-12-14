@@ -59,10 +59,12 @@ export const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY ?? ''
 export const ADMIN_REQUIRE_MFA = import.meta.env.VITE_ADMIN_REQUIRE_MFA !== 'false'
 
 // Support page (/support). There is no email-sending API: the form prepares the
-// message in the visitor's own mail app. Until the mailbox is live, the page says
-// so and points to the social accounts (set VITE_SUPPORT_EMAIL_ACTIVE='true' then).
+// message in the visitor's own mail app, sent to the professional mailbox
+// support@juripredictai.com (live since 2026-12-14). Set VITE_SUPPORT_EMAIL_ACTIVE
+// to 'false' to hide the address and form again (the page then points to the
+// social accounts).
 export const SUPPORT_EMAIL = (import.meta.env.VITE_SUPPORT_EMAIL ?? '').trim() || 'support@juripredictai.com'
-export const SUPPORT_EMAIL_ACTIVE = import.meta.env.VITE_SUPPORT_EMAIL_ACTIVE === 'true'
+export const SUPPORT_EMAIL_ACTIVE = import.meta.env.VITE_SUPPORT_EMAIL_ACTIVE !== 'false'
 
 // Answer notices (demo badge, "non vérifiée" badges, warnings, limitations,
 // partial / no-source notices, French original under a Kreyòl translation, warnings
