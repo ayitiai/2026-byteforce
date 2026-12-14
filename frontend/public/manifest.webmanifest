@@ -1,7 +1,7 @@
 {
-  "name": "JuriPredict AI — Recherche et droit haïtien",
+  "name": "JuriPredict AI",
   "short_name": "JuriPredict",
-  "description": "Rechercher, consulter et mieux comprendre les textes de droit haïtien.",
+  "description": "Assistant intelligent d’information juridique haïtienne.",
   "lang": "fr",
   "dir": "ltr",
   "id": "/",

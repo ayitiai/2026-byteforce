@@ -96,6 +96,26 @@ test('the four main sections open offline after one visit', async ({ page, conte
   }
 })
 
+test('offline, each page opens with its own HTML, never the one of the last page visited', async ({ page, context }) => {
+  await page.goto('/')
+  await waitForServiceWorker(page)
+  // A prerendered public page, then an app route (app.html): each keeps its own entry.
+  await page.goto('/a-propos')
+  await expect(page.locator('h1')).toBeVisible()
+  await page.goto('/assistant')
+  await expect(page.getByLabel('Votre question juridique')).toBeVisible()
+  await expect.poll(() => cachedPaths(page)).toEqual(expect.arrayContaining(['/', '/a-propos', '/app.html']))
+  await context.setOffline(true)
+  await page.goto('/')
+  await expect(page.locator('h1')).toContainText('Le droit haïtien')
+  await expect(page).toHaveTitle(/JuriPredict/)
+  expect(await page.locator('link[rel="canonical"]').getAttribute('href')).toBe('https://juripredictai.com/')
+  await page.goto('/assistant')
+  await expect(page.getByLabel('Votre question juridique')).toBeVisible()
+  await page.goto('/a-propos')
+  expect(await page.locator('link[rel="canonical"]').getAttribute('href')).toBe('https://juripredictai.com/a-propos')
+})
+
 test('a question being typed survives a reload', async ({ page }) => {
   await page.goto('/assistant')
   await page.getByLabel('Votre question juridique').fill('Quelles sont les peines')
@@ -124,6 +144,7 @@ test('API calls, legal PDFs and sign-in are never stored in Cache Storage', asyn
   )
   const paths = await cachedPaths(page)
   expect(paths.filter((path) => /^\/(api|auth|resources)\b/.test(path))).toEqual([])
-  // Only the shell, static assets and the offline page are kept.
-  expect(paths.every((path) => path === '/' || /^\/(assets|icons|brand)\/|^\/[\w.-]+\.(svg|webmanifest|html|png)$/.test(path))).toBe(true)
+  // Only the shell, static assets, the offline page and public pages (static HTML) are kept.
+  const PUBLIC_PAGE = /^\/(ressources|a-propos|methodologie|avertissement-juridique|support)(\/|$)/
+  expect(paths.every((path) => path === '/' || PUBLIC_PAGE.test(path) || /^\/(assets|icons|brand)\/|^\/[\w.-]+\.(svg|webmanifest|html|png)$/.test(path))).toBe(true)
 })
