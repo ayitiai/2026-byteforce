@@ -82,7 +82,7 @@ describe('site footer', () => {
         <App />
       </MemoryRouter>,
     )
-    const known = ['/', '/assistant', '/ressources', '/base-juridique', '/a-propos', '/avertissement-juridique', '/support']
+    const known = ['/', '/assistant', '/ressources', '/base-juridique', '/a-propos', '/avertissement-juridique', '/methodologie', '/support']
     const social = SOCIAL_LINKS.map(({ url }) => url)
     const links = within(container.querySelector('footer')).getAllByRole('link')
     expect(links.length).toBeGreaterThan(15)

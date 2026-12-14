@@ -1,16 +1,19 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Download, ExternalLink, Maximize, RefreshCw } from 'lucide-react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, Navigate, useParams } from 'react-router-dom'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 import { useT } from '../lib/i18n.js'
 import { legalDocuments, LEGAL_STATUS_LABELS, VERIFICATION_STATUS_LABELS } from '../data/legalDocuments.js'
+import { documentPath } from '../seo/meta.js'
 
 const fileSize = (bytes) => bytes >= 1_000_000 ? `${(bytes / 1_000_000).toFixed(1)} Mo` : `${Math.ceil(bytes / 1_000)} Ko`
 
 export default function LegalDocumentPage() {
   const t = useT()
+  // The address carries the document's slug; links made with its id still open it.
   const { documentId } = useParams()
-  const documentInfo = legalDocuments.find(({ id }) => id === documentId)
+  const documentInfo = legalDocuments.find(({ slug, fileUrl }) => fileUrl && slug === documentId)
+  const formerAddress = documentInfo ? null : legalDocuments.find(({ id, fileUrl }) => fileUrl && id === documentId)
   useDocumentTitle(documentInfo?.title ?? t('Document introuvable'))
   const [resourceState, setResourceState] = useState({ documentId: null, status: 'checking' })
   const [retry, setRetry] = useState(0)
@@ -32,6 +35,7 @@ export default function LegalDocumentPage() {
     return () => { clearTimeout(timeout); controller.abort() }
   }, [documentId, documentInfo, retry])
 
+  if (formerAddress) return <Navigate to={documentPath(formerAddress)} replace />
   if (!documentInfo) return <div className="mx-auto max-w-4xl px-4 py-12 text-fg"><h1 className="text-2xl font-bold">{t('Document introuvable')}</h1><p className="mt-3 text-fg-muted">{t('Ce document n’est pas présent dans le catalogue.')}</p><Link className="mt-6 inline-flex text-link hover:underline" to="/ressources">{t('Retour aux textes')}</Link></div>
 
   const enterFullscreen = () => document.getElementById('legal-pdf-frame')?.requestFullscreen?.()

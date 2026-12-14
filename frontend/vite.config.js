@@ -1,10 +1,12 @@
 import { createHash } from 'node:crypto'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
 import packageJson from './package.json' with { type: 'json' }
+import { legalDocuments } from './src/data/legalDocuments.js'
+import { publishedArticles } from './src/seo/legalArticles.js'
 import { resolveApiBaseUrl } from './src/services/apiBaseUrl.js'
 
 /**
@@ -25,6 +27,44 @@ function productionConfigCheck() {
         if (process.env.CI || process.env.VERCEL) throw new Error(message)
         config.logger.warn(`\n⚠  ${message}\n   Set VITE_API_BASE_URL to the deployed HTTPS backend for a usable build.\n`)
       }
+    },
+  }
+}
+
+/**
+ * `virtual:reviewed-articles`: the article pages of the official legal texts.
+ * Reads the review files of content/legal-articles/ and exports only the
+ * articles a reviewer has compared with a verified official edition
+ * (src/seo/legalArticles.js); drafts never reach the bundle. A file that breaks
+ * a rule fails the build, the dev server and the tests.
+ */
+function reviewedArticles() {
+  const moduleId = 'virtual:reviewed-articles'
+  const resolvedId = `\0${moduleId}`
+  let directory
+  return {
+    name: 'juripredict-reviewed-articles',
+    configResolved(config) {
+      directory = path.resolve(config.root, 'content/legal-articles')
+    },
+    resolveId(source) {
+      return source === moduleId ? resolvedId : undefined
+    },
+    load(id) {
+      if (id !== resolvedId) return undefined
+      if (existsSync(directory)) this.addWatchFile(directory)
+      const names = existsSync(directory) ? readdirSync(directory).filter((name) => name.endsWith('.json')).sort() : []
+      const files = names.map((name) => {
+        const file = path.join(directory, name)
+        this.addWatchFile(file)
+        try {
+          return { name, data: JSON.parse(readFileSync(file, 'utf8')) }
+        } catch (error) {
+          throw new Error(`content/legal-articles/${name}: ${error.message}`)
+        }
+      })
+      const texts = publishedArticles(files, { documents: legalDocuments, today: new Date().toISOString().slice(0, 10) })
+      return `export const REVIEWED_TEXTS = ${JSON.stringify(texts)}\n`
     },
   }
 }
@@ -91,7 +131,7 @@ function serviceWorkerBuild() {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss(), productionConfigCheck(), serviceWorkerBuild()],
+  plugins: [react(), tailwindcss(), reviewedArticles(), productionConfigCheck(), serviceWorkerBuild()],
   define: {
     __APP_VERSION__: JSON.stringify(packageJson.version),
   },

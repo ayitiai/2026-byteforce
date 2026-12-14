@@ -1,6 +1,8 @@
 import { legalDocuments } from '../data/legalDocuments.js'
 import { SOCIAL_LINKS } from '../data/socialLinks.js'
 import { TEAM } from '../data/team.js'
+import { REVIEWED_TEXTS } from 'virtual:reviewed-articles'
+import { articlePath } from './legalArticles.js'
 
 /**
  * What search engines and link previews see of each public page: title,
@@ -25,6 +27,9 @@ const RESOURCES = { path: '/ressources', label: 'Textes et ressources' }
 /** Legal documents with a page of their own (a hosted PDF). */
 export const DOCUMENT_PAGES = legalDocuments.filter((document) => document.fileUrl)
 
+/** Address of a document's page: its slug (the former id URLs redirect, see vercel.json). */
+export const documentPath = (document) => `/ressources/document/${document.slug}`
+
 const STATIC_PAGES = [
   {
     path: '/',
@@ -45,6 +50,12 @@ const STATIC_PAGES = [
     breadcrumb: [{ path: '/a-propos', label: 'À propos' }],
   },
   {
+    path: '/methodologie',
+    title: 'Méthodologie, sources et limites · JuriPredict AI',
+    description: 'Comment JuriPredict AI cherche dans la Constitution et le Code pénal haïtiens, cite ses sources, distingue statut juridique et vérification, et ce qu’il ne fait pas.',
+    breadcrumb: [{ path: '/methodologie', label: 'Méthodologie et limites' }],
+  },
+  {
     path: '/avertissement-juridique',
     title: 'Avertissement juridique et limites de l’assistant · JuriPredict AI',
     description: 'JuriPredict AI est un outil d’information juridique : il ne remplace pas un avocat. Juridiction applicable, sources, mises à jour et données personnelles.',
@@ -59,14 +70,41 @@ const STATIC_PAGES = [
 ]
 
 const documentPage = (document) => ({
-  path: `/ressources/document/${document.id}`,
+  path: documentPath(document),
   title: `${document.title} · ${SITE_NAME}`,
   description: document.description,
-  breadcrumb: [RESOURCES, { path: `/ressources/document/${document.id}`, label: document.title }],
+  breadcrumb: [RESOURCES, { path: documentPath(document), label: document.title }],
 })
 
+// The start of a text, cut between two words.
+function excerpt(text, max) {
+  const flat = text.replace(/\s+/g, ' ').trim()
+  if (flat.length <= max) return flat
+  const cut = flat.slice(0, max - 1)
+  const space = cut.lastIndexOf(' ')
+  return `${space > 0 ? cut.slice(0, space) : cut}…`
+}
+
+const articlePage = (text, article) => {
+  const path = articlePath(text.slug, article.number)
+  const lead = `Article ${article.number}, ${text.shortTitle} : `
+  const tail = ' Texte relu, avec sa source officielle.'
+  return {
+    path,
+    title: `Article ${article.number}, ${text.shortTitle} · ${SITE_NAME}`,
+    description: `${lead}« ${excerpt(article.text, 200 - lead.length - tail.length - 4)} »${tail}`,
+    breadcrumb: [RESOURCES, { path, label: `${text.shortTitle}, article ${article.number}` }],
+  }
+}
+
+/**
+ * One page per article a reviewer has compared with a verified official
+ * edition (src/seo/legalArticles.js). None until the first review.
+ */
+export const ARTICLE_PAGES = REVIEWED_TEXTS.flatMap((text) => text.articles.map((article) => articlePage(text, article)))
+
 /** Every page that may be indexed, in sitemap order. */
-export const PUBLIC_PAGES = [...STATIC_PAGES, ...DOCUMENT_PAGES.map(documentPage)]
+export const PUBLIC_PAGES = [...STATIC_PAGES, ...DOCUMENT_PAGES.map(documentPage), ...ARTICLE_PAGES]
 
 /** The installed app, sign-in and the Control Center: one shared shell, never indexed. */
 export const APP_SHELL_PAGE = {

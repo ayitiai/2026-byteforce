@@ -3,7 +3,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import vercel from '../../vercel.json'
 import { legalDocuments } from '../data/legalDocuments.js'
-import { APP_SHELL_PAGE, DOCUMENT_PAGES, NOT_FOUND_PAGE, PUBLIC_PAGES, SITE_URL, headTags, publicPage, sitemapXml, structuredData } from './meta.js'
+import { APP_SHELL_PAGE, DOCUMENT_PAGES, NOT_FOUND_PAGE, PUBLIC_PAGES, SITE_URL, documentPath, headTags, publicPage, sitemapXml, structuredData } from './meta.js'
 
 const read = (file) => readFileSync(path.resolve(import.meta.dirname, '../..', file), 'utf8')
 const PRIVATE = /^\/(assistant|bibliotheque|admin|auth|connexion|inscription|mot-de-passe|nouveau-mot|resultat|base-juridique|skills)/
@@ -25,6 +25,18 @@ describe('public page metadata', () => {
   it('gives a page only to documents hosted on the site', () => {
     expect(DOCUMENT_PAGES.length).toBeGreaterThan(0)
     for (const document of DOCUMENT_PAGES) expect(document.fileUrl).toMatch(/^\/resources\/legal\/.+\.pdf$/)
+  })
+
+  it('gives each hosted document an address made of its slug', () => {
+    for (const document of DOCUMENT_PAGES) {
+      expect(document.slug).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+      expect(publicPage(documentPath(document))?.title).toContain(document.title)
+      expect(publicPage(`/ressources/document/${document.id}`)).toBeNull()
+    }
+  })
+
+  it('lists the methodology page', () => {
+    expect(publicPage('/methodologie')?.title).toMatch(/Méthodologie/)
   })
 
   it('finds a page by path, with or without a trailing slash', () => {
@@ -75,8 +87,8 @@ describe('structured data', () => {
 
   it('builds breadcrumbs from the home page, with absolute URLs', () => {
     const [document] = DOCUMENT_PAGES
-    const crumbs = structuredData(publicPage(`/ressources/document/${document.id}`))['@graph'][0].itemListElement
-    expect(crumbs.map((crumb) => crumb.item)).toEqual([`${SITE_URL}/`, `${SITE_URL}/ressources`, `${SITE_URL}/ressources/document/${document.id}`])
+    const crumbs = structuredData(publicPage(documentPath(document)))['@graph'][0].itemListElement
+    expect(crumbs.map((crumb) => crumb.item)).toEqual([`${SITE_URL}/`, `${SITE_URL}/ressources`, `${SITE_URL}${documentPath(document)}`])
   })
 })
 
@@ -117,8 +129,17 @@ describe('routing on Vercel (vercel.json)', () => {
     for (const route of routes) {
       if (route === '*' || route === '/') continue
       const sample = route.replace('/*', '/x').replace(/:(\w+)/g, 'exemple')
-      const served = route === '/ressources/document/:documentId' || publicPage(sample) || rewritten(sample) || redirected(sample)
+      // Documents and reviewed articles: one page written per entry of PUBLIC_PAGES, a real 404 otherwise.
+      const written = ['/ressources/document/:documentId', '/ressources/textes/:textSlug/articles/:articleNumber'].includes(route)
+      const served = written || publicPage(sample) || rewritten(sample) || redirected(sample)
       expect(served, route).toBeTruthy()
+    }
+  })
+
+  it('redirects the former document addresses (by id) to their slug, permanently', () => {
+    for (const document of DOCUMENT_PAGES) {
+      const rule = vercel.redirects.find(({ source }) => source === `/ressources/document/${document.id}`)
+      expect(rule, document.id).toEqual({ source: `/ressources/document/${document.id}`, destination: documentPath(document), permanent: true })
     }
   })
 
