@@ -32,4 +32,14 @@ describe('useDocumentTitle', () => {
     unmount()
     expect(document.title).toBe('JuriPredict AI — Droit haïtien')
   })
+
+  it('keeps the title search engines see on a public page in French', () => {
+    window.history.pushState({}, '', '/a-propos')
+    try {
+      renderHook(() => useDocumentTitle('À propos'))
+      expect(document.title).toBe('À propos de JuriPredict AI · Mission, approche et équipe')
+    } finally {
+      window.history.pushState({}, '', '/')
+    }
+  })
 })

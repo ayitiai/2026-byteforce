@@ -159,6 +159,11 @@
   .jp-boot {
     background: #0B1930;
   }
+  /* A page written at build time (scripts/prerender.mjs) uses the light colors:
+     with a dark system theme it waits, on the dark background, for the app. */
+  :root:not([data-theme]) #root[data-prerendered] {
+    visibility: hidden;
+  }
 }
 
 /* Words of the law: serif everywhere; explanations stay sans-serif. */

@@ -7,6 +7,8 @@ import PageLoader from './components/ui/PageLoader.jsx'
 import RouteErrorBoundary from './components/ui/RouteErrorBoundary.jsx'
 import { useResolvedTheme } from './hooks/useTheme.js'
 import { usePwa } from './lib/pwa.js'
+import { AboutPage, LegalDocumentPage, LegalNoticePage, NotFoundPage, RessourcesPage, SupportPage } from './lib/publicPages.js'
+import { useSeoMeta } from './seo/useSeoMeta.js'
 import { claimLocalDataFor } from './lib/localData.js'
 import { hasStoredSession, watchSession } from './services/auth.js'
 import { useSession } from './stores/session.store.js'
@@ -16,21 +18,14 @@ import { usePreferences } from './stores/preferences.store.js'
 const AdminApp = lazy(() => import('./admin/AdminApp.jsx'))
 const loadAppShell = () => import('./components/shell/AppShell.jsx')
 const loadChatPage = () => import('./pages/ChatPage.jsx')
-const loadRessourcesPage = () => import('./pages/RessourcesPage.jsx')
 const AppShell = lazy(loadAppShell)
 const AppPage = lazy(() => import('./components/shell/AppPage.jsx'))
-const AboutPage = lazy(() => import('./pages/AboutPage.jsx'))
 const ArticlePage = lazy(() => import('./pages/ArticlePage.jsx'))
 const AuthCallbackPage = lazy(() => import('./pages/AuthCallbackPage.jsx'))
 const AuthPage = lazy(() => import('./pages/AuthPage.jsx'))
 const ChatPage = lazy(loadChatPage)
-const LegalNoticePage = lazy(() => import('./pages/LegalNoticePage.jsx'))
-const NotFoundPage = lazy(() => import('./pages/NotFoundPage.jsx'))
 const LibraryPage = lazy(() => import('./pages/LibraryPage.jsx'))
-const LegalDocumentPage = lazy(() => import('./pages/LegalDocumentPage.jsx'))
-const RessourcesPage = lazy(loadRessourcesPage)
 const SearchPage = lazy(() => import('./pages/SearchPage.jsx'))
-const SupportPage = lazy(() => import('./pages/SupportPage.jsx'))
 const SkillsPage = lazy(() => import('./pages/SkillsPage.jsx'))
 
 // Public content pages: document scroll and site footer in a browser.
@@ -49,7 +44,7 @@ const PUBLIC_PAGES = (
 // The most visited entry pages download while React starts, not after. A failure
 // here is silent: the route asks again and shows its own error.
 function preloadEntryRoute(pathname) {
-  const loads = pathname.startsWith('/assistant') ? [loadAppShell, loadChatPage] : pathname === '/ressources' ? [loadRessourcesPage] : []
+  const loads = pathname.startsWith('/assistant') ? [loadAppShell, loadChatPage] : pathname === '/ressources' ? [RessourcesPage.preload] : []
   loads.forEach((load) => load().catch(() => {}))
 }
 preloadEntryRoute(window.location.pathname)
@@ -93,8 +88,10 @@ export default function App() {
     }
   }, [])
   useEffect(() => {
-    document.documentElement.lang = interfaceLanguage === 'ht' ? 'ht' : 'fr'
+    document.documentElement.lang = interfaceLanguage === 'ht' ? 'ht' : 'fr-HT'
   }, [interfaceLanguage])
+  // Title, description and canonical URL of public pages follow navigation.
+  useSeoMeta(pathname, interfaceLanguage)
 
   return (
     // Last line of defence: layouts have their own boundaries, this one catches a

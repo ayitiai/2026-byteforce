@@ -1,9 +1,15 @@
 # Public pages may be indexed. The app routes hold nothing public (answers and
 # conversations stay in the visitor's browser) and the Control Center is private.
+# This file only guides crawlers: access control stays on the server.
+# Sign-in pages and unknown URLs are not blocked here: their HTML says noindex.
 User-agent: *
 Disallow: /assistant
 Disallow: /bibliotheque
 Disallow: /admin
 Disallow: /auth/
 Disallow: /resultat
+# Search results: one URL per query, nothing to index.
+Disallow: /base-juridique?
 Allow: /
+
+Sitemap: https://juripredictai.com/sitemap.xml
