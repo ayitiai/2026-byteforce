@@ -98,7 +98,16 @@ describe('sitemap.xml and robots.txt', () => {
 })
 
 describe('routing on Vercel (vercel.json)', () => {
-  const sourceRegex = (source) => new RegExp(`^${source}$`)
+  // The subset of Vercel's path syntax (path-to-regexp) these rules use:
+  // "/:name(a|b)" is one segment among a list, "/:name*" any number of segments.
+  // Bare groups such as "/(a|b)(/.*)?" are not used: Vercel did not match them.
+  const sourceRegex = (source) => {
+    expect(source, 'use the /:name(a|b) and /:name* forms').not.toMatch(/\/\((?!\.\*\))/)
+    const pattern = source
+      .replace(/\/:\w+\*/g, '(?:/[^/]+)*')
+      .replace(/:\w+\(([^)]+)\)/g, '($1)')
+    return new RegExp(`^${pattern}$`)
+  }
   const rewritten = (pathname) => vercel.rewrites.some(({ source }) => sourceRegex(source).test(pathname))
   const redirected = (pathname) => vercel.redirects.some(({ source }) => source === pathname)
 
@@ -117,7 +126,10 @@ describe('routing on Vercel (vercel.json)', () => {
     expect(vercel.rewrites.some(({ source }) => source === '/(.*)')).toBe(false)
     expect(rewritten('/page-inexistante')).toBe(false)
     expect(rewritten('/assistantx')).toBe(false)
-    expect(rewritten('/assistant/c/123')).toBe(true)
+    for (const pathname of ['/assistant', '/assistant/c/123', '/connexion', '/auth/callback', '/admin/users', '/base-juridique/abc', '/skills/x']) {
+      expect(rewritten(pathname), pathname).toBe(true)
+    }
+    expect(rewritten('/connexion/x')).toBe(false)
   })
 
   it('keeps PDF copies whose authenticity is not confirmed out of search results', () => {

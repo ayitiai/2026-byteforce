@@ -68,7 +68,7 @@ Dans cet ordre :
    curl -s  https://juripredictai.com/sitemap.xml | head -3
    curl -sI https://juripredictai.com/resources/legal/haiti-penal-code-supplied-copy.pdf | grep -i x-robots
    ```
-   Ces règles n'ont été testées qu'avec un serveur local qui imite Vercel. Les motifs de `vercel.json` (groupes `(…)` et `(/.*)?`) sont à confirmer sur un déploiement de préversion : ouvrir `/assistant`, `/assistant/c/<id>`, `/connexion`, `/admin/users`, `/base-juridique/<id>` et `/skills/<id>` en accès direct.
+   La première préversion a montré que Vercel n'applique pas les groupes nus `/(a|b)(/.*)?` : les routes de l'application répondaient 404. Les règles utilisent désormais la syntaxe `/:section(a|b)` et `/:section(a|b)/:path*`, que `seo/meta.test.js` impose. Les préversions demandent aussi que les variables `VITE_*` soient attribuées à l'environnement Preview (fait le 14 décembre 2026). Vercel ajoute `X-Robots-Tag: noindex` à toutes les préversions : c'est normal, la production ne l'a pas. Les motifs de `vercel.json` (groupes `(…)` et `(/.*)?`) sont à confirmer sur un déploiement de préversion : ouvrir `/assistant`, `/assistant/c/<id>`, `/connexion`, `/admin/users`, `/base-juridique/<id>` et `/skills/<id>` en accès direct.
 5. **Search Console** : propriété de type *Domaine* (enregistrement DNS TXT chez le registraire), soumettre `https://juripredictai.com/sitemap.xml`, inspecter `/`, `/ressources` et `/a-propos`. **Bing Webmaster Tools** : importer depuis Search Console. Aucune balise de vérification n'est nécessaire dans le code.
 6. **Rich Results Test** de Google sur `/` et sur une page de document, une fois déployé (les données structurées n'ont été validées que par les tests).
 
