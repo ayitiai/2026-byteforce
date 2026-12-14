@@ -7,7 +7,7 @@ import PageLoader from './components/ui/PageLoader.jsx'
 import RouteErrorBoundary from './components/ui/RouteErrorBoundary.jsx'
 import { useResolvedTheme } from './hooks/useTheme.js'
 import { usePwa } from './lib/pwa.js'
-import { AboutPage, LegalDocumentPage, LegalNoticePage, NotFoundPage, RessourcesPage, SupportPage } from './lib/publicPages.js'
+import { AboutPage, LegalArticlePage, LegalDocumentPage, LegalNoticePage, MethodologyPage, NotFoundPage, RessourcesPage, SupportPage } from './lib/publicPages.js'
 import { useSeoMeta } from './seo/useSeoMeta.js'
 import { claimLocalDataFor } from './lib/localData.js'
 import { hasStoredSession, watchSession } from './services/auth.js'
@@ -33,7 +33,9 @@ const PUBLIC_PAGES = (
   <>
     <Route path="/ressources" element={<RessourcesPage />} />
     <Route path="/ressources/document/:documentId" element={<LegalDocumentPage />} />
+    <Route path="/ressources/textes/:textSlug/articles/:articleNumber" element={<LegalArticlePage />} />
     <Route path="/a-propos" element={<AboutPage />} />
+    <Route path="/methodologie" element={<MethodologyPage />} />
     <Route path="/avertissement-juridique" element={<LegalNoticePage />} />
     <Route path="/support" element={<SupportPage />} />
     <Route path="/contact" element={<Navigate to="/support" replace />} />

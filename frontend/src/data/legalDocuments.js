@@ -58,7 +58,7 @@ export const legalDocuments = [
   {
     id: 'haiti-penal-code-supplied-copy',
     title: 'Code pénal haïtien — décret publié le 24 juin 2020 (authenticité en attente)',
-    slug: 'code-penal-haiti-copie-2022',
+    slug: 'code-penal-haiti-decret-2020-copie',
     documentType: 'code',
     jurisdiction: 'HT',
     description: 'Scan PDF de 214 pages correspondant au décret du 11 mars 2020 publié dans Le Moniteur spécial no 10 du 24 juin 2020. Son authenticité reste à confirmer.',

@@ -14,6 +14,16 @@
       "source": "/resultat",
       "destination": "/assistant",
       "permanent": true
+    },
+    {
+      "source": "/ressources/document/haiti-constitution-1987-amended-copy",
+      "destination": "/ressources/document/constitution-haiti-1987-amendee-copie",
+      "permanent": true
+    },
+    {
+      "source": "/ressources/document/haiti-penal-code-supplied-copy",
+      "destination": "/ressources/document/code-penal-haiti-decret-2020-copie",
+      "permanent": true
     }
   ],
   "rewrites": [

@@ -45,6 +45,7 @@ const COLUMNS = [
     links: [
       { to: '/support', label: 'Contact et support' },
       { to: '/avertissement-juridique', label: 'Avertissement juridique' },
+      { to: '/methodologie', label: 'Méthodologie et limites' },
     ],
   },
 ]

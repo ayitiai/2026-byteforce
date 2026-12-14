@@ -29,7 +29,7 @@ function DocumentCard({ document }) {
       <p lang="fr" className="mt-1 flex-1 text-sm leading-6 text-fg-muted">{document.version}</p>
       <div className="mt-4 flex flex-wrap gap-3">
         {document.fileUrl ? <>
-          <Link to={`/ressources/document/${document.id}`} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary-soft px-4 py-2 text-sm font-semibold text-link hover:bg-hover"><BookOpen size={16} aria-hidden="true" /> {t('Consulter le PDF')}</Link>
+          <Link to={`/ressources/document/${document.slug}`} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary-soft px-4 py-2 text-sm font-semibold text-link hover:bg-hover"><BookOpen size={16} aria-hidden="true" /> {t('Consulter le PDF')}</Link>
           <a href={document.fileUrl} download={document.fileName} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line px-4 py-2 text-sm font-semibold text-fg hover:border-primary hover:text-fg"><Download size={16} aria-hidden="true" /> {t('Télécharger')}</a>
         </> : <a href={document.sourcePdfUrl ?? document.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary-soft px-4 py-2 text-sm font-semibold text-link hover:bg-hover"><ExternalLink size={16} aria-hidden="true" /> {t(document.sourceActionLabel ?? 'Consulter à la source')}</a>}
       </div>

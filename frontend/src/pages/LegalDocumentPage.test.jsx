@@ -3,8 +3,8 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import LegalDocumentPage from './LegalDocumentPage.jsx'
 
-function renderDocument(id = 'haiti-constitution-1987-amended-copy') {
-  return render(<MemoryRouter initialEntries={[`/ressources/document/${id}`]}><Routes><Route path="/ressources/document/:documentId" element={<LegalDocumentPage />} /></Routes></MemoryRouter>)
+function renderDocument(slug = 'constitution-haiti-1987-amendee-copie') {
+  return render(<MemoryRouter initialEntries={[`/ressources/document/${slug}`]}><Routes><Route path="/ressources/document/:documentId" element={<LegalDocumentPage />} /></Routes></MemoryRouter>)
 }
 
 afterEach(() => vi.unstubAllGlobals())
@@ -22,7 +22,7 @@ describe('LegalDocumentPage', () => {
 
   it('reports a missing static file and offers retry', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
-    renderDocument('haiti-penal-code-supplied-copy')
+    renderDocument('code-penal-haiti-decret-2020-copie')
     expect(await screen.findByRole('alert')).toHaveTextContent('PDF est momentanément inaccessible')
     expect(screen.getByRole('button', { name: /Réessayer/ })).toBeInTheDocument()
   })
@@ -37,7 +37,7 @@ describe('LegalDocumentPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('PDF est momentanément inaccessible')
     unmount()
 
-    renderDocument('haiti-penal-code-supplied-copy')
+    renderDocument('code-penal-haiti-decret-2020-copie')
     expect(await screen.findByRole('alert')).toHaveTextContent('PDF est momentanément inaccessible')
     expect(fetch).toHaveBeenCalledTimes(2)
   })
@@ -48,5 +48,17 @@ describe('LegalDocumentPage', () => {
     renderDocument('unknown')
     expect(screen.getByRole('heading', { name: 'Document introuvable' })).toBeInTheDocument()
     expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('opens a former address made of the document id at its slug address', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, headers: { get: () => 'application/pdf' } }))
+    renderDocument('haiti-penal-code-supplied-copy')
+    expect(await screen.findByRole('heading', { level: 1, name: /Code pénal haïtien/ })).toBeInTheDocument()
+  })
+
+  it('gives no page to a document that is not hosted on the site', () => {
+    vi.stubGlobal('fetch', vi.fn())
+    renderDocument('constitution-haiti-1987-amendee-moniteur-2012')
+    expect(screen.getByRole('heading', { name: 'Document introuvable' })).toBeInTheDocument()
   })
 })
